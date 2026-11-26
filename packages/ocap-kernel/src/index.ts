@@ -73,6 +73,7 @@ export type {
   TrackOptions,
   Witness,
 } from './accountability/types.ts';
+export type { AccountabilityRecordFilter } from '@metamask/kernel-store';
 export type { DeliveryEnvelope, NotifyEnvelope } from './types.ts';
 export type {
   Acquisition,

@@ -88,7 +88,7 @@ describe('App', () => {
     );
   });
 
-  it('renders all tab labels including the new Remote Comms tab', async () => {
+  it('renders all tab labels', async () => {
     const { useStream } = await import('./hooks/useStream.ts');
     vi.mocked(useStream).mockReturnValue({
       callKernelMethod: vi.fn(),
@@ -102,5 +102,6 @@ describe('App', () => {
     expect(screen.getByText('Object Registry')).toBeInTheDocument();
     expect(screen.getByText('Database Inspector')).toBeInTheDocument();
     expect(screen.getByText('Remote Comms')).toBeInTheDocument();
+    expect(screen.getByText('Accountability')).toBeInTheDocument();
   });
 });

@@ -760,6 +760,9 @@ to be: that kernel's name for one of its own cranks.
   once its signature checks, countersigning an operator attestation for this
   kernel and requiring the countersignature on one for another;
   `kernel.getAttestations(filter)` reads them back.
+- `kernel.getAccountabilityRecords(filter)` reads records for the host, which
+  owns them and sees all of them; `kernel-ui`'s Accountability tab reads
+  through it.
 - `kernel.exportAccountabilityRecords(filter)` and `kernel.pruneAccountabilityRecords(filter)` are the
   retention operations. Export produces a signed bundle of the filter, the
   records it selected and the attestations, which stands on its own; prune is

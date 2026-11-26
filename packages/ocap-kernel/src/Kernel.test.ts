@@ -2101,6 +2101,12 @@ describe('Kernel', () => {
         signature: expect.any(String),
       });
       expect(await verifyKernelSignature(exported)).toBe(true);
+      expect(
+        await kernel.getAccountabilityRecords({ kind: 'conveyance' }),
+      ).toStrictEqual(exported.payload.records);
+      expect(
+        await kernel.getAccountabilityRecords({ kref: 'ko2' }),
+      ).toStrictEqual([]);
       expect(await kernel.pruneAccountabilityRecords({ kref: 'ko2' })).toBe(0);
       expect(await kernel.pruneAccountabilityRecords()).toBe(1);
       expect(
