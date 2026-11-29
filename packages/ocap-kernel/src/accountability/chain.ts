@@ -33,7 +33,8 @@ export type ChainHop = {
  */
 export type Chain = {
   kref: KRef;
-  owner: Sender;
+  /** Null for an object orphaned by its owner's termination. */
+  owner: Sender | null;
   /** From the holder asked about, in the order reached. */
   hops: ChainHop[];
 };
@@ -110,7 +111,7 @@ export function buildChain({
   holder: Sender;
   peerId: string | undefined;
 }): Chain {
-  const owner = kernelStore.getOwner(kref) ?? 'kernel';
+  const owner = kernelStore.getOwner(kref) ?? null;
   const hops: ChainHop[] = [];
   const visited = new Set<Sender>();
   const pending: Sender[] = [holder];

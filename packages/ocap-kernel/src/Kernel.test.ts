@@ -2167,7 +2167,7 @@ describe('Kernel', () => {
       ]);
     });
 
-    it('refuses to start with an operator attestation that does not check', async () => {
+    it('refuses to start with an operator attestation that does not check, and ends its run loop', async () => {
       const peerId = await seedIdentity(mockKernelDatabase.kernelKVStore);
       const party = await makeTestParty();
       const operator = await party.attest({
@@ -2175,11 +2175,22 @@ describe('Kernel', () => {
         subject: peerId,
         payload: { name: 'Operator' },
       });
+      const terminateAll = vi.spyOn(mockPlatformServices, 'terminateAll');
       await expect(
         Kernel.make(mockPlatformServices, mockKernelDatabase, {
           accountability: { operator: { ...operator, payload: 'changed' } },
         }),
       ).rejects.toThrow('does not check');
+      const queue = mocks.KernelQueue.lastInstance;
+      expect({
+        runLoop: queue.getRunLoopStatus(),
+        ended: queue.endRunLoop.mock.calls.length,
+        terminateAll: terminateAll.mock.calls.length,
+      }).toStrictEqual({
+        runLoop: { state: 'stopped' },
+        ended: 1,
+        terminateAll: 1,
+      });
     });
 
     it("checks a party of the host's scheme with the host's verifier", async () => {

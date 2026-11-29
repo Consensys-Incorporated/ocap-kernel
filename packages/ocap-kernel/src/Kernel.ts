@@ -479,15 +479,7 @@ export class Kernel {
       await this.#vatManager.initializeAllVats();
       await this.#subclusterManager.removeSystemSubclustersWithoutBootstrapVat();
     } catch (error) {
-      this.#vatManager.expectWorkersToStop();
-      await this.#platformServices
-        .terminateAll()
-        .catch((stopError: unknown) =>
-          this.#logger.error(
-            'Failed to stop the vat workers of a kernel that did not start:',
-            stopError,
-          ),
-        );
+      await this.#stopWorkersOfKernelThatDidNotStart();
       throw error;
     }
 
@@ -497,12 +489,34 @@ export class Kernel {
       .run(this.#kernelRouter.deliver.bind(this.#kernelRouter))
       .catch((error) => this.#handleRunLoopFailure(error));
 
-    // Launch new system subclusters (requires queue to be running)
-    await this.#subclusterManager.launchNewSystemSubclusters(configs);
-
-    if (this.#operator !== undefined) {
-      await this.attest(this.#operator);
+    try {
+      // Launch new system subclusters (requires queue to be running)
+      await this.#subclusterManager.launchNewSystemSubclusters(configs);
+      if (this.#operator !== undefined) {
+        await this.attest(this.#operator);
+      }
+    } catch (error) {
+      // `make` does not return this kernel, so nothing else could end its loop.
+      await this.#kernelQueue.endRunLoop();
+      await this.#stopWorkersOfKernelThatDidNotStart();
+      throw error;
     }
+  }
+
+  /**
+   * Stop the vat workers of a kernel whose start failed. A failure here is
+   * logged, so that the start's own error is the one thrown.
+   */
+  async #stopWorkersOfKernelThatDidNotStart(): Promise<void> {
+    this.#vatManager.expectWorkersToStop();
+    await this.#platformServices
+      .terminateAll()
+      .catch((stopError: unknown) =>
+        this.#logger.error(
+          'Failed to stop the vat workers of a kernel that did not start:',
+          stopError,
+        ),
+      );
   }
 
   /**

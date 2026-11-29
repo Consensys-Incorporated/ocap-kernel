@@ -241,6 +241,31 @@ describe('buildChain', () => {
     ]);
   });
 
+  it('names no owner for an orphaned object', () => {
+    kernelStore.startCrank();
+    kernelStore.incrementCrankNumber();
+    kernelStore.setCurrentDelivery({ via: 'message', sender: owner });
+    kernelStore.recordIntroduction({ kref: ko1, endpoint: holder });
+    kernelStore.endCrank();
+    kernelStore.orphanKernelObject(ko1, owner);
+    expect(
+      buildChain({ kernelStore, kref: ko1, holder, peerId: undefined }),
+    ).toStrictEqual({
+      kref: ko1,
+      owner: null,
+      hops: [
+        {
+          endpoint: holder,
+          parties: [],
+          acquisitions: [
+            { kind: 'introduction', sender: owner, via: 'message', seq: 1 },
+          ],
+        },
+        { endpoint: owner, parties: [], acquisitions: [] },
+      ],
+    });
+  });
+
   it('is just the owner for the owner', () => {
     expect(
       buildChain({ kernelStore, kref: ko1, holder: owner, peerId: undefined }),

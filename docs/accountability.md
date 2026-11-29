@@ -628,9 +628,11 @@ crank for that endpoint, and refuses a call made outside a delivery, or for a
 delivery that left no record, which it does unless its target was tracked or
 the host attributed it. `chain()` walks the conveyances of the object to the
 caller, or failing those its introduction, and the same for each sender in
-turn, back to the owner; each holder is resolved to its parties by the
-attestations the kernel holds: for a vat, the operator of this kernel and the
-implementer of the vat's bundle; for a remote, the operator of that kernel.
+turn, back to the owner, or as far as the records go, with no owner named,
+where the owner's termination has orphaned the object; each holder is
+resolved to its parties by the attestations the kernel holds: for a vat, the
+operator of this kernel and the implementer of the vat's bundle; for a remote,
+the operator of that kernel.
 A remote is one endpoint however many vats stand behind it, so every vat of a
 peer kernel is the same caller here, and sees what any of them may: the peer
 kernel is the party that answers for what it lets through.
