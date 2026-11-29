@@ -172,6 +172,14 @@ describe('verifySegments', () => {
     ).toStrictEqual([chain[0]]);
   });
 
+  it('keeps a segment for an orphaned object, which names no owner', async () => {
+    const near = await makeIssuingKernel(1);
+    const chain = [await sign(near.signer, { owner: null })];
+    expect(
+      await verifySegments({ segments: chain, peerId: near.peerId, ref }),
+    ).toStrictEqual(chain);
+  });
+
   it.each([
     [
       'is not the peer',

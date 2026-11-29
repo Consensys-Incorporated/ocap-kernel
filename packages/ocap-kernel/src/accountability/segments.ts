@@ -61,7 +61,7 @@ export const SegmentStruct = object({
     kind: literal('segment'),
     ref: string(),
     kref: string(),
-    owner: string(),
+    owner: nullable(string()),
     hops: array(ChainHopStruct),
     from: exactOptional(string()),
   }),
