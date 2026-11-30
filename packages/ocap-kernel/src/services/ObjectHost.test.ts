@@ -96,6 +96,29 @@ describe('ObjectHost', () => {
     expect(releaseAnonymous.mock.calls).toStrictEqual([[await second]]);
   });
 
+  it('refuses hosting and release once abandoned, writing nothing', async () => {
+    const { host, drain, registerAnonymous, releaseAnonymous } = makeHost();
+    const hosted = host.host({}, 'first');
+    await drain();
+    const kref = await hosted;
+
+    host.abandon();
+    const released = host.release(kref);
+    const late = host.host({}, 'second').catch((error: Error) => error.message);
+    await drain();
+    await released;
+
+    expect({
+      late: await late,
+      registered: registerAnonymous.mock.calls.length,
+      released: releaseAnonymous.mock.calls,
+    }).toStrictEqual({
+      late: 'Thing s1 is gone; "second" was not hosted',
+      registered: 1,
+      released: [],
+    });
+  });
+
   it('refuses a hosting that waits behind the crank that closes it', async () => {
     const { host, drain, registerAnonymous } = makeHost();
     const hosted = host.host({}, 'session 1');

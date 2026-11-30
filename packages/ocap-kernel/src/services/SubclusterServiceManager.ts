@@ -29,9 +29,10 @@ export type SubclusterServiceInstance = {
   /** The object the subcluster's bootstrap vat is handed. */
   service: object;
   /**
-   * Stop the instance's own work when its subcluster goes, such as in-flight
-   * requests. What it hosted is released after this, whether or not it is
-   * given. It runs inside a crank, so `host` and `release` reject during it.
+   * Stop the instance's own work, such as in-flight requests, when its
+   * subcluster goes or the kernel stops. With its subcluster, what it hosted
+   * is released after this, whether or not it is given. `host` and `release`
+   * reject during it: it runs inside a crank, or as the kernel goes away.
    */
   destroy?: () => void | Promise<void>;
 };
@@ -243,6 +244,22 @@ export class SubclusterServiceManager {
   }
 
   /**
+   * Stop every instance's own work, for a kernel that is going away. Nothing
+   * is written: the next start releases what the instances hosted. No
+   * instance is stopped twice.
+   */
+  async stopAll(): Promise<void> {
+    const all = [...this.#instances.values()];
+    this.#instances.clear();
+    for (const instances of all) {
+      for (const instance of [...instances].reverse()) {
+        await this.#stopInstance(instance);
+        instance.host.abandon();
+      }
+    }
+  }
+
+  /**
    * @param instances - The instances to destroy, last made first.
    */
   async #destroyInstances(instances: Instance[]): Promise<void> {
@@ -263,6 +280,17 @@ export class SubclusterServiceManager {
     if (registered) {
       this.#unregisterService(instance.serviceName);
     }
+    await this.#stopInstance(instance);
+    instance.host.close();
+  }
+
+  /**
+   * Run an instance's `destroy`, logging what it throws unless the store
+   * failed.
+   *
+   * @param instance - The instance.
+   */
+  async #stopInstance(instance: Instance): Promise<void> {
     try {
       await instance.host.whileInCrank(async () => instance.destroy?.());
     } catch (error) {
@@ -274,7 +302,6 @@ export class SubclusterServiceManager {
         error,
       );
     }
-    instance.host.close();
   }
 }
 harden(SubclusterServiceManager);

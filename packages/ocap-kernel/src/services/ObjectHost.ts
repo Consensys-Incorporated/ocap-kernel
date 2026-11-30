@@ -112,7 +112,7 @@ export class ObjectHost {
     return this.#kernelQueue.enqueueInbox(`release ${this.#kind}`, () => {
       // Only what this host hosted: a kref from anywhere else may be another
       // owner's object, or a named service.
-      if (this.#hosted.delete(kref)) {
+      if (!this.#closed && this.#hosted.delete(kref)) {
         this.#releaseAnonymous(kref);
       }
       return { value: undefined };
@@ -159,6 +159,14 @@ export class ObjectHost {
       this.#releaseAnonymous(kref);
     }
     this.#hosted.clear();
+  }
+
+  /**
+   * Refuse any further hosting or release, writing nothing, for a kernel that
+   * is going away: before its run loop starts, the inbox runs work at once.
+   */
+  abandon(): void {
+    this.#closed = true;
   }
 
   /**

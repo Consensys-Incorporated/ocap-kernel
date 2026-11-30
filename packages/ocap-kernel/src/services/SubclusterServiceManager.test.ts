@@ -185,6 +185,25 @@ describe('SubclusterServiceManager', () => {
     ]);
   });
 
+  it('stops every instance once, writing nothing and refusing later hosting', async () => {
+    const { manager, events, open } = makeManager();
+    manager.register('a', makeFactory('a', events));
+    manager.register('b', makeFactory('b', events));
+    await manager.create(s1, ['a', 'b']);
+    await manager.create(s2, ['a']);
+    await open('svc:s1:a');
+    events.length = 0;
+
+    await manager.stopAll();
+    await manager.stopAll();
+    const late = await open('svc:s1:a').catch((error: Error) => error.message);
+
+    expect({ events, late }).toStrictEqual({
+      events: ['destroy b:s1', 'destroy a:s1', 'destroy a:s2'],
+      late: 'Service "svc:s1:a" is gone; "a session" was not hosted',
+    });
+  });
+
   it('destroys the instances already made when a factory fails', async () => {
     const { manager, events } = makeManager();
     manager.register('a', makeFactory('a', events));

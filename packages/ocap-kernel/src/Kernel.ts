@@ -438,6 +438,7 @@ export class Kernel {
           ),
         );
       await this.#ioManager?.closeAllListeners();
+      await this.#subclusterServices.stopAll();
       throw error;
     }
 
@@ -1109,8 +1110,8 @@ export class Kernel {
   }
 
   /**
-   * Close the IO listeners, stop remote comms and the vat workers, and close
-   * the database.
+   * Close the IO listeners, stop the per-subcluster services, remote comms
+   * and the vat workers, and close the database.
    */
   async #tearDown(): Promise<void> {
     // Each step runs even if an earlier one failed: a remote's timers left
@@ -1121,6 +1122,10 @@ export class Kernel {
       [
         'closing IO listeners',
         async () => this.#ioManager?.closeAllListeners(),
+      ],
+      [
+        'stopping per-subcluster services',
+        async () => this.#subclusterServices.stopAll(),
       ],
       ['stopRemoteComms', async () => this.#platformServices.stopRemoteComms()],
       ['remote cleanup', async () => this.#remoteManager.cleanup()],
