@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `kernelServices` on `makeKernel` also takes per-subcluster services, as on `Kernel.make` ([#1230](https://github.com/Consensys-Incorporated/ocap-kernel/issues/1230))
+- `kernelServices` on `makeKernel` also takes per-subcluster services, as on `Kernel.make` ([#1352](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1352))
 - `makeKernel` takes `kernelServices`, kernel services registered before the run loop starts ([#1215](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1215))
 - Add `assertSupportedPlatform`, exported from the package root and `./daemon`, which throws on Windows ([#1157](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1157))
 - Add `onRunLoopFailure` to `makeKernel`, forwarded to `Kernel.make` and called with the error that killed the kernel's run loop ([#1005](https://github.com/MetaMask/ocap-kernel/pull/1005))
