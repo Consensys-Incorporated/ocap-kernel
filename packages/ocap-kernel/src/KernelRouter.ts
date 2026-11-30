@@ -217,9 +217,8 @@ export class KernelRouter {
 
     const routeAsSplat = (error?: CapData<KRef>): MessageRoute => {
       if (message.result && error) {
-        // Use the current decider as the resolver. After a crank rollback,
-        // the decider may have reverted to the sending vat rather than the
-        // (now-terminated) target vat.
+        // Undefined: a queued send's result has no decider, and rolling back
+        // a delivery un-names the (now-terminated) target vat.
         const promise = this.#kernelStore.getKernelPromise(message.result);
         this.#kernelQueue.resolvePromises(promise?.decider, [
           [message.result, true, error],
@@ -575,7 +574,8 @@ export class KernelRouter {
     }
     // TODO(#1006 follow-up): SwingSet also tears down the c-list entry for each
     // promise in the batch here, since the endpoint can never refer to a
-    // settled promise by that eref again.
+    // settled promise by that eref again. Left alone for now because the
+    // debug UI discovers exported ocap URLs by scanning these entries.
     return await this.#deliverUnlessLost(endpointId, async () =>
       endpoint.deliverNotify(resolutions),
     );
@@ -728,7 +728,11 @@ export class KernelRouter {
       // A vat whose channel dies mid-delivery has its pending commands
       // rejected and its handle taken in one step, so a vat with no handle by
       // now is what tells that apart from a kernel fault.
-      if (!isVatId(endpointId) || this.#isVatRunning(endpointId)) {
+      if (
+        isStoreFault(error) ||
+        !isVatId(endpointId) ||
+        this.#isVatRunning(endpointId)
+      ) {
         throw error;
       }
       if (!this.#kernelStore.isVatActive(endpointId)) {

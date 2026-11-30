@@ -342,25 +342,6 @@ describe('Remote Communications (Integration Tests)', () => {
     expect(receiverBootstrap.ocapURL).toMatch(/^ocap:/u);
   });
 
-  it('mints another URL for an object that has one issued', async () => {
-    await runTestVats(kernel1, makeSenderSubclusterConfig('Sender1'));
-    const issued = (): unknown[] =>
-      kernelDatabase1.executeQuery(
-        `SELECT key, value FROM kv WHERE key GLOB 'ocapURLObjects.*'`,
-      );
-    const before = issued();
-    const [{ key }] = before as [{ key: string }];
-    const kref = key.slice('ocapURLObjects.'.length) as KRef;
-
-    const url = await kernel1.getIssuedOcapURL(kref);
-
-    expect({ url, after: issued() }).toStrictEqual({
-      url: expect.stringMatching(/^ocap:/u),
-      after: before,
-    });
-    expect(await kernel1.redeemOcapURL(url)).toBe(kref);
-  });
-
   it('should send remote message between kernels via ocap URLs', async () => {
     // Launch sender vat on kernel1
     const senderConfig = makeSenderSubclusterConfig('Sender1');
@@ -437,7 +418,7 @@ describe('Remote Communications (Integration Tests)', () => {
     expect(kunser(beforeResult)).toContain('pong from Target target');
 
     // step 3: revoke the target on A through the public API
-    kernel1.revoke(targetKRef);
+    await kernel1.revoke(targetKRef);
 
     // step 4: B's next invocation fails
     await expect(
@@ -799,7 +780,7 @@ describe('Remote Communications (Integration Tests)', () => {
       isDone: () =>
         !kernelStore2.getReachableFlag(importerOnGiver, giftOnGiver),
       poke: async () => {
-        kernel1.reapVats((vatId) => vatId === importerVatId);
+        await kernel1.reapVats((vatId) => vatId === importerVatId);
         await kernel1.queueMessage(importerRoot, 'noop', []);
       },
     });
@@ -822,7 +803,7 @@ describe('Remote Communications (Integration Tests)', () => {
     await pokeUntil({
       isDone: () => !kernelStore1.kernelRefExists(giftOnImporter),
       poke: async () => {
-        kernel2.reapVats((vatId) => vatId === giverVatId);
+        await kernel2.reapVats((vatId) => vatId === giverVatId);
         await kernel2.queueMessage(giverRoot, 'noop', []);
         await kernel1.queueMessage(importerRoot, 'noop', []);
       },

@@ -82,8 +82,9 @@ or an item off the [run queue](#run-queue), such as a message or notification fo
 [a vat](#vat). The first two wait in memory until their crank comes. Cranks can be aborted
 and rolled back if errors occur. Cranks are numbered from 1 by a counter kept in the
 [kernel store](../packages/ocap-kernel/src/store/index.ts), so the numbering continues
-across kernel restarts; a crank that rolls back still used up its number. See the
-[KernelQueue](../packages/ocap-kernel/src/KernelQueue.ts) for the run loop implementation.
+across kernel restarts; a crank that rolls back still used up its number, and the kernel
+IDs it gave out. See the [KernelQueue](../packages/ocap-kernel/src/KernelQueue.ts) for the run
+loop implementation.
 
 ### syscall
 
@@ -91,6 +92,16 @@ A system call made by a [vat](#vat) to request kernel services. Syscalls include
 operations like sending messages, resolving [kernel promises](#kernel-promise), and accessing
 persistent storage. See [VatSyscall](../packages/ocap-kernel/src/VatSyscall.ts) and the
 [syscall service](../packages/ocap-kernel/src/services/syscall.ts).
+
+### late syscall
+
+A [syscall](#syscall) that reaches the kernel while its [vat](#vat) has no `initVat` or
+[delivery](#delivery) to answer. A vat makes one from a timer or a fetch callback that fires
+after the delivery that set it up has returned, so "late" is relative to that delivery. The
+kernel puts it in the [inbox](#inbox), and the [run loop](#run-loop) applies it in a
+[crank](#crank) of its own, before the vat's next delivery and in the order the vat made it. An
+illegal one, or an `exit`, terminates the vat. See `handleLateSyscall` in
+[VatSyscall](../packages/ocap-kernel/src/vats/VatSyscall.ts).
 
 ### delivery
 
@@ -128,8 +139,10 @@ The endpoint authorized to settle (fulfill or reject) a [kernel promise](#kernel
 Analogous to a function call: when vat A sends `E(obj).foo()` to vat B, vat A is the
 caller waiting for a result, and vat B is the callee that computes it. B becomes the
 decider of the result's kernel promise at [delivery](#delivery) time, just as a callee
-determines the return value of a function call. Only the decider can resolve the kernel
-promise — attempts by other endpoints are rejected. After [crank](#crank) rollback, the
+determines the return value of a function call. From the send until then the kernel
+promise has no decider, so terminating A while the message is still queued does not
+reject it. Only the decider can resolve the kernel promise — attempts by other
+endpoints are rejected. After [crank](#crank) rollback, the
 decider reverts to its pre-delivery value, which matters for error handling (e.g.,
 rejecting the kernel promise of a message sent to a terminated [vat](#vat)). See
 [`setPromiseDecider`](../packages/ocap-kernel/src/store/methods/promise.ts) and the
@@ -210,9 +223,16 @@ details.
 ### inbox
 
 The [run loop](#run-loop)'s in-memory queue of work from outside it: the host calls
-`clearStorage`, `reset` and `terminateAllVats`. The run loop takes each in a [crank](#crank)
-of its own, and its caller hears nothing of it before that crank commits. See `enqueueInbox`
-in [KernelQueue](../packages/ocap-kernel/src/KernelQueue.ts).
+`clearStorage`, `reset`, `terminateAllVats`, `launchSubcluster`, `terminateSubcluster`,
+`queueMessage`, `restartVat`, `terminateVat`, `revoke`, `pinVatRoot`, `unpinVatRoot`,
+`reapVats`, `reapRemotes`, `collectGarbage`, `registerKernelServiceObject`, `initIdentity`,
+`initRemoteComms` and `issueOcapURL`, and acting on a remote, for an ocap URL redemption or for a
+peer's message when the peer has no handle yet or an earlier message of its own still waits.
+The kernel's own code puts a kernel service's result there, a peer's acknowledgement, giving up
+on a peer, and a vat's [late syscall](#late-syscall).
+The run loop takes each in a [crank](#crank) of its own, and its caller hears nothing of it
+before that crank commits. See `enqueueInbox` in
+[KernelQueue](../packages/ocap-kernel/src/KernelQueue.ts).
 
 ### run loop
 

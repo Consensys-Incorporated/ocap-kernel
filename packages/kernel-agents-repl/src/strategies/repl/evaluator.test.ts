@@ -1,17 +1,23 @@
 import 'ses'; // We need the real Compartment, not the mock.
 import '@ocap/repo-tools/test-utils/mock-endoify';
 import { Logger } from '@metamask/logger';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 
 import { makeEvaluator } from './evaluator.ts';
 import {
   CommentMessage,
+  EvaluationMessage,
   ImportMessage,
   ResultMessage,
   StatementMessage,
 } from './messages.ts';
 import type { ReplTranscript } from './messages.ts';
+import { makeTreeSitterParser } from './parse/tree-sitter.ts';
 import type { EvaluatorState } from './types.ts';
+
+const parser = makeTreeSitterParser();
+const fromCode = async (code: string): Promise<StatementMessage> =>
+  StatementMessage.fromCode(code, parser);
 
 describe('evaluator', () => {
   let state: EvaluatorState;
@@ -26,14 +32,14 @@ describe('evaluator', () => {
   const evaluateStatements = async (...statements: string[]) => {
     const history: ReplTranscript = [];
     for (const statement of statements) {
-      await evaluator(history, StatementMessage.fromCode(statement));
+      await evaluator(history, await fromCode(statement));
     }
   };
 
   describe('evaluates statements', () => {
     it('evaluates expressions', async () => {
       const history: ReplTranscript = [];
-      const result = await evaluator(history, StatementMessage.fromCode('42;'));
+      const result = await evaluator(history, await fromCode('42;'));
       expect(result).toBeInstanceOf(ResultMessage);
       expect(result?.messageBody.return).toBe('42');
     });
@@ -85,9 +91,16 @@ describe('evaluator', () => {
     });
 
     it('rejects variable declarations', async () => {
-      const statement = StatementMessage.fromCode('var x = 1;');
+      const statement = await fromCode('var x = 1;');
       await expect(evaluator([], statement)).rejects.toThrow(
         'Variable declarations are not allowed',
+      );
+    });
+
+    it('rejects an evaluation that was never parsed', async () => {
+      const statement = new EvaluationMessage('1 + 1;');
+      await expect(evaluator([], statement)).rejects.toThrow(
+        'Internal: Unknown statement\nstatement: 1 + 1;\ntype: unparsed',
       );
     });
   });
@@ -95,20 +108,14 @@ describe('evaluator', () => {
   describe('creates result messages', () => {
     it('creates result with return value', async () => {
       const history: ReplTranscript = [];
-      const result = await evaluator(
-        history,
-        StatementMessage.fromCode('"hello";'),
-      );
+      const result = await evaluator(history, await fromCode('"hello";'));
       expect(result).toBeInstanceOf(ResultMessage);
       expect(result?.messageBody.return).toBe('"hello"');
     });
 
     it('creates result with declaration value', async () => {
       const history: ReplTranscript = [];
-      const result = await evaluator(
-        history,
-        StatementMessage.fromCode('const x = 42;'),
-      );
+      const result = await evaluator(history, await fromCode('const x = 42;'));
       expect(result).toBeInstanceOf(ResultMessage);
       expect(result?.messageBody.value).toBe('x: 42');
     });
@@ -117,7 +124,7 @@ describe('evaluator', () => {
       const history: ReplTranscript = [];
       const result = await evaluator(
         history,
-        StatementMessage.fromCode('for (let i = 0; i < 1; i++) {}'),
+        await fromCode('for (let i = 0; i < 1; i++) {}'),
       );
       expect(result).toBeNull();
     });
@@ -127,10 +134,7 @@ describe('evaluator', () => {
     it('does not update state when evaluation has error', async () => {
       const initialState = { consts: {}, lets: {} };
       const history: ReplTranscript = [];
-      await evaluator(
-        history,
-        StatementMessage.fromCode('const x = undefined.y;'),
-      );
+      await evaluator(history, await fromCode('const x = undefined.y;'));
       expect(state).toStrictEqual(initialState);
     });
   });
@@ -148,7 +152,7 @@ describe('evaluator', () => {
         },
       });
       const history: ReplTranscript = [];
-      await evaluatorWithCap(history, StatementMessage.fromCode('testCap();'));
+      await evaluatorWithCap(history, await fromCode('testCap();'));
       expect(mockCap).toHaveBeenCalled();
     });
 
@@ -169,12 +173,48 @@ describe('evaluator', () => {
         },
       });
       const history: ReplTranscript = [];
-      await evaluatorWithCaps(
-        history,
-        StatementMessage.fromCode('cap1() + cap2();'),
-      );
+      await evaluatorWithCaps(history, await fromCode('cap1() + cap2();'));
       expect(cap1).toHaveBeenCalled();
       expect(cap2).toHaveBeenCalled();
+    });
+  });
+
+  describe('confinement', () => {
+    afterEach(() => {
+      delete (globalThis as { escaped?: unknown }).escaped;
+    });
+
+    // Each first statement plants a let name that, spliced into the next
+    // statement's captor, would run in the host realm.
+    const key = JSON.stringify('a)=>0,(globalThis.escaped = true),()=>{}//');
+    it.each([
+      [
+        'a declared Object',
+        `let Object = { assign: (target) => { target[${key}] = 1; } };`,
+      ],
+      ['a write to lets', `lets[${key}] = 1;`],
+    ])(
+      'does not run code outside the compartment through %s',
+      async (_case, code) => {
+        const history: ReplTranscript = [];
+        await evaluator(history, await fromCode(code));
+        await evaluator(history, await fromCode('1;'));
+        expect(Object.keys(state.lets)).not.toContain(JSON.parse(key));
+        expect((globalThis as { escaped?: unknown }).escaped).toBeUndefined();
+      },
+    );
+
+    it('keeps writes to the endowed records out of the state', async () => {
+      const history: ReplTranscript = [];
+      for (const code of [
+        'const a = 1;',
+        'consts["a b"] = 2;',
+        'Object.freeze(lets);',
+        'let b = a + 1;',
+      ]) {
+        await evaluator(history, await fromCode(code));
+      }
+      expect(state).toStrictEqual({ consts: { a: 1 }, lets: { b: 2 } });
     });
   });
 });

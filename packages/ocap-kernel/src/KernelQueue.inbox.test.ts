@@ -2,12 +2,13 @@ import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
 import { delay } from '@metamask/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
-import { KernelQueue } from './KernelQueue.ts';
+import { attempt, KernelQueue } from './KernelQueue.ts';
 import { makeKernelStore } from './store/index.ts';
 import type { RunQueueItem } from './types.ts';
 import { makeGCAction } from './types.ts';
-import { asRRef, asRemoteId, asVatId } from '../test/branded.ts';
+import { asKRef, asRRef, asRemoteId, asVatId } from '../test/branded.ts';
 import { watch } from '../test/real-kernel.ts';
+import { makeStoreFault } from '../test/storage.ts';
 
 const arrival = {
   remoteId: asRemoteId('r1'),
@@ -186,6 +187,43 @@ describe('an inbox item', () => {
     },
   );
 
+  it('rolls back what an attempt wrote before it threw, and tells the caller', async () => {
+    const { kernelStore, kernelQueue } = await makeFixture(0);
+    const running = kernelQueue.run(async () => undefined);
+
+    await expect(
+      kernelQueue.enqueueInbox('pin', async () =>
+        attempt(async () => {
+          kernelStore.setVatConfig(asVatId('v9'), { bundleName: 'written' });
+          await delay(0);
+          throw new Error('no such vat');
+        }),
+      ),
+    ).rejects.toThrow('no such vat');
+    await kernelQueue.endRunLoop();
+    await running;
+
+    expect({
+      written: kernelStore.isVatActive(asVatId('v9')),
+      state: kernelQueue.getRunLoopStatus().state,
+    }).toStrictEqual({ written: false, state: 'stopped' });
+  });
+
+  it('lets a store fault through an attempt, which kills the run loop', async () => {
+    const { kernelQueue } = await makeFixture(0);
+    const running = kernelQueue.run(async () => undefined);
+    const fault = makeStoreFault();
+
+    const asked = kernelQueue.enqueueInbox('pin', async () =>
+      attempt(() => {
+        throw fault;
+      }),
+    );
+
+    await expect(asked).rejects.toBe(fault);
+    await expect(running).rejects.toBe(fault);
+  });
+
   it('keeps what it wrote when a later crank aborts', async () => {
     const { kernelStore, kernelQueue } = await makeFixture(2);
     const taken: string[] = [];
@@ -261,32 +299,6 @@ describe('an inbox item', () => {
       });
     },
   );
-
-  it('is answered once its crank commits, even if a held write then kills the run loop', async () => {
-    const { kdb, kernelStore, kernelQueue } = await makeFixture(0);
-    const target = kernelStore.initKernelObject(asVatId('v1'));
-    const full = new Error('SQLITE_FULL');
-    let armed = false;
-    const set = kdb.kernelKVStore.set.bind(kdb.kernelKVStore);
-    // Fails the held message's write, which creates its result promise.
-    vi.spyOn(kdb.kernelKVStore, 'set').mockImplementation((key, value) => {
-      if (armed && key.endsWith('.state') && value === 'unresolved') {
-        throw full;
-      }
-      set(key, value);
-    });
-    let message: Promise<unknown> | undefined;
-    const running = kernelQueue.run(async () => undefined);
-
-    await kernelQueue.enqueueInbox('terminateAllVats', () => {
-      message = kernelQueue.enqueueMessage(target, 'held', []);
-      message.catch(() => undefined);
-      armed = true;
-      return { value: undefined };
-    });
-    await expect(running).rejects.toBe(full);
-    await expect(message).rejects.toThrow('Kernel run loop died');
-  });
 
   it('is rejected with what failed its commit', async () => {
     const { kdb, kernelQueue } = await makeFixture(0);
@@ -502,50 +514,36 @@ describe('ending the run loop', () => {
     expect(taken).toStrictEqual(['send', 'reset']);
   });
 
-  it('writes a request made during the last crank, for the next start', async () => {
-    const { kernelStore, kernelQueue } = await makeFixture(1);
-    const running = kernelQueue.run(async () => {
-      kernelQueue.endRunLoop().catch(() => undefined);
-      kernelQueue.enqueueTerminateVat(asVatId('v1'));
-      return undefined;
-    });
-
-    await running;
-    expect(kernelStore.dequeueRun()).toStrictEqual({
-      type: 'terminateVat',
-      vatId: 'v1',
-    });
-  });
-
-  it('writes at once a request made during the afterCommit of the last crank', async () => {
-    const { kernelQueue } = await makeFixture(1);
-    let written: (() => string) | undefined;
-    const running = kernelQueue.run(async () => {
-      kernelQueue.endRunLoop().catch(() => undefined);
-      return {
-        afterCommit: async () => {
-          written = watch(kernelQueue.writeOutsideCrank(() => 'written'));
-          await delay(0);
-        },
-      };
-    });
-
-    await running;
-    await delay(0);
-    expect({
-      written: written?.(),
-      state: kernelQueue.getRunLoopStatus().state,
-    }).toStrictEqual({ written: 'fulfilled', state: 'stopped' });
-  });
-
-  it('refuses an inbox item asked for after it', async () => {
+  it.each([
+    {
+      what: 'reset',
+      ask: async (kernelQueue: KernelQueue) =>
+        kernelQueue.enqueueInbox('reset', () => ({ value: undefined })),
+    },
+    {
+      what: 'queue a message',
+      ask: async (kernelQueue: KernelQueue) =>
+        kernelQueue.enqueueMessage(asKRef('ko1'), 'hello', []),
+    },
+    {
+      what: 'restart a vat',
+      ask: async (kernelQueue: KernelQueue) =>
+        kernelQueue.enqueueRestartVat(asVatId('v1')),
+    },
+    {
+      what: 'terminate a vat',
+      ask: async (kernelQueue: KernelQueue) =>
+        kernelQueue.enqueueTerminateVat(asVatId('v1')),
+    },
+  ])('refuses to $what once asked', async ({ what, ask }) => {
     const { kernelQueue } = await makeFixture(0);
+    vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     const running = kernelQueue.run(async () => undefined);
     const ending = kernelQueue.endRunLoop();
 
-    await expect(
-      kernelQueue.enqueueInbox('reset', () => ({ value: undefined })),
-    ).rejects.toThrow('Kernel run loop is stopping; cannot reset');
+    await expect(ask(kernelQueue)).rejects.toThrow(
+      `Kernel run loop is stopping; cannot ${what}`,
+    );
     await ending;
     await running;
   });
@@ -560,9 +558,6 @@ describe('ending the run loop', () => {
       'Kernel run loop is stopped; cannot queue a message',
     );
     expect(() => kernelQueue.acceptRemoteInbound(arrival)).toThrow(
-      'Kernel run loop is stopped',
-    );
-    await expect(kernelQueue.writeOutsideCrank(vi.fn())).rejects.toThrow(
       'Kernel run loop is stopped',
     );
     await expect(

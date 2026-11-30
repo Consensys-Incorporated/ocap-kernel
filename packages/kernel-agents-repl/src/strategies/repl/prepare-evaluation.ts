@@ -1,8 +1,9 @@
 import { EvaluatorError } from '@metamask/kernel-errors';
 import type { Logger } from '@metamask/logger';
-import type { SyntaxNode } from 'tree-sitter';
 
 import { extractNamesFromDeclaration } from './parse/identifiers.ts';
+import { toSExpression } from './parse/syntax-tree.ts';
+import type { SyntaxTree } from './parse/syntax-tree.ts';
 import { ERROR, RETURN } from './symbols.ts';
 import type { EvaluatorState, VariableRecord } from './types.ts';
 
@@ -31,6 +32,7 @@ const wrap = <Args extends unknown[]>(
 
 export type Evaluable = {
   endowments: {
+    // Copies of the state's records, which statement code must not write.
     consts: VariableRecord;
     lets: VariableRecord;
     $frame: {
@@ -100,40 +102,48 @@ const wrapAsyncEvaluation = ({
   })();`;
 };
 
+// Names the wrapper binds itself, and one that would set a record's prototype.
+const RESERVED_NAMES = new Set([
+  '$frame',
+  '$capture',
+  '$catch',
+  '$return',
+  'consts',
+  'lets',
+  '__proto__',
+]);
+
+const IDENTIFIER = /^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u;
+
 /**
  * Make a captor function that captures names from lexical scope into a record.
  *
- * Building a function factory from source permits captureion of the
- * arguments as individual variables while the record to which they are
- * assigned is a reference not endowed to the compartment.
- *
- * The returned function is wrapped with makeSafe to detect internal errors.
+ * The names are spliced into the code the compartment evaluates, so each must
+ * be a plain identifier that the wrapper does not bind.
  *
  * @param names - The names to capture.
  * @returns A tuple containing the record and a safe-wrapped function that captures the names into the record.
  */
 const makeCaptor = (
   names: string[],
-): [VariableRecord, (...names: string[]) => void] => {
-  const $value = '$UNIQUE';
-  if (names.includes($value)) {
-    throw new Error(`Captor name "${$value}" is reserved`);
+): [VariableRecord, (...values: unknown[]) => void] => {
+  for (const name of names) {
+    if (!IDENTIFIER.test(name) || RESERVED_NAMES.has(name)) {
+      throw new Error(`Cannot capture the name "${name}"`);
+    }
   }
   const value: VariableRecord = {};
-  const namespace = names.join(',');
-  // We use eval safely by constructing the function with care and only
-  // ever evaluating it in a compartment.
-  // oxlint-disable-next-line typescript/no-implied-eval, no-new-func
-  const captor = Function(
-    $value,
-    `return (${namespace}) => void Object.assign(${$value}, { ${namespace} });`,
-  )(value);
+  const captor = (...values: unknown[]): void => {
+    names.forEach((name, index) => {
+      value[name] = values[index];
+    });
+  };
   return [value, wrap(captor)];
 };
 
 export const prepareEvaluation = (
   state: EvaluatorState,
-  statement: SyntaxNode,
+  statement: SyntaxTree,
   options: { logger?: Logger } = {},
 ): Evaluable => {
   switch (statement.type) {
@@ -149,7 +159,7 @@ export const prepareEvaluation = (
             [
               `Unknown lexical_declaration.`,
               `statement: ${statement.text}`,
-              `type: ${statement.toString()}`,
+              `type: ${toSExpression(statement)}`,
             ].join('\n'),
           );
       }
@@ -186,7 +196,7 @@ export const prepareEvaluation = (
         [
           `Unknown statement type.`,
           `statement: ${statement.text}`,
-          `type: ${statement.toString()}`,
+          `type: ${toSExpression(statement)}`,
         ].join('\n'),
       );
   }
@@ -201,7 +211,7 @@ export const prepareEvaluation = (
  */
 function prepareDeclaration(
   state: EvaluatorState,
-  statement: SyntaxNode,
+  statement: SyntaxTree,
 ): Omit<Evaluable, 'commit'> & { captured: VariableRecord } {
   const { consts, lets } = state;
   const [captured, $capture] = makeCaptor(Object.keys(lets));
@@ -210,7 +220,11 @@ function prepareDeclaration(
   const result: EvaluationResult = { value };
   const $catch = wrap((caught: unknown) => (result[ERROR] = caught));
   return {
-    endowments: { consts, lets, $frame: { $capture, $catch, $return } },
+    endowments: {
+      consts: { ...consts },
+      lets: { ...lets },
+      $frame: { $capture, $catch, $return },
+    },
     code: wrapAsyncEvaluation({
       consts,
       lets,
@@ -232,7 +246,7 @@ function prepareDeclaration(
  */
 function prepareMutableDeclaration(
   state: EvaluatorState,
-  statement: SyntaxNode,
+  statement: SyntaxTree,
   options: { logger?: Logger } = {},
 ): Evaluable {
   const { endowments, code, result, captured } = prepareDeclaration(
@@ -268,7 +282,7 @@ function prepareMutableDeclaration(
  */
 function prepareImmutableDeclaration(
   state: EvaluatorState,
-  statement: SyntaxNode,
+  statement: SyntaxTree,
   options: { logger?: Logger } = {},
 ): Evaluable {
   const { endowments, code, result, captured } = prepareDeclaration(
@@ -315,7 +329,7 @@ const stripTrailingSemicolons = (code: string): string =>
  */
 function prepareExpression(
   state: EvaluatorState,
-  statement: SyntaxNode,
+  statement: SyntaxTree,
   options: { logger?: Logger } = {},
 ): Evaluable {
   const { consts, lets } = state;
@@ -325,7 +339,11 @@ function prepareExpression(
   const $catch = wrap((caught: unknown) => (result[ERROR] = caught));
   const commitLogger = options.logger?.subLogger({ tags: ['commit'] });
   return {
-    endowments: { consts, lets, $frame: { $capture, $catch, $return } },
+    endowments: {
+      consts: { ...consts },
+      lets: { ...lets },
+      $frame: { $capture, $catch, $return },
+    },
     code: wrapAsyncEvaluation({
       consts,
       lets,
@@ -360,7 +378,7 @@ function prepareExpression(
  */
 function prepareStatement(
   state: EvaluatorState,
-  statement: SyntaxNode,
+  statement: SyntaxTree,
   options: { logger?: Logger } = {},
 ): Evaluable {
   const { consts, lets } = state;
@@ -369,7 +387,11 @@ function prepareStatement(
   const $catch = wrap((caught: unknown) => (result[ERROR] = caught));
   const commitLogger = options.logger?.subLogger({ tags: ['commit'] });
   return {
-    endowments: { consts, lets, $frame: { $capture, $catch } },
+    endowments: {
+      consts: { ...consts },
+      lets: { ...lets },
+      $frame: { $capture, $catch },
+    },
     code: wrapAsyncEvaluation({
       consts,
       lets,

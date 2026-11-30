@@ -146,13 +146,11 @@ const mocks = vi.hoisted(() => {
 
     // A stand-in for the run loop: the item is delivered through the router,
     // on a later turn, exactly as a crank would deliver it.
-    enqueueRestartVat = vi.fn((vatId: string) => {
+    enqueueRestartVat = vi.fn(async (vatId: string) => {
       this.#deliverLater({ type: 'restartVat', vatId } as RunQueueItem);
     });
 
-    discardHeldRequests = vi.fn();
-
-    enqueueTerminateVat = vi.fn((vatId: string, reason?: unknown) => {
+    enqueueTerminateVat = vi.fn(async (vatId: string, reason?: unknown) => {
       this.#deliverLater({
         type: 'terminateVat',
         vatId,
@@ -201,6 +199,15 @@ const mocks = vi.hoisted(() => {
       }
     });
 
+    throwIfPanicked = vi.fn();
+
+    assertInboxOpen = vi.fn((what: string) => {
+      this.assertRunLoopAlive(what);
+      if (this.#stopped) {
+        throw new Error(`Kernel run loop is stopped; cannot ${what}`);
+      }
+    });
+
     stop = vi.fn();
 
     constructor() {
@@ -209,7 +216,9 @@ const mocks = vi.hoisted(() => {
 
     waitForCrank = vi.fn().mockResolvedValue(undefined);
 
-    writeOutsideCrank = vi.fn(async (write: () => unknown) => write());
+    writeMessage = vi.fn(() => ({
+      answer: Promise.resolve({ body: '{"result":"ok"}', slots: [] }),
+    }));
 
     resolvePromises = vi.fn();
   }
@@ -233,6 +242,8 @@ const mocks = vi.hoisted(() => {
 
     initRemoteComms = vi.fn().mockResolvedValue(undefined);
 
+    reapRemotes = vi.fn();
+
     restoreRemotes = vi.fn();
 
     closeConnection = vi.fn().mockResolvedValue(undefined);
@@ -251,9 +262,10 @@ const mocks = vi.hoisted(() => {
   return { KernelQueue, RemoteManager };
 });
 
-vi.mock('./KernelQueue.ts', () => {
-  return { KernelQueue: mocks.KernelQueue };
-});
+vi.mock('./KernelQueue.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./KernelQueue.ts')>()),
+  KernelQueue: mocks.KernelQueue,
+}));
 
 vi.mock('./remotes/kernel/RemoteManager.ts', () => {
   return { RemoteManager: mocks.RemoteManager };
@@ -1024,8 +1036,8 @@ describe('Kernel', () => {
           mockKernelDatabase,
         );
         await kernel.launchSubcluster(makeSingleVatClusterConfig());
-        mocks.KernelQueue.lastInstance.enqueueTerminateVat.mockImplementationOnce(
-          () => undefined,
+        mocks.KernelQueue.lastInstance.enqueueTerminateVat.mockResolvedValueOnce(
+          undefined,
         );
 
         const terminating = kernel.terminateVat(asVatId('v1'));
@@ -1420,27 +1432,20 @@ describe('Kernel', () => {
         abandoned: 'Kernel was reset; queued work was abandoned',
       },
     ] as const)(
-      'abandons the queued and held work and the inbox on $method, then releases the restart holds',
+      'abandons the queued work and the inbox on $method, then releases the restart holds',
       async ({ method, abandoned }) => {
         const kernel = await Kernel.make(
           mockPlatformServices,
           makeMapKernelDatabase(),
         );
-        const {
-          discardArrivals,
-          abandonSubscriptions,
-          discardHeldRequests,
-          discardInbox,
-        } = mocks.KernelQueue.lastInstance;
+        const { discardArrivals, abandonSubscriptions, discardInbox } =
+          mocks.KernelQueue.lastInstance;
         const { releaseRestartHolds } = mocks.RemoteManager.lastInstance;
 
         await kernel[method]();
 
         expect(discardArrivals).toHaveBeenCalledOnce();
         expect(abandonSubscriptions).toHaveBeenCalledExactlyOnceWith(
-          new Error(abandoned),
-        );
-        expect(discardHeldRequests).toHaveBeenCalledExactlyOnceWith(
           new Error(abandoned),
         );
         expect(discardInbox).toHaveBeenCalledExactlyOnceWith(
@@ -1554,7 +1559,7 @@ describe('Kernel', () => {
       );
       await kernel.launchSubcluster(makeSingleVatClusterConfig());
       const queue = mocks.KernelQueue.lastInstance;
-      queue.enqueueRestartVat.mockImplementationOnce(() => undefined);
+      queue.enqueueRestartVat.mockResolvedValueOnce(undefined);
 
       const restarting = kernel.restartVat(asVatId('v1'));
       queue.killRunLoop(new Error('run loop boom'));
@@ -1574,8 +1579,8 @@ describe('Kernel', () => {
           mockKernelDatabase,
         );
         await kernel.launchSubcluster(makeSingleVatClusterConfig());
-        mocks.KernelQueue.lastInstance.enqueueRestartVat.mockImplementationOnce(
-          () => undefined,
+        mocks.KernelQueue.lastInstance.enqueueRestartVat.mockResolvedValueOnce(
+          undefined,
         );
 
         const restarting = kernel.restartVat(asVatId('v1'));
@@ -1998,17 +2003,8 @@ describe('Kernel', () => {
       );
       await kernel.launchSubcluster(makeSingleVatClusterConfig());
       expect(kernel.isRevoked(asKRef('ko1'))).toBe(false);
-      kernel.revoke(asKRef('ko1'));
+      await kernel.revoke(asKRef('ko1'));
       expect(kernel.isRevoked(asKRef('ko1'))).toBe(true);
-    });
-
-    it('throws when revoking a promise', async () => {
-      const kernel = await Kernel.make(
-        mockPlatformServices,
-        mockKernelDatabase,
-      );
-      await kernel.launchSubcluster(makeSingleVatClusterConfig());
-      expect(() => kernel.revoke(asKRef('kp1'))).toThrow(Error);
     });
   });
 
@@ -2020,16 +2016,99 @@ describe('Kernel', () => {
       );
       const config = makeSingleVatClusterConfig();
       await kernel.launchSubcluster(config);
-      // Pinning existing vat root should return the kref
-      expect(kernel.pinVatRoot(asVatId('v1'))).toBe('ko4');
-      // Pinning non-existent vat should throw
-      expect(() => kernel.pinVatRoot(asVatId('v2'))).toThrow(VatNotFoundError);
-      // Unpinning existing vat root should succeed
-      expect(() => kernel.unpinVatRoot(asVatId('v1'))).not.toThrow();
-      // Unpinning non-existent vat should throw
-      expect(() => kernel.unpinVatRoot(asVatId('v3'))).toThrow(
-        VatNotFoundError,
+      expect(await kernel.pinVatRoot(asVatId('v1'))).toBe('ko4');
+      expect(await kernel.unpinVatRoot(asVatId('v1'))).toBeUndefined();
+    });
+  });
+
+  describe('a host call that writes the store', () => {
+    it.each([
+      {
+        call: 'registerKernelServiceObject',
+        what: 'register a kernel service',
+        make: async (kernel: Kernel): Promise<unknown> =>
+          kernel.registerKernelServiceObject('service', {}),
+      },
+      {
+        call: 'reapVats',
+        what: 'reap vats',
+        make: async (kernel: Kernel): Promise<unknown> => kernel.reapVats(),
+      },
+      {
+        call: 'reapRemotes',
+        what: 'reap remotes',
+        make: async (kernel: Kernel): Promise<unknown> => kernel.reapRemotes(),
+      },
+      {
+        call: 'collectGarbage',
+        what: 'collect garbage',
+        make: async (kernel: Kernel): Promise<unknown> =>
+          kernel.collectGarbage(),
+      },
+    ])('hands $call to the run loop', async ({ what, make }) => {
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        makeMapKernelDatabase(),
       );
+
+      await make(kernel);
+
+      expect(
+        mocks.KernelQueue.lastInstance.enqueueInbox,
+      ).toHaveBeenCalledExactlyOnceWith(what, expect.any(Function));
+    });
+  });
+
+  describe('a host call that fails for the caller', () => {
+    const badFilter = (): boolean => {
+      throw new Error('bad filter');
+    };
+
+    it.each([
+      {
+        call: 'revoke',
+        make: async (kernel: Kernel): Promise<unknown> =>
+          kernel.revoke(asKRef('kp1')),
+      },
+      {
+        call: 'pinVatRoot',
+        make: async (kernel: Kernel): Promise<unknown> =>
+          kernel.pinVatRoot(asVatId('v9')),
+      },
+      {
+        call: 'unpinVatRoot',
+        make: async (kernel: Kernel): Promise<unknown> =>
+          kernel.unpinVatRoot(asVatId('v9')),
+      },
+      {
+        call: 'registerKernelServiceObject',
+        make: async (kernel: Kernel): Promise<unknown> =>
+          kernel.registerKernelServiceObject('ocapURLIssuerService', {}),
+      },
+      {
+        call: 'reapVats',
+        make: async (kernel: Kernel): Promise<unknown> => {
+          await kernel.launchSubcluster(makeSingleVatClusterConfig());
+          return kernel.reapVats(badFilter);
+        },
+      },
+      {
+        call: 'reapRemotes',
+        make: async (kernel: Kernel): Promise<unknown> => {
+          mocks.RemoteManager.lastInstance.reapRemotes.mockImplementationOnce(
+            (filter: (remoteId: string) => boolean) => filter('r1'),
+          );
+          return kernel.reapRemotes(badFilter);
+        },
+      },
+    ])('rejects $call, leaving the run loop running', async ({ make }) => {
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+
+      await expect(make(kernel)).rejects.toThrow(Error);
+      expect((await kernel.getStatus()).runLoop.state).toBe('running');
     });
   });
 

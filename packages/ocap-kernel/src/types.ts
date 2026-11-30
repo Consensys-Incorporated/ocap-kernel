@@ -397,8 +397,6 @@ const RunQueueItemRestartVatStruct = object({
   vatId: VatIdStruct,
 });
 
-export type RunQueueItemRestartVat = Infer<typeof RunQueueItemRestartVatStruct>;
-
 /**
  * A request to terminate a vat, queued so the run loop performs it.
  */
@@ -407,10 +405,6 @@ const RunQueueItemTerminateVatStruct = object({
   vatId: VatIdStruct,
   reason: exactOptional(KernelCapDataStruct),
 });
-
-export type RunQueueItemTerminateVat = Infer<
-  typeof RunQueueItemTerminateVatStruct
->;
 
 export type RunQueueItemRemoteInbound = {
   type: 'remoteInbound';
@@ -799,7 +793,7 @@ export type SubclusterLaunchResult = {
    * `releaseResult` once the krefs in it are no longer needed.
    */
   bootstrapResult: QueueMessageResult | undefined;
-  /** Map from vat name to root kref for all successfully launched vats. */
+  /** Map from vat name to root kref, for every vat in the subcluster. */
   vatRootKrefs: Record<string, KRef>;
 };
 
@@ -992,11 +986,14 @@ export type CrankResult = {
  * How work from the run loop's inbox ends: what its caller is told once the
  * crank has committed. A `failure` is for the caller's own error, such as
  * naming a vat that does not exist; the work's writes stand unless `abort`
- * is set too, which rolls them back as a failed delivery's are.
+ * is set too, which rolls them back as a failed delivery's are. `terminate`
+ * ends a vat in the crank, as a delivery's does.
  */
-export type InboxOutcome<Value> =
+export type InboxOutcome<Value> = (
   | { value: Value; failure?: never; abort?: never }
-  | { failure: Error; value?: never; abort?: boolean };
+  | { failure: Error; value?: never; abort?: boolean }
+) &
+  Pick<CrankResult, 'terminate'>;
 
 export type VatDeliveryResult = [VatCheckpoint, string | null];
 
