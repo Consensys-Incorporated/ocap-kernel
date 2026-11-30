@@ -9,6 +9,10 @@ import {
   executeDBQueryHandler,
   executeDBQuerySpec,
 } from './execute-db-query.ts';
+import {
+  getAccountabilityRecordsHandler,
+  getAccountabilityRecordsSpec,
+} from './get-accountability-records.ts';
 import { getStatusHandler, getStatusSpec } from './get-status.ts';
 import { rpcHandlers, rpcMethodSpecs } from './index.ts';
 import {
@@ -46,6 +50,7 @@ describe('handlers/index', () => {
     expect(rpcHandlers).toStrictEqual({
       clearState: clearStateHandler,
       executeDBQuery: executeDBQueryHandler,
+      getAccountabilityRecords: getAccountabilityRecordsHandler,
       getStatus: getStatusHandler,
       initRemoteComms: initRemoteCommsHandler,
       issueOcapURL: issueOcapURLHandler,
@@ -78,6 +83,7 @@ describe('handlers/index', () => {
     expect(rpcMethodSpecs).toStrictEqual({
       clearState: clearStateSpec,
       executeDBQuery: executeDBQuerySpec,
+      getAccountabilityRecords: getAccountabilityRecordsSpec,
       getStatus: getStatusSpec,
       initRemoteComms: initRemoteCommsSpec,
       issueOcapURL: issueOcapURLSpec,

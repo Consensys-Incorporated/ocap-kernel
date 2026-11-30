@@ -2101,6 +2101,20 @@ describe('Kernel', () => {
         signature: expect.any(String),
       });
       expect(await verifyKernelSignature(exported)).toBe(true);
+      const records = await kernel.getAccountabilityRecords({
+        kind: 'conveyance',
+      });
+      expect(records).toStrictEqual(exported.payload.records);
+      expect(Object.isFrozen(records[0])).toBe(true);
+      expect(
+        mocks.KernelQueue.lastInstance.enqueueInbox,
+      ).toHaveBeenLastCalledWith(
+        'read accountability records',
+        expect.any(Function),
+      );
+      expect(
+        await kernel.getAccountabilityRecords({ kref: 'ko2' }),
+      ).toStrictEqual([]);
       expect(await kernel.pruneAccountabilityRecords({ kref: 'ko2' })).toBe(0);
       expect(await kernel.pruneAccountabilityRecords()).toBe(1);
       expect(
@@ -2316,6 +2330,9 @@ describe('Kernel', () => {
         trace: null,
         data: '{}',
       });
+      await expect(
+        kernel.getAccountabilityRecords(filter as never),
+      ).rejects.toThrow(/kref/u);
       await expect(
         kernel.pruneAccountabilityRecords(filter as never),
       ).rejects.toThrow(/kref/u);
