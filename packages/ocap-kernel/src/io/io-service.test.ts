@@ -386,6 +386,8 @@ describe('makeIOListenerService', () => {
 
   it('closes and releases a connection hosted while the listener closes', async () => {
     const channel = makeChannel();
+    // `null` is what `accept()` reports, also when the close fails.
+    vi.mocked(channel.close).mockRejectedValue(new Error('close failed'));
     const host = makeHost();
     const { register } = host;
     const registering = makePromiseKit<void>();

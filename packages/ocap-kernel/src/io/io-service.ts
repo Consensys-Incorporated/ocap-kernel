@@ -151,11 +151,8 @@ export function makeIOListenerService(
       if (listenerClosed) {
         // Closed while the registration was pending, so `close()` did not
         // see this connection, and no vat ever will.
-        try {
-          await channel.close();
-        } finally {
-          await host.release(kref);
-        }
+        await channel.close().catch(() => undefined);
+        await host.release(kref);
         return null;
       }
       hostedConnections.add(kref);
