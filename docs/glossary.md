@@ -244,8 +244,8 @@ an item from its [inbox](#inbox) first, then any garbage collection action or re
 sends faster than cranks finish cannot crowd out the run queue. It is the one writer meant
 to change the kernel store: work
 asked for from outside it, such as a vat restart or termination, or a peer's message or
-change of incarnation (but not the acknowledgement a message carries), is queued for it to
-carry out rather than written into whichever crank happens to be open. `stop` ends the run
+change of incarnation, is queued for it to carry out rather than written into whichever
+crank happens to be open. `stop` ends the run
 loop between cranks, once the inbox items asked for before it have run. A crank that throws
 kills the run loop for the life of the kernel instance; callers still waiting on queued
 work, inbox items included, are then rejected.

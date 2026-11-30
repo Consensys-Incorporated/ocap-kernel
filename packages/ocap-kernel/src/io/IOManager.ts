@@ -90,9 +90,8 @@ export class IOManager {
   /**
    * Create IO listeners for a subcluster and register them as kernel services.
    * This and {@link destroyChannels} write the store directly: their callers
-   * are inside a crank (a launch, a termination, a reset) or run at boot,
-   * before the run loop starts. A listener service acts from outside the run
-   * loop, so each of its writes takes an inbox crank.
+   * are already in a crank, where waiting on the inbox would never return, or
+   * run at boot, before the run loop starts.
    *
    * @param subclusterId - The ID of the subcluster.
    * @param ioConfig - The IO configuration map from listener names to configs.

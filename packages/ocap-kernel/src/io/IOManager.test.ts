@@ -1,3 +1,4 @@
+import { delay } from '@metamask/kernel-utils';
 import { Logger } from '@metamask/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
@@ -20,17 +21,14 @@ const makeListener = (): IOListener => ({
 });
 
 /** The vat-facing shape of a listener service, for driving it in tests. */
-type ListenerFacet = {
-  accept: () => Promise<unknown>;
-};
-
-type InboxWork = Parameters<KernelQueue['enqueueInbox']>[1];
+type ListenerFacet = { accept: () => Promise<unknown> };
 
 /**
  * A queue whose inbox holds each item until `drain` runs it, as the run loop
  * holds one until its crank.
  *
- * @returns The queue, and a function that runs what the inbox holds.
+ * @returns The queue, its `enqueueInbox` mock, and a function that runs what
+ * the inbox holds.
  */
 const makeKernelQueue = (): {
   kernelQueue: KernelQueue;
@@ -38,8 +36,8 @@ const makeKernelQueue = (): {
   drain: () => Promise<void>;
 } => {
   const held: (() => Promise<void>)[] = [];
-  const enqueueInbox = vi.fn(
-    async (_what: string, work: InboxWork) =>
+  const enqueueInbox = vi.fn<KernelQueue['enqueueInbox']>(
+    async (_what, work) =>
       new Promise((resolve, reject) => {
         held.push(async () => {
           const outcome = await work();
@@ -50,13 +48,13 @@ const makeKernelQueue = (): {
           }
         });
       }),
-  ) as unknown as Mock<KernelQueue['enqueueInbox']>;
+  );
   return {
     kernelQueue: { enqueueInbox } as unknown as KernelQueue,
     enqueueInbox,
     drain: async () => {
       // A macrotask, so a service method reaches its inbox call first.
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await delay(0);
       for (const run of held.splice(0)) {
         await run();
       }
@@ -187,6 +185,29 @@ describe('IOManager', () => {
         expect(registerAnonymous).not.toHaveBeenCalled();
       },
     );
+
+    it('drops a connection whose subcluster failed to be created before its crank', async () => {
+      let accepted: Promise<unknown> | undefined;
+      vi.mocked(factory)
+        .mockImplementationOnce(async () => makeListener())
+        .mockImplementationOnce(async () => {
+          accepted = registeredServices.get('io:s1:first')?.accept();
+          throw new Error('factory error');
+        });
+
+      await expect(
+        manager.createChannels('s1', {
+          first: { type: 'socket', path: '/tmp/a.sock' } as IOConfig,
+          second: { type: 'socket', path: '/tmp/b.sock' } as IOConfig,
+        }),
+      ).rejects.toThrow('factory error');
+      await drain();
+
+      await expect(accepted).rejects.toThrow(
+        'IO listener "io:s1:first" is gone; connection "io:s1:first:c1" was not hosted',
+      );
+      expect(registerAnonymous).not.toHaveBeenCalled();
+    });
 
     it('cleans up on factory failure', async () => {
       const successListener = makeListener();

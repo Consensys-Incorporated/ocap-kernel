@@ -1,4 +1,5 @@
 import { makePromiseKit } from '@endo/promise-kit';
+import { delay } from '@metamask/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 import {
@@ -366,6 +367,8 @@ describe('makeIOListenerService', () => {
 
   it('closes a connection that could not be hosted', async () => {
     const channel = makeChannel();
+    // The refusal is what `accept()` reports, also when the close fails.
+    vi.mocked(channel.close).mockRejectedValue(new Error('close failed'));
     const host = makeHost();
     host.register = async () => {
       throw new Error('refused');
@@ -381,7 +384,8 @@ describe('makeIOListenerService', () => {
     expect(channel.close).toHaveBeenCalledOnce();
   });
 
-  it('releases a connection hosted while the listener closes', async () => {
+  it('closes and releases a connection hosted while the listener closes', async () => {
+    const channel = makeChannel();
     const host = makeHost();
     const { register } = host;
     const registering = makePromiseKit<void>();
@@ -389,7 +393,7 @@ describe('makeIOListenerService', () => {
       await registering.promise;
       return register(connection, label);
     };
-    const underlying = makeListener([makeChannel()]);
+    const underlying = makeListener([channel]);
     const closing = makePromiseKit<void>();
     vi.mocked(underlying.close).mockReturnValue(closing.promise);
     const listener = makeIOListenerService(
@@ -406,6 +410,7 @@ describe('makeIOListenerService', () => {
     expect(await accepted).toBeNull();
     closing.resolve();
     await closed;
+    expect(channel.close).toHaveBeenCalledOnce();
     expect(host.released).toStrictEqual(['ko1']);
   });
 
@@ -432,7 +437,7 @@ describe('makeIOListenerService', () => {
         settled = true;
         return undefined;
       });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await delay(0);
       expect(settled).toBe(false);
       releasing.resolve();
       await closed;
