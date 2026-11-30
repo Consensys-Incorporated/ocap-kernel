@@ -129,8 +129,11 @@ export class IOManager {
             }),
           release: async (kref) =>
             this.#kernelQueue.enqueueInbox('release an IO connection', () => {
-              connectionKrefs.delete(kref);
-              this.#releaseAnonymous(kref);
+              // Not one the subcluster's destruction already released: after
+              // a reset its kref may be another object's.
+              if (connectionKrefs.delete(kref)) {
+                this.#releaseAnonymous(kref);
+              }
               return { value: undefined };
             }),
         });

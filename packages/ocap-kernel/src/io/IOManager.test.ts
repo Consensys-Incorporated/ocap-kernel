@@ -314,6 +314,24 @@ describe('IOManager', () => {
       expect(releaseAnonymous).toHaveBeenCalledWith('ko902');
     });
 
+    it('does not release again a connection whose close waits behind it', async () => {
+      await manager.createChannels('s1', {
+        repl: { type: 'socket', path: '/tmp/repl.sock' } as IOConfig,
+      });
+      await accept(registeredServices.get('io:s1:repl'));
+      const connection = registerAnonymous.mock.calls[0]?.[0] as {
+        close: () => Promise<void>;
+      };
+      const closed = connection.close();
+      await vi.waitFor(() => expect(enqueueInbox).toHaveBeenCalledTimes(2));
+
+      await manager.destroyChannels('s1');
+      await drain();
+      await closed;
+
+      expect(releaseAnonymous.mock.calls).toStrictEqual([['ko901']]);
+    });
+
     it('is idempotent for unknown subcluster', async () => {
       expect(await manager.destroyChannels('nonexistent')).toBeUndefined();
     });
