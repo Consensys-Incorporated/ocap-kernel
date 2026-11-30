@@ -2,7 +2,7 @@ import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
 } from '@metamask/ocap-kernel';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';
 
@@ -20,13 +20,23 @@ export function useAccountability(): {
   const { callKernelMethod, logMessage } = usePanelContext();
   const [records, setRecords] = useState<AccountabilityRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const latestRead = useRef(0);
 
+  // Only the latest read's outcome counts, so that a read that fails after a
+  // newer one started cannot hide the newer one's records.
   const fetchRecords = useCallback(
     (filter: AccountabilityRecordFilter): void => {
+      latestRead.current += 1;
+      const read = latestRead.current;
       setError(null);
       callKernelMethod({ method: 'getAccountabilityRecords', params: filter })
-        .then(setRecords)
+        .then((result) =>
+          read === latestRead.current ? setRecords(result) : undefined,
+        )
         .catch((reason: Error) => {
+          if (read !== latestRead.current) {
+            return;
+          }
           const message = `Failed to fetch accountability records: ${reason.message}`;
           setError(message);
           logMessage(message, 'error');

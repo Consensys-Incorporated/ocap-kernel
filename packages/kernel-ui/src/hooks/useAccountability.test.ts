@@ -43,6 +43,30 @@ describe('useAccountability', () => {
     await waitFor(() => expect(result.current.records).toStrictEqual(records));
   });
 
+  it('drops the outcome of a read a newer read has superseded', async () => {
+    const records = [{ seq: 1 }] as unknown as AccountabilityRecord[];
+    let failFirst: (reason: Error) => void = () => undefined;
+    mockCallKernelMethod.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        failFirst = reject;
+      }),
+    );
+    mockCallKernelMethod.mockResolvedValueOnce(records);
+    const { result } = renderHook(() => useAccountability());
+    act(() => result.current.fetchRecords({}));
+    act(() => result.current.fetchRecords({ kind: 'delivery' }));
+    await waitFor(() => expect(result.current.records).toStrictEqual(records));
+    await act(async () => {
+      failFirst(new Error('kernel gone'));
+      await Promise.resolve();
+    });
+    expect({
+      records: result.current.records,
+      error: result.current.error,
+      logged: mockLogMessage.mock.calls.length,
+    }).toStrictEqual({ records, error: null, logged: 0 });
+  });
+
   it('reports a failed read, and clears the report on the next read', async () => {
     const records = [{ seq: 1 }] as unknown as AccountabilityRecord[];
     mockCallKernelMethod.mockRejectedValueOnce(new Error('kernel gone'));
