@@ -1153,6 +1153,26 @@ describe('Kernel', () => {
       expect(workerTerminateAllMock).toHaveBeenCalledOnce();
     });
 
+    it('closes the IO listeners of every subcluster', async () => {
+      const listener = {
+        accept: vi.fn(async () => null),
+        close: vi.fn(async () => undefined),
+      };
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        makeMapKernelDatabase(),
+        { ioListenerFactory: async () => listener },
+      );
+      await kernel.launchSubcluster({
+        ...makeSingleVatClusterConfig(),
+        io: { repl: { type: 'console' } },
+      });
+
+      await kernel.stop();
+
+      expect(listener.close).toHaveBeenCalledOnce();
+    });
+
     it('tells each vat its channel is closing only once the run loop has ended', async () => {
       const kernel = await Kernel.make(
         mockPlatformServices,

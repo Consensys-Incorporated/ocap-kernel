@@ -398,6 +398,28 @@ describe('IOManager', () => {
     });
   });
 
+  describe('closeAllListeners', () => {
+    it('closes every listener and writes nothing', async () => {
+      await manager.createChannels('s1', {
+        repl: { type: 'socket', path: '/tmp/a.sock' } as IOConfig,
+      });
+      await manager.createChannels('s2', {
+        repl: { type: 'socket', path: '/tmp/b.sock' } as IOConfig,
+      });
+      await accept(registeredServices.get('io:s1:repl'));
+
+      await manager.closeAllListeners();
+
+      expect({
+        closed: listeners.map(
+          (listener) => vi.mocked(listener.close).mock.calls.length,
+        ),
+        unregistered: unregisterService.mock.calls,
+        released: releaseAnonymous.mock.calls,
+      }).toStrictEqual({ closed: [1, 1], unregistered: [], released: [] });
+    });
+  });
+
   describe('destroyAllChannels', () => {
     it('destroys listeners for all subclusters', async () => {
       await manager.createChannels('s1', {

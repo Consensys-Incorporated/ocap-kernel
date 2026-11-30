@@ -91,6 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An IO connection is hosted on `accept()` and released on `close()`, each in a crank of its own. An abort of the crank open at the time used to hand the vat a connection the store no longer had, or leave a closed one pinned until the next start ([#1335](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1335))
+- `stop` closes the kernel's IO listeners. They used to stay open, taking peers nothing would answer ([#1335](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1335))
+- A `close()` of an IO connection or listener that finishes after a `reset` releases nothing. It used to release its old kref, which the fresh store may have given to another object ([#1335](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1335))
 - Terminating a vat, or giving up on a peer, while one of its messages is still queued no longer rejects that message's result, which got the receiver terminated when it answered and then killed the run loop ([#1325](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1325))
 - **BREAKING:** A `send` that names a result its sender does not decide, or one already settled, is refused: from a vat it is an illegal syscall, and from a peer the message is dropped ([#1325](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1325))
 - A syscall a vat makes outside its own delivery, from a timer or a fetch callback, runs in a crank of its own, ahead of the vat's next delivery. It used to join whatever crank was open, whose abort undid it after the vat was told it succeeded. One that arrives once `stop` has begun is refused and logged ([#1323](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1323))

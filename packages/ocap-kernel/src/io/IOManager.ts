@@ -210,6 +210,16 @@ export class IOManager {
   }
 
   /**
+   * Close every listener, for a kernel that is stopping. Nothing is written:
+   * the next start releases the connections the store still records.
+   */
+  async closeAllListeners(): Promise<void> {
+    for (const { listeners } of this.#subclusters.values()) {
+      await this.#closeListeners(listeners);
+    }
+  }
+
+  /**
    * Close all listeners in a map, logging errors.
    *
    * @param listeners - The listeners to close.
