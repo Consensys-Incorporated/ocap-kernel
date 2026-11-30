@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import {
   AccountabilityRecords,
+  emptyFields,
   filterOf,
   rowOf,
 } from './AccountabilityRecords.tsx';
@@ -52,26 +53,44 @@ describe('AccountabilityRecords', () => {
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
-    vi.mocked(useAccountability).mockReturnValue({ records, fetchRecords });
+    vi.mocked(useAccountability).mockReturnValue({
+      records,
+      error: null,
+      fetchRecords,
+    });
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it('reads all records on mount', () => {
+  it('reads the records on mount, up to the default limit', () => {
     render(<AccountabilityRecords />);
     expect(fetchRecords).toHaveBeenCalledTimes(1);
-    expect(fetchRecords).toHaveBeenCalledWith({});
+    expect(fetchRecords).toHaveBeenCalledWith({ limit: 1000 });
   });
 
   it('shows loading until the records arrive', () => {
     vi.mocked(useAccountability).mockReturnValue({
       records: null,
+      error: null,
       fetchRecords,
     });
     render(<AccountabilityRecords />);
     expect(screen.getByText('Loading...')).toBeInTheDocument();
+  });
+
+  it('shows why a read failed, in place of the records', () => {
+    vi.mocked(useAccountability).mockReturnValue({
+      records,
+      error: 'Failed to fetch accountability records: kernel gone',
+      fetchRecords,
+    });
+    render(<AccountabilityRecords />);
+    expect(screen.getByTestId('records-error')).toHaveTextContent(
+      'Failed to fetch accountability records: kernel gone',
+    );
+    expect(screen.queryByTestId('records-table')).not.toBeInTheDocument();
   });
 
   it('lays each record out as a row', () => {
@@ -82,6 +101,18 @@ describe('AccountabilityRecords', () => {
     );
     expect(screen.getByTestId('record-row-2')).toHaveTextContent(
       'deliverykernelko1v2v1hello, caused in crank 1t1 (0/8)',
+    );
+  });
+
+  it('notes when the read reached its limit', () => {
+    render(<AccountabilityRecords />);
+    fireEvent.change(screen.getByTestId('records-limit-filter'), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByTestId('refresh-records-button'));
+    expect(fetchRecords).toHaveBeenLastCalledWith({ limit: 2 });
+    expect(screen.getByTestId('records-count')).toHaveTextContent(
+      '2 records (limit reached)',
     );
   });
 
@@ -105,6 +136,7 @@ describe('AccountabilityRecords', () => {
       witness: 'vat',
       involving: 'v1',
       crank: 7,
+      limit: 1000,
     });
   });
 
@@ -113,7 +145,7 @@ describe('AccountabilityRecords', () => {
     const field = screen.getByTestId('records-trace-filter');
     fireEvent.change(field, { target: { value: 't1' } });
     fireEvent.keyDown(field, { key: 'Enter' });
-    expect(fetchRecords).toHaveBeenLastCalledWith({ trace: 't1' });
+    expect(fetchRecords).toHaveBeenLastCalledWith({ trace: 't1', limit: 1000 });
   });
 
   it.each([
@@ -131,43 +163,47 @@ describe('AccountabilityRecords', () => {
       { involving: 'v2' },
     ],
     ['trace', 'record-trace-2', 'records-trace-filter', { trace: 't1' }],
-  ])('filters by a clicked %s', (_what, link, field, filter) => {
-    render(<AccountabilityRecords />);
-    fireEvent.click(screen.getByTestId(link));
-    expect(fetchRecords).toHaveBeenLastCalledWith(filter);
-    expect(screen.getByTestId(field)).toHaveValue(Object.values(filter)[0]);
-  });
+  ])(
+    'filters by a clicked %s, keeping the other fields',
+    (_what, link, field, filter) => {
+      render(<AccountabilityRecords />);
+      fireEvent.change(screen.getByTestId('records-crank-filter'), {
+        target: { value: '2' },
+      });
+      fireEvent.click(screen.getByTestId(link));
+      expect(fetchRecords).toHaveBeenLastCalledWith({
+        ...filter,
+        crank: 2,
+        limit: 1000,
+      });
+      expect(screen.getByTestId(field)).toHaveValue(Object.values(filter)[0]);
+    },
+  );
 
   it('clears the filter', () => {
     render(<AccountabilityRecords />);
     fireEvent.click(screen.getByTestId('record-object-1'));
     fireEvent.click(screen.getByTestId('clear-records-filter-button'));
-    expect(fetchRecords).toHaveBeenLastCalledWith({});
+    expect(fetchRecords).toHaveBeenLastCalledWith({ limit: 1000 });
     expect(screen.getByTestId('records-kref-filter')).toHaveValue('');
   });
 });
 
 describe('filterOf', () => {
   it.each([
-    ['nothing from blank fields', {}, {}],
-    ['a kind', { kind: 'exercise' }, { kind: 'exercise' }],
-    ['no witness it does not know', { witness: 'host' }, {}],
-    ['a trimmed kref', { kref: ' ko1 ' }, { kref: 'ko1' }],
-    ['no crank from a non-number', { crank: 'x' }, {}],
-    ['no negative crank', { crank: '-1' }, {}],
-    ['crank zero', { crank: '0' }, { crank: 0 }],
+    ['the default limit from blank fields', {}, { limit: 1000 }],
+    ['no limit from a blank limit', { limit: '' }, {}],
+    ['a kind', { kind: 'exercise' }, { kind: 'exercise', limit: 1000 }],
+    ['no witness it does not know', { witness: 'host' }, { limit: 1000 }],
+    ['a trimmed kref', { kref: ' ko1 ' }, { kref: 'ko1', limit: 1000 }],
+    ['no kref from blanks', { kref: '  ' }, { limit: 1000 }],
+    ['no crank from a non-number', { crank: 'x' }, { limit: 1000 }],
+    ['no crank from a number with a tail', { crank: '12abc' }, { limit: 1000 }],
+    ['no negative crank', { crank: '-1' }, { limit: 1000 }],
+    ['crank zero', { crank: '0' }, { crank: 0, limit: 1000 }],
+    ['a padded limit', { limit: ' 5 ' }, { limit: 5 }],
   ])('takes %s', (_what, fields, filter) => {
-    expect(
-      filterOf({
-        kind: '',
-        witness: '',
-        kref: '',
-        involving: '',
-        trace: '',
-        crank: '',
-        ...fields,
-      }),
-    ).toStrictEqual(filter);
+    expect(filterOf({ ...emptyFields, ...fields })).toStrictEqual(filter);
   });
 });
 
@@ -239,6 +275,22 @@ describe('rowOf', () => {
       { object: 'kp1', from: 'v2', to: 'v1', detail: 'rejected' },
     ],
     [
+      'a fulfillment',
+      {
+        ...base,
+        kind: 'resolution',
+        kpid: ko('kp1'),
+        endpoint: vat('v1'),
+        sender: 'kernel',
+        rejected: false,
+        slots: [],
+        traceId: 't',
+        hop: 1,
+        hopLimit: 2,
+      },
+      { object: 'kp1', from: 'kernel', to: 'v1', detail: 'fulfilled' },
+    ],
+    [
       'an incorporation into an unexported object',
       {
         ...base,
@@ -249,6 +301,19 @@ describe('rowOf', () => {
         object: 'o+d6/1',
       },
       { object: 'ko1', from: '', to: 'v1', detail: 'into o+d6/1' },
+    ],
+    [
+      'an incorporation into an exported object',
+      {
+        ...base,
+        kind: 'incorporation',
+        witness: 'liveslots',
+        kref: ko('ko1'),
+        endpoint: vat('v1'),
+        object: 'o+d6/1',
+        objectKref: ko('ko9'),
+      },
+      { object: 'ko1', from: '', to: 'v1', detail: 'into ko9' },
     ],
     [
       'an exercise from an async callback',
@@ -262,6 +327,11 @@ describe('rowOf', () => {
         cause: 'async',
       },
       { object: 'ko1', from: '', to: 'v1', detail: 'use, in async' },
+    ],
+    [
+      'a record of a kind it does not know, as an empty row',
+      { ...base, kind: 'teleportation' },
+      { object: '', from: '', to: '', detail: '' },
     ],
   ])('lays out %s', (_what, record, row) => {
     expect(rowOf(record as AccountabilityRecord)).toStrictEqual(row);

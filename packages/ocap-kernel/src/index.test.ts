@@ -5,6 +5,7 @@ import * as indexModule from './index.ts';
 describe('index', () => {
   it('has the expected exports', () => {
     expect(Object.keys(indexModule).sort()).toStrictEqual([
+      'AccountabilityRecordStruct',
       'AllowedGlobalNameStruct',
       'CapDataStruct',
       'ClusterConfigStruct',
@@ -37,9 +38,11 @@ describe('index', () => {
       'mnemonicToSeed',
       'parseRef',
       'partyScheme',
+      'recordKinds',
       'signingBytes',
       'verifyKernelSignature',
       'verifySegments',
+      'witnesses',
     ]);
   });
 });

@@ -1,6 +1,10 @@
+import { is } from '@metamask/superstruct';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { getAccountabilityRecordsHandler } from './get-accountability-records.ts';
+import {
+  getAccountabilityRecordsHandler,
+  getAccountabilityRecordsSpec,
+} from './get-accountability-records.ts';
 import { asKRef, asVatId } from '../../../test/branded.ts';
 import type { AccountabilityRecord } from '../../accountability/types.ts';
 import type { Kernel } from '../../Kernel.ts';
@@ -36,6 +40,25 @@ describe('getAccountabilityRecordsHandler', () => {
       kind: 'introduction',
     });
     expect(result).toStrictEqual(records);
+  });
+
+  it.each([
+    ['a kind it does not know', { kind: 'teleportation' }, false],
+    ['a witness it does not know', { witness: 'host' }, false],
+    ['a record as the kernel writes one', {}, true],
+  ])('checks a record with %s on the way out', (_what, change, ok) => {
+    const record = {
+      seq: 1,
+      kind: 'exercise',
+      witness: 'vat',
+      crankNumber: 1,
+      kref: 'ko1',
+      endpoint: 'v1',
+      method: 'use',
+      cause: 'async',
+      ...change,
+    };
+    expect(is([record], getAccountabilityRecordsSpec.result)).toBe(ok);
   });
 
   it('propagates errors from the kernel', async () => {

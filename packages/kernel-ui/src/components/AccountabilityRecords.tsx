@@ -9,15 +9,17 @@ import {
   FontWeight,
   IconName,
 } from '@metamask/design-system-react';
+import { recordKinds, witnesses } from '@metamask/ocap-kernel';
 import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
   Cause,
   Witness,
 } from '@metamask/ocap-kernel';
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Input } from './shared/Input.tsx';
+import { Select } from './shared/Select.tsx';
 import {
   Table,
   TableCell,
@@ -27,17 +29,6 @@ import {
 } from './table/index.ts';
 import { useAccountability } from '../hooks/useAccountability.ts';
 
-const kinds = [
-  'introduction',
-  'delivery',
-  'conveyance',
-  'resolution',
-  'incorporation',
-  'exercise',
-] as const;
-
-const witnesses: Witness[] = ['kernel', 'liveslots', 'vat'];
-
 /** The filter bar's fields, as typed: a blank field is no condition. */
 type FilterFields = {
   kind: string;
@@ -46,19 +37,31 @@ type FilterFields = {
   involving: string;
   trace: string;
   crank: string;
+  limit: string;
 };
 
-const emptyFields: FilterFields = {
+export const defaultLimit = 1000;
+
+export const emptyFields: FilterFields = {
   kind: '',
   witness: '',
   kref: '',
   involving: '',
   trace: '',
   crank: '',
+  limit: String(defaultLimit),
 };
 
-const selectStyle =
-  'flex items-center h-9 px-3 rounded border border-border-default text-sm bg-background-default text-text-default cursor-pointer transition-colors hover:bg-background-hover focus:outline-none focus:ring-2 focus:ring-primary-default';
+/**
+ * Read a field as a count.
+ *
+ * @param field - The field.
+ * @returns The count, if the field is one.
+ */
+const countOf = (field: string): number | undefined => {
+  const text = field.trim();
+  return /^\d+$/u.test(text) ? Number(text) : undefined;
+};
 
 /**
  * Turn the filter bar's fields into a record filter.
@@ -83,9 +86,13 @@ export const filterOf = (fields: FilterFields): AccountabilityRecordFilter => {
   if (fields.trace.trim()) {
     filter.trace = fields.trace.trim();
   }
-  const crank = Number.parseInt(fields.crank, 10);
-  if (Number.isInteger(crank) && crank >= 0) {
+  const crank = countOf(fields.crank);
+  if (crank !== undefined) {
     filter.crank = crank;
+  }
+  const limit = countOf(fields.limit);
+  if (limit !== undefined) {
+    filter.limit = limit;
   }
   return filter;
 };
@@ -162,9 +169,7 @@ export const rowOf = (record: AccountabilityRecord): Row => {
         detail: `${record.method}, in ${describeCause(record.cause)}`,
       };
     default:
-      throw new Error(
-        `unknown record kind ${String((record as { kind: unknown }).kind)}`,
-      );
+      return { object: '', from: '', to: '', detail: '' };
   }
 };
 
@@ -202,20 +207,129 @@ const FilterLink: React.FC<{
     </button>
   ) : null;
 
+const LinkCell: React.FC<{
+  value: string;
+  onClick: (value: string) => void;
+  testId: string;
+}> = (props) => (
+  <TableCell>
+    <TextComponent variant={TextVariant.BodyXs} color={TextColor.TextDefault}>
+      <FilterLink {...props} />
+    </TextComponent>
+  </TableCell>
+);
+
+/**
+ * The records as a table. Memoized, so that typing in the filter bar does not
+ * lay the table out again.
+ */
+const RecordsTable = memo(
+  ({
+    records,
+    limitReached,
+    refine,
+  }: {
+    records: AccountabilityRecord[];
+    limitReached: boolean;
+    refine: (patch: Partial<FilterFields>) => void;
+  }): React.ReactElement => (
+    <Box className="w-full">
+      <TextComponent
+        variant={TextVariant.BodySm}
+        color={TextColor.TextMuted}
+        className="mb-3"
+        data-testid="records-count"
+      >
+        {records.length} record{records.length === 1 ? '' : 's'}
+        {limitReached ? ' (limit reached)' : ''}
+      </TextComponent>
+      <Table dataTestid="records-table">
+        <TableHead>
+          <TableHeader first>Seq</TableHeader>
+          <TableHeader>Crank</TableHeader>
+          <TableHeader>Kind</TableHeader>
+          <TableHeader>Witness</TableHeader>
+          <TableHeader>Object</TableHeader>
+          <TableHeader>From</TableHeader>
+          <TableHeader>To</TableHeader>
+          <TableHeader>Detail</TableHeader>
+          <TableHeader>Trace</TableHeader>
+        </TableHead>
+        <tbody>
+          {records.map((record) => {
+            const row = rowOf(record);
+            const trace = traceOf(record);
+            return (
+              <tr
+                key={record.seq}
+                className="hover:bg-alternative border-b border-muted"
+                data-testid={`record-row-${record.seq}`}
+              >
+                <TableValue first>{record.seq}</TableValue>
+                <TableValue>{record.crankNumber}</TableValue>
+                <TableValue>{record.kind}</TableValue>
+                <TableValue>{record.witness}</TableValue>
+                <LinkCell
+                  value={row.object}
+                  onClick={(kref) => refine({ kref })}
+                  testId={`record-object-${record.seq}`}
+                />
+                <LinkCell
+                  value={row.from}
+                  onClick={(involving) => refine({ involving })}
+                  testId={`record-from-${record.seq}`}
+                />
+                <LinkCell
+                  value={row.to}
+                  onClick={(involving) => refine({ involving })}
+                  testId={`record-to-${record.seq}`}
+                />
+                <TableValue>{row.detail}</TableValue>
+                <LinkCell
+                  value={trace?.label ?? ''}
+                  onClick={() => trace && refine({ trace: trace.id })}
+                  testId={`record-trace-${record.seq}`}
+                />
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    </Box>
+  ),
+);
+
 export const AccountabilityRecords: React.FC = () => {
-  const { records, fetchRecords } = useAccountability();
+  const { records, error, fetchRecords } = useAccountability();
   const [fields, setFields] = useState<FilterFields>(emptyFields);
+  const [applied, setApplied] = useState<AccountabilityRecordFilter>(() =>
+    filterOf(emptyFields),
+  );
+  const fieldsRef = useRef(fields);
+
+  useEffect(() => {
+    fieldsRef.current = fields;
+  }, [fields]);
 
   const refresh = useCallback(
     (next: FilterFields): void => {
+      const filter = filterOf(next);
       setFields(next);
-      fetchRecords(filterOf(next));
+      setApplied(filter);
+      fetchRecords(filter);
     },
     [fetchRecords],
   );
 
+  // Stable across renders, so that the memoized table keeps its props.
+  const refine = useCallback(
+    (patch: Partial<FilterFields>): void =>
+      refresh({ ...fieldsRef.current, ...patch }),
+    [refresh],
+  );
+
   useEffect(() => {
-    fetchRecords({});
+    fetchRecords(filterOf(emptyFields));
   }, [fetchRecords]);
 
   const setField =
@@ -228,6 +342,9 @@ export const AccountabilityRecords: React.FC = () => {
       refresh(fields);
     }
   };
+
+  const limitReached =
+    applied.limit !== undefined && (records?.length ?? 0) >= applied.limit;
 
   return (
     <Box>
@@ -275,21 +392,19 @@ export const AccountabilityRecords: React.FC = () => {
       </Box>
 
       <Box className="flex flex-wrap gap-3 mb-6">
-        <select
-          className={selectStyle}
+        <Select
           value={fields.kind}
           onChange={setField('kind')}
           data-testid="records-kind-filter"
         >
           <option value="">Any kind</option>
-          {kinds.map((kind) => (
+          {recordKinds.map((kind) => (
             <option key={kind} value={kind}>
               {kind}
             </option>
           ))}
-        </select>
-        <select
-          className={selectStyle}
+        </Select>
+        <Select
           value={fields.witness}
           onChange={setField('witness')}
           data-testid="records-witness-filter"
@@ -300,7 +415,7 @@ export const AccountabilityRecords: React.FC = () => {
               {witness}
             </option>
           ))}
-        </select>
+        </Select>
         <Input
           value={fields.kref}
           onChange={setField('kref')}
@@ -329,110 +444,33 @@ export const AccountabilityRecords: React.FC = () => {
           placeholder="Crank"
           data-testid="records-crank-filter"
         />
+        <Input
+          value={fields.limit}
+          onChange={setField('limit')}
+          onKeyDown={onEnter}
+          placeholder="Limit"
+          data-testid="records-limit-filter"
+        />
       </Box>
 
-      {records === null ? (
-        <TextComponent color={TextColor.TextMuted}>Loading...</TextComponent>
-      ) : (
-        <Box className="w-full">
-          <TextComponent
-            variant={TextVariant.BodySm}
-            color={TextColor.TextMuted}
-            className="mb-3"
-            data-testid="records-count"
-          >
-            {records.length} record{records.length === 1 ? '' : 's'}
-          </TextComponent>
-          <Table dataTestid="records-table">
-            <TableHead>
-              <TableHeader first>Seq</TableHeader>
-              <TableHeader>Crank</TableHeader>
-              <TableHeader>Kind</TableHeader>
-              <TableHeader>Witness</TableHeader>
-              <TableHeader>Object</TableHeader>
-              <TableHeader>From</TableHeader>
-              <TableHeader>To</TableHeader>
-              <TableHeader>Detail</TableHeader>
-              <TableHeader>Trace</TableHeader>
-            </TableHead>
-            <tbody>
-              {records.map((record) => {
-                const row = rowOf(record);
-                const trace = traceOf(record);
-                return (
-                  <tr
-                    key={record.seq}
-                    className="hover:bg-alternative border-b border-muted"
-                    data-testid={`record-row-${record.seq}`}
-                  >
-                    <TableValue first>{record.seq}</TableValue>
-                    <TableValue>{record.crankNumber}</TableValue>
-                    <TableValue>{record.kind}</TableValue>
-                    <TableValue>{record.witness}</TableValue>
-                    <TableCell>
-                      <TextComponent
-                        variant={TextVariant.BodyXs}
-                        color={TextColor.TextDefault}
-                      >
-                        <FilterLink
-                          value={row.object}
-                          onClick={(kref) => refresh({ ...fields, kref })}
-                          testId={`record-object-${record.seq}`}
-                        />
-                      </TextComponent>
-                    </TableCell>
-                    <TableCell>
-                      <TextComponent
-                        variant={TextVariant.BodyXs}
-                        color={TextColor.TextDefault}
-                      >
-                        <FilterLink
-                          value={row.from}
-                          onClick={(involving) =>
-                            refresh({ ...fields, involving })
-                          }
-                          testId={`record-from-${record.seq}`}
-                        />
-                      </TextComponent>
-                    </TableCell>
-                    <TableCell>
-                      <TextComponent
-                        variant={TextVariant.BodyXs}
-                        color={TextColor.TextDefault}
-                      >
-                        <FilterLink
-                          value={row.to}
-                          onClick={(involving) =>
-                            refresh({ ...fields, involving })
-                          }
-                          testId={`record-to-${record.seq}`}
-                        />
-                      </TextComponent>
-                    </TableCell>
-                    <TableValue>{row.detail}</TableValue>
-                    <TableCell>
-                      <TextComponent
-                        variant={TextVariant.BodyXs}
-                        color={TextColor.TextDefault}
-                      >
-                        {trace ? (
-                          <FilterLink
-                            value={trace.label}
-                            onClick={() =>
-                              refresh({ ...fields, trace: trace.id })
-                            }
-                            testId={`record-trace-${record.seq}`}
-                          />
-                        ) : null}
-                      </TextComponent>
-                    </TableCell>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        </Box>
+      {error === null ? null : (
+        <TextComponent
+          color={TextColor.ErrorDefault}
+          data-testid="records-error"
+        >
+          {error}
+        </TextComponent>
       )}
+      {error === null && records === null ? (
+        <TextComponent color={TextColor.TextMuted}>Loading...</TextComponent>
+      ) : null}
+      {error === null && records !== null ? (
+        <RecordsTable
+          records={records}
+          limitReached={limitReached}
+          refine={refine}
+        />
+      ) : null}
     </Box>
   );
 };

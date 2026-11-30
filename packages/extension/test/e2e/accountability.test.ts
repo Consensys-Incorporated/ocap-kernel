@@ -33,7 +33,7 @@ test.describe('Accountability', () => {
     );
   };
 
-  test('should show the introductions the bootstrap made', async () => {
+  test('shows the introductions the bootstrap made', async () => {
     // Read once on opening, which can be before the bootstrap has finished.
     await expect(async () => {
       await popupPage.click('[data-testid="refresh-records-button"]');
@@ -44,7 +44,7 @@ test.describe('Accountability', () => {
     }).toPass({ timeout: 10_000 });
   });
 
-  test('should filter by a clicked object', async () => {
+  test('filters by a clicked object', async () => {
     await expect(async () => {
       await popupPage.click('[data-testid="refresh-records-button"]');
       expect((await readRows()).length).toBeGreaterThan(0);
@@ -62,7 +62,7 @@ test.describe('Accountability', () => {
     }).toPass({ timeout: 10_000 });
   });
 
-  test('should show no records of a kind nothing wrote', async () => {
+  test('shows no records of a kind nothing wrote', async () => {
     await popupPage
       .locator('[data-testid="records-kind-filter"]')
       .selectOption('exercise');

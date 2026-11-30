@@ -51,8 +51,11 @@ export type {
   CallContext,
   Receipt,
 } from './accountability/service.ts';
+export { recordKinds, witnesses } from './accountability/types.ts';
+export { AccountabilityRecordStruct } from './accountability/record-struct.ts';
 export type {
   AccountabilityRecord,
+  AccountabilityRecordFilter,
   AccountabilityRecordView,
   CauseView,
   Attestation,
@@ -73,7 +76,6 @@ export type {
   TrackOptions,
   Witness,
 } from './accountability/types.ts';
-export type { AccountabilityRecordFilter } from '@metamask/kernel-store';
 export type { DeliveryEnvelope, NotifyEnvelope } from './types.ts';
 export type {
   Acquisition,

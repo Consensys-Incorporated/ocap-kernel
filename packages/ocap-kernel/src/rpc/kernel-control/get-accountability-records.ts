@@ -1,28 +1,26 @@
 import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
-import type { AccountabilityRecordFilter } from '@metamask/kernel-store';
 import { array } from '@metamask/superstruct';
-import { UnsafeJsonStruct } from '@metamask/utils';
 
+import { AccountabilityRecordStruct } from '../../accountability/record-struct.ts';
 import { AccountabilityRecordFilterStruct } from '../../accountability/types.ts';
-import type { AccountabilityRecord } from '../../accountability/types.ts';
-import type { Kernel } from '../../Kernel.ts';
-
-type GetAccountabilityRecordsSpec = MethodSpec<
-  'getAccountabilityRecords',
+import type {
+  AccountabilityRecord,
   AccountabilityRecordFilter,
-  AccountabilityRecord[]
->;
+} from '../../accountability/types.ts';
+import type { Kernel } from '../../Kernel.ts';
 
 /**
  * Read the kernel's accountability records, in the order written.
  */
-export const getAccountabilityRecordsSpec: GetAccountabilityRecordsSpec = {
+export const getAccountabilityRecordsSpec: MethodSpec<
+  'getAccountabilityRecords',
+  AccountabilityRecordFilter,
+  AccountabilityRecord[]
+> = {
   method: 'getAccountabilityRecords',
   params: AccountabilityRecordFilterStruct,
-  // The kernel wrote the records; checking their shape on the way out would
-  // only repeat it.
-  result: array(UnsafeJsonStruct),
-} as unknown as GetAccountabilityRecordsSpec;
+  result: array(AccountabilityRecordStruct),
+};
 
 export type GetAccountabilityRecordsHooks = {
   kernel: Pick<Kernel, 'getAccountabilityRecords'>;

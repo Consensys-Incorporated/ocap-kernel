@@ -741,7 +741,9 @@ export class Kernel {
     return this.#kernelQueue.enqueueInbox(
       'read accountability records',
       async () =>
-        attempt(() => this.#kernelStore.getAccountabilityRecords(filter)),
+        attempt(() =>
+          harden(this.#kernelStore.getAccountabilityRecords(filter)),
+        ),
     );
   }
 

@@ -21,9 +21,12 @@ describe('useAccountability', () => {
     } as unknown as ReturnType<typeof usePanelContext>);
   });
 
-  it('starts with no records', () => {
+  it('starts with no records and no error', () => {
     const { result } = renderHook(() => useAccountability());
-    expect(result.current.records).toBeNull();
+    expect({
+      records: result.current.records,
+      error: result.current.error,
+    }).toStrictEqual({ records: null, error: null });
   });
 
   it('reads the records for a filter', async () => {
@@ -40,20 +43,23 @@ describe('useAccountability', () => {
     await waitFor(() => expect(result.current.records).toStrictEqual(records));
   });
 
-  it('logs a failed read and keeps the records it had', async () => {
+  it('reports a failed read, and clears the report on the next read', async () => {
     const records = [{ seq: 1 }] as unknown as AccountabilityRecord[];
-    mockCallKernelMethod.mockResolvedValueOnce(records);
     mockCallKernelMethod.mockRejectedValueOnce(new Error('kernel gone'));
+    mockCallKernelMethod.mockResolvedValueOnce(records);
     const { result } = renderHook(() => useAccountability());
     act(() => result.current.fetchRecords({}));
-    await waitFor(() => expect(result.current.records).toStrictEqual(records));
-    act(() => result.current.fetchRecords({}));
     await waitFor(() =>
-      expect(mockLogMessage).toHaveBeenCalledWith(
+      expect(result.current.error).toBe(
         'Failed to fetch accountability records: kernel gone',
-        'error',
       ),
     );
-    expect(result.current.records).toStrictEqual(records);
+    expect(mockLogMessage).toHaveBeenCalledWith(
+      'Failed to fetch accountability records: kernel gone',
+      'error',
+    );
+    act(() => result.current.fetchRecords({}));
+    await waitFor(() => expect(result.current.records).toStrictEqual(records));
+    expect(result.current.error).toBeNull();
   });
 });

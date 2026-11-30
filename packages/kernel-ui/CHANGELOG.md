@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add an Accountability tab showing the kernel's accountability records, filterable by kind, witness, object, endpoint, trace and crank, with each object, endpoint and trace in the table a link that narrows the view to it ([#1336](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1336))
+- Add an Accountability tab showing the kernel's accountability records, filterable by kind, witness, object, endpoint, trace and crank and limited to 1000 records unless told otherwise, with each object, endpoint and trace in the table a link that narrows the view to it ([#1336](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1336))
 - Show a banner when `getStatus` reports the kernel's run loop as failed; the vat and subcluster tables keep rendering their last known contents, so a dead kernel otherwise looks like a healthy idle one ([#1005](https://github.com/MetaMask/ocap-kernel/pull/1005))
   - The banner's details section shows `runLoop.detail`, the whole cause chain: when a crank dies and its rollback then fails, the headline names the rollback and only the chain names what killed the kernel
 
