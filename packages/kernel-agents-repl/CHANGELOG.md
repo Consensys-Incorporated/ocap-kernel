@@ -17,5 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A default's value in a destructuring declaration is no longer declared: `const { a: b = c } = o` declares only `b` ([#1332](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1332))
+- A REPL statement can no longer run code outside its compartment, or change the evaluator's state except by declaring names ([#1333](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1333))
+- Declaring `$frame`, `$capture`, `$catch`, `$return`, `consts`, `lets` or `__proto__` is an error, rather than breaking every later statement ([#1333](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1333))
 
 [Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/
