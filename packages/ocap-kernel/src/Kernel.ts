@@ -437,6 +437,7 @@ export class Kernel {
             stopError,
           ),
         );
+      await this.#ioManager?.closeAllListeners();
       throw error;
     }
 
@@ -1108,7 +1109,8 @@ export class Kernel {
   }
 
   /**
-   * Stop remote comms and the vat workers, and close the database.
+   * Close the IO listeners, stop remote comms and the vat workers, and close
+   * the database.
    */
   async #tearDown(): Promise<void> {
     // Each step runs even if an earlier one failed: a remote's timers left
@@ -1116,6 +1118,10 @@ export class Kernel {
     // would outlive the kernel.
     const failures: { step: string; error: unknown }[] = [];
     for (const [step, run] of [
+      [
+        'closing IO listeners',
+        async () => this.#ioManager?.closeAllListeners(),
+      ],
       ['stopRemoteComms', async () => this.#platformServices.stopRemoteComms()],
       ['remote cleanup', async () => this.#remoteManager.cleanup()],
       ['terminateAll', async () => this.#platformServices.terminateAll()],

@@ -10,7 +10,10 @@ import type { IOConfig } from '../types.ts';
  * kernel object reachable only by reference.
  */
 export type ConnectionHost = {
-  /** Host `connection`; resolves with its kref once the hosting is committed. */
+  /**
+   * Host `connection`; resolves with its kref once the hosting is committed,
+   * and rejects only if nothing was hosted.
+   */
   register: (connection: object, label: string) => Promise<KRef>;
   /** Release a hosted connection; resolves once the release is committed. */
   release: (kref: KRef) => Promise<void>;
@@ -147,7 +150,8 @@ export function makeIOListenerService(
       }
       if (listenerClosed) {
         // Closed while the registration was pending, so `close()` did not
-        // see this connection to release it.
+        // see this connection, and no vat ever will.
+        await channel.close().catch(() => undefined);
         await host.release(kref);
         return null;
       }
