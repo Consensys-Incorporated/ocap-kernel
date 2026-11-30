@@ -1,3 +1,16 @@
+/** The `Response` methods that read its body. */
+const BODY_READS: Set<string | symbol> = new Set([
+  'arrayBuffer',
+  'blob',
+  'bytes',
+  'formData',
+  'json',
+  'text',
+]);
+
+/** The reader methods that read from the body. */
+const READS: Set<string | symbol> = new Set(['read']);
+
 /**
  * The crank a vat's work is charged to, kept by the supervisor so that a
  * callback the vat schedules during a delivery runs as that delivery's
@@ -131,65 +144,94 @@ export class DeliveryContext {
   }
 
   /**
-   * A response whose body reads are charged to a crank.
+   * A response whose body reads are charged to a crank: its own reads, those
+   * of its clones, and those made through its body's reader. A proxy rather
+   * than a mirror, so that it is still a `Response` to anything that checks,
+   * and carries nothing of its own for another proxy to trip over.
    *
    * @param response - The response.
    * @param crankNumber - The crank.
-   * @returns The response, mirrored.
+   * @returns The response, charging.
    */
   #chargingResponse(
     response: Response,
     crankNumber: number | undefined,
   ): Response {
-    const charged = async <Result>(
-      read: () => Promise<Result>,
-    ): Promise<Result> => {
+    return new Proxy(response, {
+      get: (target, property) => {
+        if (property === 'clone') {
+          return () => this.#chargingResponse(target.clone(), crankNumber);
+        }
+        if (property === 'body') {
+          return target.body === null
+            ? null
+            : this.#chargingStream(target.body, crankNumber);
+        }
+        return this.#bound(target, property, crankNumber, BODY_READS);
+      },
+    });
+  }
+
+  /**
+   * A body stream whose reader's reads are charged to a crank.
+   *
+   * @param stream - The stream.
+   * @param crankNumber - The crank.
+   * @returns The stream, charging.
+   */
+  #chargingStream(
+    stream: ReadableStream<Uint8Array>,
+    crankNumber: number | undefined,
+  ): ReadableStream<Uint8Array> {
+    return new Proxy(stream, {
+      get: (target, property) => {
+        if (property === 'getReader') {
+          return (...args: unknown[]) =>
+            new Proxy(
+              (target.getReader as (...rest: unknown[]) => object)(...args),
+              {
+                get: (reader, name) =>
+                  this.#bound(reader, name, crankNumber, READS),
+              },
+            );
+        }
+        return this.#bound(target, property, crankNumber);
+      },
+    });
+  }
+
+  /**
+   * A property of a proxied object, read off the object itself, since a
+   * platform object reaches its state through `this`; a method bound to it,
+   * and charging the crank if it is one of the reads named.
+   *
+   * @param target - The object.
+   * @param property - The property.
+   * @param crankNumber - The crank.
+   * @param charged - The methods whose completion is charged, if any.
+   * @returns The value.
+   */
+  #bound(
+    target: object,
+    property: string | symbol,
+    crankNumber: number | undefined,
+    charged?: Set<string | symbol>,
+  ): unknown {
+    const value = Reflect.get(target, property, target) as unknown;
+    if (typeof value !== 'function') {
+      return value;
+    }
+    const method = value.bind(target) as (...args: unknown[]) => unknown;
+    if (!charged?.has(property)) {
+      return method;
+    }
+    return async (...args: unknown[]) => {
       try {
-        return await read();
+        return await method(...args);
       } finally {
         this.resume(crankNumber);
       }
     };
-    const mirrored = {
-      get body() {
-        return response.body;
-      },
-      get bodyUsed() {
-        return response.bodyUsed;
-      },
-      get headers() {
-        return response.headers;
-      },
-      get ok() {
-        return response.ok;
-      },
-      get redirected() {
-        return response.redirected;
-      },
-      get status() {
-        return response.status;
-      },
-      get statusText() {
-        return response.statusText;
-      },
-      get type() {
-        return response.type;
-      },
-      get url() {
-        return response.url;
-      },
-      arrayBuffer: async () => charged(async () => response.arrayBuffer()),
-      blob: async () => charged(async () => response.blob()),
-      bytes: async () =>
-        charged(async () =>
-          (response as Response & { bytes(): Promise<Uint8Array> }).bytes(),
-        ),
-      formData: async () => charged(async () => response.formData()),
-      json: async () => charged(async () => response.json()),
-      text: async () => charged(async () => response.text()),
-      clone: () => this.#chargingResponse(response.clone(), crankNumber),
-    };
-    return harden(mirrored) as unknown as Response;
   }
 }
 harden(DeliveryContext);

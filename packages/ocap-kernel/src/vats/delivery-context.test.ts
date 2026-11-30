@@ -156,6 +156,33 @@ describe('DeliveryContext', () => {
       expect(context.crank).toBe(7);
     });
 
+    it('is a Response with nothing of its own, charging reads through its body', async () => {
+      const context = new DeliveryContext();
+      const charging = context.fetch(
+        vi.fn(async () => new Response('body')) as unknown as typeof fetch,
+      );
+      const response = await context.deliver(7, async () =>
+        charging('https://example.test/'),
+      );
+      nextMacrotask();
+      expect({
+        isResponse: response instanceof Response,
+        own: Reflect.ownKeys(response),
+        crank: context.crank,
+      }).toStrictEqual({ isResponse: true, own: [], crank: undefined });
+      const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+      expect(new TextDecoder().decode((await reader.read()).value)).toBe(
+        'body',
+      );
+      expect(context.crank).toBe(7);
+      nextMacrotask();
+      expect(await reader.read()).toStrictEqual({
+        done: true,
+        value: undefined,
+      });
+      expect(context.crank).toBe(7);
+    });
+
     it('charges a failed request too', async () => {
       const context = new DeliveryContext();
       const charging = context.fetch(
