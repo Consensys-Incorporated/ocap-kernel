@@ -210,8 +210,8 @@ export class IOManager {
   }
 
   /**
-   * Close every listener, for a kernel that is stopping. Nothing is written:
-   * the next start releases the connections the store still records.
+   * Close every listener, for a kernel that is going away. Nothing is
+   * written: the next start releases the connections the store still records.
    */
   async closeAllListeners(): Promise<void> {
     for (const { listeners } of this.#subclusters.values()) {

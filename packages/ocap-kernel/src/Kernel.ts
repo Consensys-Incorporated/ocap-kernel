@@ -388,6 +388,7 @@ export class Kernel {
             stopError,
           ),
         );
+      await this.#ioManager?.closeAllListeners();
       throw error;
     }
 
