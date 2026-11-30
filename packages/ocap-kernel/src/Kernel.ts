@@ -5,7 +5,10 @@ import { Logger } from '@metamask/logger';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
-import { SubclusterServiceManager } from './services/SubclusterServiceManager.ts';
+import {
+  SubclusterServiceManager,
+  isScopedServiceName,
+} from './services/SubclusterServiceManager.ts';
 import type { KernelServiceRegistration } from './services/SubclusterServiceManager.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
 import type { KernelFacet } from './kernel-facet.ts';
@@ -284,6 +287,14 @@ export class Kernel {
       redemptionService.service,
     );
     for (const registration of options.kernelServices ?? []) {
+      if (
+        this.#subclusterServices.get(registration.name) ||
+        this.#kernelServiceManager.getKernelService(registration.name)
+      ) {
+        throw new Error(
+          `Kernel service "${registration.name}" is already registered`,
+        );
+      }
       if ('perSubcluster' in registration) {
         this.#subclusterServices.register(
           registration.name,
@@ -652,13 +663,19 @@ export class Kernel {
     return this.#kernelQueue.enqueueInbox(
       'register a kernel service',
       async () =>
-        attempt(() =>
-          this.#kernelServiceManager.registerKernelServiceObject(
+        attempt(() => {
+          if (isScopedServiceName(name)) {
+            throw new Error(`Service name "${name}" is reserved`);
+          }
+          if (this.#subclusterServices.get(name)) {
+            throw new Error(`Kernel service "${name}" is already registered`);
+          }
+          return this.#kernelServiceManager.registerKernelServiceObject(
             name,
             object,
             options,
-          ),
-        ),
+          );
+        }),
     );
   }
 

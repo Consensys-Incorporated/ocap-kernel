@@ -1,3 +1,5 @@
+import { unlink } from 'node:fs/promises';
+
 import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
 import { makeDefaultExo, waitUntilQuiescent } from '@metamask/kernel-utils';
 import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
@@ -9,7 +11,7 @@ import type {
   ObjectHostFacet,
   SubclusterServiceFactory,
 } from '@metamask/ocap-kernel';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   getBundleSpec,
@@ -64,22 +66,31 @@ const makeSessions = () => {
 
 /**
  * @param factory - The `sessions` service's factory.
+ * @param options - Options.
+ * @param options.dbFilename - The database, in memory unless given.
+ * @param options.resetStorage - Whether to start from an empty store.
+ * @param options.systemOnly - Whether `sessions` is for system subclusters.
  * @returns A kernel with `sessions` registered per subcluster.
  */
 const makeKernelWithSessions = async (
   factory: SubclusterServiceFactory,
+  {
+    dbFilename = ':memory:',
+    resetStorage = true,
+    systemOnly = false,
+  }: { dbFilename?: string; resetStorage?: boolean; systemOnly?: boolean } = {},
 ): Promise<Kernel> => {
-  const kernelDatabase = await makeSQLKernelDatabase({
-    dbFilename: ':memory:',
-  });
+  const kernelDatabase = await makeSQLKernelDatabase({ dbFilename });
   const { logger } = makeTestLogger();
   return makeTrackedKernel(
     new NodejsPlatformServices({ logger: logger.subLogger('workers') }),
     kernelDatabase,
     {
-      resetStorage: true,
+      resetStorage,
       logger,
-      kernelServices: [{ name: 'sessions', perSubcluster: factory }],
+      kernelServices: [
+        { name: 'sessions', perSubcluster: factory, systemOnly },
+      ],
       ...makeAuditedKernelOptions(),
     },
   );
@@ -122,7 +133,7 @@ describe('per-subcluster kernel services', () => {
     });
   });
 
-  it('destroys a terminated subcluster’s instance and refuses its hosting', async () => {
+  it("destroys a terminated subcluster's instance and refuses its hosting", async () => {
     const { factory, events, hosts } = makeSessions();
     const kernel = await makeKernelWithSessions(factory);
     const { subclusterId, rootKref } = await kernel.launchSubcluster(config);
@@ -140,5 +151,87 @@ describe('per-subcluster kernel services', () => {
     await expect(hosts.get(subclusterId)?.host({}, 'late')).rejects.toThrow(
       `Service "svc:${subclusterId}:sessions" is gone; "late" was not hosted`,
     );
+  });
+  describe('across a restart', () => {
+    const dbFilename = `./per-subcluster-service-${Date.now()}-${Math.random()}.db`;
+
+    afterEach(async () => {
+      await unlink(dbFilename).catch(() => undefined);
+    });
+
+    it('makes the instance again, at the kref the vat already holds', async () => {
+      const before = makeSessions();
+      const kernel1 = await makeKernelWithSessions(before.factory, {
+        dbFilename,
+      });
+      const { subclusterId, rootKref } = await kernel1.launchSubcluster(config);
+      await call(kernel1, rootKref, 'readSession');
+      await kernel1.stop();
+
+      const after = makeSessions();
+      const kernel2 = await makeKernelWithSessions(after.factory, {
+        dbFilename,
+        resetStorage: false,
+      });
+      const text = await call(kernel2, rootKref, 'readSession');
+      await waitUntilQuiescent(100);
+
+      expect({ text, events: after.events }).toStrictEqual({
+        text: `hello from ${subclusterId}`,
+        events: [
+          `hosted a session of ${subclusterId}`,
+          `released a session of ${subclusterId}`,
+        ],
+      });
+    });
+  });
+
+  it('destroys every instance on a reset', async () => {
+    const { factory, events, hosts } = makeSessions();
+    const kernel = await makeKernelWithSessions(factory);
+    const { subclusterId, rootKref } = await kernel.launchSubcluster(config);
+    await call(kernel, rootKref, 'keepSession');
+
+    await kernel.reset();
+
+    expect(events).toStrictEqual([
+      `hosted a session of ${subclusterId}`,
+      `destroyed the instance of ${subclusterId}`,
+    ]);
+    await expect(hosts.get(subclusterId)?.host({}, 'late')).rejects.toThrow(
+      'is gone',
+    );
+  });
+
+  it('refuses a system-only service to a user subcluster', async () => {
+    const { factory } = makeSessions();
+    const kernel = await makeKernelWithSessions(factory, { systemOnly: true });
+
+    await expect(kernel.launchSubcluster(config)).rejects.toThrow(
+      "no registered kernel service 'sessions'",
+    );
+  });
+
+  it('refuses a shared and a per-subcluster service under one name', async () => {
+    const { factory } = makeSessions();
+    const kernelDatabase = await makeSQLKernelDatabase({
+      dbFilename: ':memory:',
+    });
+    const { logger } = makeTestLogger();
+
+    await expect(
+      makeTrackedKernel(
+        new NodejsPlatformServices({ logger: logger.subLogger('workers') }),
+        kernelDatabase,
+        {
+          resetStorage: true,
+          logger,
+          kernelServices: [
+            { name: 'sessions', service: makeDefaultExo('shared', {}) },
+            { name: 'sessions', perSubcluster: factory },
+          ],
+        },
+      ),
+    ).rejects.toThrow('Kernel service "sessions" is already registered');
   });
 });

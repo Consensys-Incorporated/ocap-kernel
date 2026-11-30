@@ -12,6 +12,17 @@ import { isStoreFault } from '../store/utils/store-fault.ts';
 import type { SubclusterId } from '../types.ts';
 
 /**
+ * Whether a name is in a namespace the kernel registers per subcluster
+ * (`svc:` and `io:`), which a config may not name directly: it would reach
+ * another subcluster's instance.
+ *
+ * @param name - A service name.
+ * @returns True if it is reserved.
+ */
+export const isScopedServiceName = (name: string): boolean =>
+  name.startsWith('svc:') || name.startsWith('io:');
+
+/**
  * One subcluster's instance of a per-subcluster service.
  */
 export type SubclusterServiceInstance = {
@@ -20,13 +31,15 @@ export type SubclusterServiceInstance = {
   /**
    * Stop the instance's own work when its subcluster goes, such as in-flight
    * requests. What it hosted is released after this, whether or not it is
-   * given.
+   * given. It runs inside a crank, so `host` and `release` reject during it.
    */
   destroy?: () => void | Promise<void>;
 };
 
 /**
- * Make a service's instance for one subcluster.
+ * Make a service's instance for one subcluster. It runs inside the launch's
+ * crank, or at boot, so it returns promptly, and `host` and `release` reject
+ * until it has returned.
  */
 export type SubclusterServiceFactory = (options: {
   subclusterId: SubclusterId;
@@ -134,6 +147,9 @@ export class SubclusterServiceManager {
     factory: SubclusterServiceFactory,
     { systemOnly = false }: { systemOnly?: boolean } = {},
   ): void {
+    if (isScopedServiceName(name)) {
+      throw new Error(`Service name "${name}" is reserved`);
+    }
     if (this.#registrations.has(name)) {
       throw new Error(`Per-subcluster service "${name}" is already registered`);
     }
@@ -179,10 +195,9 @@ export class SubclusterServiceManager {
       });
       let made: Instance | undefined;
       try {
-        const { service, destroy } = await registration.factory({
-          subclusterId,
-          host: host.facet(),
-        });
+        const { service, destroy } = await host.whileInCrank(async () =>
+          registration.factory(harden({ subclusterId, host: host.facet() })),
+        );
         made = { serviceName, host, destroy };
         this.#registerService(serviceName, service, {
           systemOnly: registration.systemOnly,
@@ -249,7 +264,7 @@ export class SubclusterServiceManager {
       this.#unregisterService(instance.serviceName);
     }
     try {
-      await instance.destroy?.();
+      await instance.host.whileInCrank(async () => instance.destroy?.());
     } catch (error) {
       if (isStoreFault(error)) {
         throw error;

@@ -8,7 +8,10 @@ import { attempt } from '../KernelQueue.ts';
 import type { KernelQueue } from '../KernelQueue.ts';
 import type { VatManager } from './VatManager.ts';
 import { kslot, kunser } from '../liveslots/kernel-marshal.ts';
-import { SubclusterServiceManager } from '../services/SubclusterServiceManager.ts';
+import {
+  SubclusterServiceManager,
+  isScopedServiceName,
+} from '../services/SubclusterServiceManager.ts';
 import type { SlotValue } from '../liveslots/kernel-marshal.ts';
 import type { KernelStore } from '../store/index.ts';
 import { isStoreFault } from '../store/utils/store-fault.ts';
@@ -196,7 +199,7 @@ export class SubclusterManager {
       this.#validateServices(config, isSystem);
       await this.#subclusterServices?.create(
         subclusterId,
-        config.services ?? [],
+        this.#instanceNames(config, isSystem),
       );
       const services = this.#serviceSlots(subclusterId, config);
       const { rootKref, vatRootKrefs } = await this.#launchVats(
@@ -490,6 +493,9 @@ export class SubclusterManager {
       if (ioNames.has(name)) {
         continue;
       }
+      if (isScopedServiceName(name)) {
+        throw Error(`no registered kernel service '${name}'`);
+      }
       const service =
         this.#subclusterServices?.get(name) ?? this.#getKernelService(name);
       if (!service || (service.systemOnly && !isSystem)) {
@@ -605,6 +611,32 @@ export class SubclusterManager {
   }
 
   /**
+   * The per-subcluster services a subcluster gets an instance of: those its
+   * config names that IO does not, less any it may no longer have, such as
+   * one registered as system-only since it launched.
+   *
+   * @param config - Its configuration.
+   * @param isSystem - Whether it is a system subcluster.
+   * @returns The names.
+   */
+  #instanceNames(config: ClusterConfig, isSystem: boolean): string[] {
+    const ioNames = new Set(Object.keys(config.io ?? {}));
+    return (config.services ?? []).filter((name) => {
+      const registration = this.#subclusterServices?.get(name);
+      if (!registration || ioNames.has(name)) {
+        return false;
+      }
+      if (registration.systemOnly && !isSystem) {
+        this.#logger.error(
+          `Service '${name}' is system-only; a user subcluster gets no instance of it`,
+        );
+        return false;
+      }
+      return true;
+    });
+  }
+
+  /**
    * Make the instances of per-subcluster services for every persisted
    * subcluster, before its vats are started again. Like
    * {@link restorePersistedIOChannels}, a failure is logged, and the
@@ -614,6 +646,9 @@ export class SubclusterManager {
     if (!this.#subclusterServices) {
       return;
     }
+    const systemSubclusters = new Set(
+      this.#kernelStore.getAllSystemSubclusterMappings().values(),
+    );
     for (const subcluster of this.#kernelStore.getSubclusters()) {
       if (!subcluster.config.services) {
         continue;
@@ -621,7 +656,10 @@ export class SubclusterManager {
       try {
         await this.#subclusterServices.create(
           subcluster.id,
-          subcluster.config.services,
+          this.#instanceNames(
+            subcluster.config,
+            systemSubclusters.has(subcluster.id),
+          ),
         );
       } catch (error) {
         if (isStoreFault(error)) {

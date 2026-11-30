@@ -222,6 +222,38 @@ describe('IOManager', () => {
       expect(unregisterService).toHaveBeenCalledWith('io:s1:first');
     });
 
+    it('releases the connections already accepted when a later listener fails', async () => {
+      let callCount = 0;
+      const failingFactory = vi.fn(async () => {
+        callCount += 1;
+        if (callCount === 2) {
+          // Accept a connection on the first listener before the second
+          // listener's creation fails, so the rollback has something to undo.
+          await accept(registeredServices.get('io:s1:first'));
+          throw new Error('factory error');
+        }
+        return makeListener();
+      }) as unknown as IOListenerFactory;
+      const mgr = new IOManager({
+        factory: failingFactory,
+        kernelQueue,
+        registerService,
+        unregisterService,
+        registerAnonymous,
+        releaseAnonymous,
+        logger,
+      });
+
+      await expect(
+        mgr.createChannels('s1', {
+          first: { type: 'socket', path: '/tmp/a.sock' } as IOConfig,
+          second: { type: 'socket', path: '/tmp/b.sock' } as IOConfig,
+        }),
+      ).rejects.toThrow('factory error');
+
+      expect(releaseAnonymous.mock.calls).toStrictEqual([['ko901']]);
+    });
+
     it('does not mask factory error when unregister fails during rollback', async () => {
       const successListener = makeListener();
       let callCount = 0;

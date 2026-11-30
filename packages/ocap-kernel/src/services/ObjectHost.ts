@@ -55,6 +55,8 @@ export class ObjectHost {
 
   #closed = false;
 
+  #inCrank = false;
+
   /**
    * @param options - Constructor options.
    * @param options.owner - What hosts the objects.
@@ -84,6 +86,7 @@ export class ObjectHost {
    * @returns Its kref, once the hosting is committed.
    */
   async host(object: object, label: string): Promise<KRef> {
+    this.#assertNotInCrank(`host "${label}"`);
     return this.#kernelQueue.enqueueInbox(`host ${this.#kind}`, () => {
       if (this.#closed) {
         // Queued behind the crank that closed this host, so nothing would
@@ -105,11 +108,45 @@ export class ObjectHost {
    * @returns A promise that resolves once the release is committed.
    */
   async release(kref: KRef): Promise<void> {
+    this.#assertNotInCrank(`release ${kref}`);
     return this.#kernelQueue.enqueueInbox(`release ${this.#kind}`, () => {
-      this.#hosted.delete(kref);
-      this.#releaseAnonymous(kref);
+      // Only what this host hosted: a kref from anywhere else may be another
+      // owner's object, or a named service.
+      if (this.#hosted.delete(kref)) {
+        this.#releaseAnonymous(kref);
+      }
       return { value: undefined };
     });
+  }
+
+  /**
+   * Run the owner's own work inside a crank, such as making or destroying it,
+   * during which `host` and `release` reject: their inbox work would wait for
+   * the end of the crank that is waiting for them.
+   *
+   * @param work - The work.
+   * @returns What the work returns.
+   */
+  async whileInCrank<Value>(
+    work: () => Promise<Value> | Value,
+  ): Promise<Value> {
+    this.#inCrank = true;
+    try {
+      return await work();
+    } finally {
+      this.#inCrank = false;
+    }
+  }
+
+  /**
+   * @param what - What was asked, for the error.
+   */
+  #assertNotInCrank(what: string): void {
+    if (this.#inCrank) {
+      throw new Error(
+        `${this.#owner} cannot ${what} while it is being made or destroyed`,
+      );
+    }
   }
 
   /**

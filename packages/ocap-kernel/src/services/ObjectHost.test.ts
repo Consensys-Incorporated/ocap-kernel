@@ -119,4 +119,34 @@ describe('ObjectHost', () => {
 
     expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1']]);
   });
+
+  it('releases only what it hosted', async () => {
+    const { host, drain, releaseAnonymous } = makeHost();
+    const released = host.release('ko99' as KRef);
+    await drain();
+    await released;
+
+    expect(releaseAnonymous).not.toHaveBeenCalled();
+  });
+
+  it('rejects hosting and releasing while its owner is in a crank', async () => {
+    const { host, enqueueInbox } = makeHost();
+
+    const attempts = await host.whileInCrank(async () =>
+      Promise.allSettled([
+        host.host({}, 'session 1'),
+        host.release('ko1' as KRef),
+      ]),
+    );
+
+    expect(
+      attempts.map((attempt) =>
+        attempt.status === 'rejected' ? (attempt.reason as Error).message : '',
+      ),
+    ).toStrictEqual([
+      'Thing s1 cannot host "session 1" while it is being made or destroyed',
+      'Thing s1 cannot release ko1 while it is being made or destroyed',
+    ]);
+    expect(enqueueInbox).not.toHaveBeenCalled();
+  });
 });
