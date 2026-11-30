@@ -153,8 +153,9 @@ type RemoteCommand = {
 } & RemoteMessageBase;
 
 /**
- * Split a notify's resolutions into runs on one trace each, in order, since
- * a peer takes a command's trace for every resolution the command carries.
+ * Split a notify's resolutions into runs on one trace and hop each, in
+ * order, since a peer takes a command's trace for every resolution the
+ * command carries.
  *
  * @param resolutions - The resolutions.
  * @param traces - The trace each settled promise on one is on, by eref.
@@ -172,7 +173,11 @@ function batchByTrace(
   for (const resolution of resolutions) {
     const trace = traces[resolution[0] as ERef];
     const last = batches.at(-1);
-    if (last !== undefined && last.trace?.id === trace?.id) {
+    if (
+      last !== undefined &&
+      last.trace?.id === trace?.id &&
+      last.trace?.hop === trace?.hop
+    ) {
       last.batch.push(resolution);
     } else {
       batches.push({ batch: [resolution], trace });

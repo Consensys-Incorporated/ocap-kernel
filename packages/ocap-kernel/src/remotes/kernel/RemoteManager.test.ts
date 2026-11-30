@@ -1265,7 +1265,7 @@ describe('RemoteManager', () => {
             }),
           ],
         ],
-        { immediate: false },
+        { immediate: false, trace: null },
       );
     });
 
@@ -1625,7 +1625,7 @@ describe('RemoteManager', () => {
             }),
           ],
         ],
-        { immediate: false },
+        { immediate: false, trace: null },
       );
     });
 
@@ -1706,7 +1706,7 @@ describe('RemoteManager', () => {
             }),
           ],
         ],
-        { immediate: false },
+        { immediate: false, trace: null },
       );
       await expect(redemption).rejects.toThrow('Remote peer restarted');
     });

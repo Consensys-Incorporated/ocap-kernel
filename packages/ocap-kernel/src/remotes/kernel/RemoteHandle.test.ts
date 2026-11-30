@@ -191,18 +191,24 @@ describe('RemoteHandle', () => {
     },
   );
 
-  it('sends a notify as one command per run of resolutions on a trace', async () => {
+  it('sends a notify as one command per run of resolutions on a trace and hop', async () => {
     const remote = makeRemote();
     const trace = { id: traceId, hop: 2, hopLimit: 8 };
+    const nextHop = { ...trace, hop: 3 };
     const value = { body: '1', slots: [] };
     const resolutions: VatOneResolution[] = [
       ['rp-1', false, value],
       ['rp-2', false, value],
       ['rp-3', false, value],
+      ['rp-4', false, value],
     ];
     await deliverAndCommit(
       remote.deliverNotify(resolutions, {
-        traces: { [asRRef('rp-1')]: trace, [asRRef('rp-2')]: trace },
+        traces: {
+          [asRRef('rp-1')]: trace,
+          [asRRef('rp-2')]: trace,
+          [asRRef('rp-3')]: nextHop,
+        },
       }),
     );
     const sent = vi
@@ -215,7 +221,13 @@ describe('RemoteHandle', () => {
         params: ['notify', resolutions.slice(0, 2)],
         trace,
       },
-      { seq: 2, method: 'deliver', params: ['notify', resolutions.slice(2)] },
+      {
+        seq: 2,
+        method: 'deliver',
+        params: ['notify', resolutions.slice(2, 3)],
+        trace: nextHop,
+      },
+      { seq: 3, method: 'deliver', params: ['notify', resolutions.slice(3)] },
     ]);
   });
 
