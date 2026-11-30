@@ -182,7 +182,7 @@ describe('IOManager', () => {
         await drain();
 
         await expect(accepted).rejects.toThrow(
-          'IO listener "io:s1:repl" is gone; connection "io:s1:repl:c1" was not hosted',
+          'IO for subcluster s1 is gone; "io:s1:repl:c1" was not hosted',
         );
         expect(registerAnonymous).not.toHaveBeenCalled();
       },
