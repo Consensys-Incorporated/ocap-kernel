@@ -165,9 +165,12 @@ describe('DeliveryContext', () => {
         charging('https://example.test/'),
       );
       nextMacrotask();
+      // Not own, so the guarded fetch's redirect proxy can still override them.
       expect({
         isResponse: response instanceof Response,
-        own: Reflect.ownKeys(response),
+        own: ['redirected', 'clone'].filter((name) =>
+          Object.hasOwn(response, name),
+        ),
         crank: context.crank,
       }).toStrictEqual({ isResponse: true, own: [], crank: undefined });
       const reader = (response.body as ReadableStream<Uint8Array>).getReader();

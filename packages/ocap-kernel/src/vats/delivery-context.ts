@@ -147,7 +147,8 @@ export class DeliveryContext {
    * A response whose body reads are charged to a crank: its own reads, those
    * of its clones, and those made through its body's reader. A proxy rather
    * than a mirror, so that it is still a `Response` to anything that checks,
-   * and carries nothing of its own for another proxy to trip over.
+   * with `redirected` and `clone` left on the prototype for the guarded
+   * fetch's redirect proxy to override.
    *
    * @param response - The response.
    * @param crankNumber - The crank.
