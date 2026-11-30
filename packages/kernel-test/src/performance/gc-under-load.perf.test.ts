@@ -88,8 +88,8 @@ function takeSnapshot(kernelDatabase: KernelDatabase): Snapshot {
     vatstoreRows: Number(vatstore?.n),
     kvRows: countKeys(kernelDatabase),
     runQueue:
-      Number(getValue(kernelDatabase, 'queue.run.tail') ?? 0) -
-      Number(getValue(kernelDatabase, 'queue.run.head') ?? 0),
+      Number(getValue(kernelDatabase, 'queue.run.head') ?? 0) -
+      Number(getValue(kernelDatabase, 'queue.run.tail') ?? 0),
     gcActions: (
       JSON.parse(getValue(kernelDatabase, 'gcActions') ?? '[]') as unknown[]
     ).length,
