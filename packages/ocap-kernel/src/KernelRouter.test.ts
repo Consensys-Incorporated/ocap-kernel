@@ -968,6 +968,41 @@ describe('KernelRouter', () => {
         },
       );
 
+      it('forgets the first exports of a failed delivery, for the next send to carry their segments', async () => {
+        const remote = asRemoteId('r1');
+        const tracked = asKRef('ko2');
+        const held = asKRef('ko3');
+        (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
+          remote,
+        );
+        (kernelStore.isTracked as unknown as MockInstance).mockReturnValue(
+          true,
+        );
+        (kernelStore.krefToEref as unknown as MockInstance).mockImplementation(
+          (_endpointId: EndpointId, kref: KRef) =>
+            kref === held ? 'ro+3' : undefined,
+        );
+        (
+          endpointHandle.deliverMessage as unknown as MockInstance
+        ).mockRejectedValueOnce(new Error('pending queue at capacity'));
+
+        await kernelRouter.deliver({
+          type: 'send',
+          target: asKRef('ko123'),
+          message: {
+            methargs: kser(['poke', [kslot(tracked), kslot(held)]]),
+            result: null,
+          },
+          sender: asVatId('v2'),
+          cause: 1,
+        });
+
+        expect(kernelStore.forgetKref).toHaveBeenCalledExactlyOnceWith(
+          remote,
+          tracked,
+        );
+      });
+
       it.each([
         {
           what: "a vat's failure",

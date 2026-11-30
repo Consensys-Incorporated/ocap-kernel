@@ -467,6 +467,11 @@ export class KernelRouter {
               makeKernelError('DELIVERY_FAILED', capReasonText(detail)),
             );
           }
+          // The crank commits, so the references the translation gave the
+          // peer would otherwise make its next send of these no first export.
+          for (const kref of firstExports) {
+            this.#kernelStore.forgetKref(eid, kref);
+          }
         }
       } else if (isKernelServiceMessage) {
         this.#recordSend(item, target, endpointId, {
