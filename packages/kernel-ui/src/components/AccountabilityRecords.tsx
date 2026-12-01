@@ -9,11 +9,15 @@ import {
   FontWeight,
   IconName,
 } from '@metamask/design-system-react';
-import { recordKinds, witnesses } from '@metamask/ocap-kernel';
+import {
+  recordKinds,
+  recordRow,
+  recordTrace,
+  witnesses,
+} from '@metamask/ocap-kernel';
 import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
-  Cause,
   Witness,
 } from '@metamask/ocap-kernel';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
@@ -97,100 +101,6 @@ export const filterOf = (fields: FilterFields): AccountabilityRecordFilter => {
   return filter;
 };
 
-const describeCause = (cause: Cause): string => {
-  if (cause === 'async') {
-    return 'async';
-  }
-  if (typeof cause === 'number') {
-    return `crank ${cause}`;
-  }
-  return `crank ${cause.crankNumber}, on ${cause.witness}' word`;
-};
-
-/** A record as a row of the table: the same columns for every kind. */
-type Row = {
-  object: string;
-  from: string;
-  to: string;
-  detail: string;
-};
-
-/**
- * Lay a record out as a row.
- *
- * @param record - The record.
- * @returns The row.
- */
-export const rowOf = (record: AccountabilityRecord): Row => {
-  switch (record.kind) {
-    case 'introduction':
-      return {
-        object: record.kref,
-        from: record.sender ?? '',
-        to: record.endpoint,
-        detail: `via ${record.via}`,
-      };
-    case 'delivery':
-      return {
-        object: record.target,
-        from: record.sender,
-        to: record.targetEndpoint,
-        detail: [
-          `${record.method}, caused in ${describeCause(record.cause)}`,
-          ...(record.onBehalfOf ? [`for ${record.onBehalfOf}`] : []),
-        ].join('; '),
-      };
-    case 'conveyance':
-      return {
-        object: record.kref,
-        from: record.sender,
-        to: record.to,
-        detail: `via ${record.via}, in ${record.carrier}`,
-      };
-    case 'resolution':
-      return {
-        object: record.kpid,
-        from: record.sender,
-        to: record.endpoint,
-        detail: record.rejected ? 'rejected' : 'fulfilled',
-      };
-    case 'incorporation':
-      return {
-        object: record.kref,
-        from: '',
-        to: record.endpoint,
-        detail: `into ${record.objectKref ?? record.object}`,
-      };
-    case 'exercise':
-      return {
-        object: record.kref,
-        from: '',
-        to: record.endpoint,
-        detail: `${record.method}, in ${describeCause(record.cause)}`,
-      };
-    default:
-      return { object: '', from: '', to: '', detail: '' };
-  }
-};
-
-/**
- * Name the trace a record is on, with how far along it the record is.
- *
- * @param record - The record.
- * @returns The trace id and the label to show for it, if the record is on one.
- */
-const traceOf = (
-  record: AccountabilityRecord,
-): { id: string; label: string } | undefined => {
-  if ('traceId' in record && record.traceId !== undefined) {
-    return {
-      id: record.traceId,
-      label: `${record.traceId} (${record.hop ?? '?'}/${record.hopLimit ?? '?'})`,
-    };
-  }
-  return undefined;
-};
-
 const FilterLink: React.FC<{
   value: string;
   onClick: (value: string) => void;
@@ -257,8 +167,8 @@ const RecordsTable = memo(
         </TableHead>
         <tbody>
           {records.map((record) => {
-            const row = rowOf(record);
-            const trace = traceOf(record);
+            const row = recordRow(record);
+            const trace = recordTrace(record);
             return (
               <tr
                 key={record.seq}

@@ -982,8 +982,20 @@ the service; `history` and `trace` returning records of every witness, and
 because everything it adds is below the trust level of everything before it,
 and the kernel-witnessed design should be shown to carry its weight first.
 
-Each phase ends with its records visible in `kernel-ui`, since a provenance
-chain nobody can look at is not evidence. The orchestration demo is the
+**Phase 6: the command line.** The Node host is the primary platform, so the
+tab gets an analog in `kernel-cli`: `ocap daemon records`, with a flag for
+each field of the record filter, the tab's columns as a text table or the
+records as JSON, and `--follow` to print records as the kernel writes them,
+by polling `afterSeq`. The row layout moves into `ocap-kernel`, so the tab and
+the command show a record the same way. `getAttestations`,
+`exportAccountabilityRecords` and `pruneAccountabilityRecords` gain RPC
+methods and commands of their own: `ocap daemon attestations`, `ocap daemon
+records export` writing the signed bundle to a file, and `ocap daemon records
+prune`, which deletes and so demands `--force` as `daemon purge` does. A
+`chain` command waits on a kernel method for the service's `chain`.
+
+Each phase ends with its records visible in `kernel-ui` and, from Phase 6, on
+the command line, since a provenance chain nobody can look at is not evidence. The orchestration demo is the
 natural first consumer: a service vat tracks the facet it charges for, the
 agent's acts are attributed to the inventor's party identifier through
 `onBehalfOf`, and the receipts become the input to the reputation service rather

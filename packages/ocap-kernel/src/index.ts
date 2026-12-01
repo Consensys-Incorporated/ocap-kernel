@@ -53,6 +53,12 @@ export type {
 } from './accountability/service.ts';
 export { recordKinds, witnesses } from './accountability/types.ts';
 export { AccountabilityRecordStruct } from './accountability/record-struct.ts';
+export {
+  describeCause,
+  recordRow,
+  recordTrace,
+} from './accountability/layout.ts';
+export type { RecordRow } from './accountability/layout.ts';
 export type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
