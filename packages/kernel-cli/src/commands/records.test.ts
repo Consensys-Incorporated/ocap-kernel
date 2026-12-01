@@ -1,14 +1,25 @@
 import '@metamask/kernel-shims/endoify';
-import type { AccountabilityRecord } from '@metamask/ocap-kernel/accountability';
+import type {
+  AccountabilityRecord,
+  AccountabilityRecordFilter,
+} from '@metamask/ocap-kernel/accountability';
 import type { Json, JsonRpcSuccess } from '@metamask/utils';
+import { writeFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sendCommand } from './daemon-client.ts';
 import {
+  filterOf,
   formatRecords,
   handleDaemonRecords,
-  recordsFilter,
+  handleDaemonRecordsExport,
+  handleDaemonRecordsPrune,
 } from './records.ts';
+
+vi.mock('node:fs/promises', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('node:fs/promises')>()),
+  writeFile: vi.fn(),
+}));
 
 vi.mock('./daemon-client.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./daemon-client.ts')>()),
@@ -53,10 +64,14 @@ const success = (result: unknown): JsonRpcSuccess => ({
   result: result as Json,
 });
 
-describe('recordsFilter', () => {
+describe('filterOf', () => {
   it('keeps the options given and drops the rest', () => {
     expect(
-      recordsFilter({ kind: 'delivery', kref: undefined, crank: 3 }),
+      filterOf<AccountabilityRecordFilter>({
+        kind: 'delivery',
+        kref: undefined,
+        crank: 3,
+      }),
     ).toStrictEqual({ kind: 'delivery', crank: 3 });
   });
 });
@@ -195,5 +210,140 @@ describe('handleDaemonRecords', () => {
       signal: controller.signal,
     });
     expect(sendCommand).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('handleDaemonRecordsExport', () => {
+  const bundle = {
+    payload: { filter: { kind: 'delivery' }, records, attestations: [] },
+    signer: '12D3KooWPeer',
+    incarnationId: 'i',
+    signature: 'ff',
+  };
+  let stdout: string;
+  let stderr: string;
+
+  beforeEach(() => {
+    stdout = '';
+    stderr = '';
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      stdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      stderr += String(chunk);
+      return true;
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it('prints the signed bundle for the filter', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(success(bundle));
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { kind: 'delivery' },
+    });
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith({
+      socketPath,
+      method: 'exportAccountabilityRecords',
+      params: { kind: 'delivery' },
+    });
+    expect(JSON.parse(stdout)).toStrictEqual(bundle);
+  });
+
+  it('writes the bundle to a file and says what it wrote', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(success(bundle));
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { kind: 'delivery' },
+      out: '/tmp/records.json',
+    });
+    expect(writeFile).toHaveBeenCalledExactlyOnceWith(
+      '/tmp/records.json',
+      `${JSON.stringify(bundle, null, 2)}\n`,
+    );
+    expect({ stdout, stderr }).toStrictEqual({
+      stdout: '',
+      stderr:
+        'Wrote 2 records and 0 attestations, signed by 12D3KooWPeer, to /tmp/records.json\n',
+    });
+  });
+
+  it('refuses a bundle the kernel could not have signed', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(
+      success({ ...bundle, signature: 7 }),
+    );
+    await expect(
+      handleDaemonRecordsExport(socketPath, { filter: {} }),
+    ).rejects.toThrow(/signature/u);
+    expect(writeFile).not.toHaveBeenCalled();
+  });
+
+  it('prints the error and sets the exit code when the daemon refuses', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce({
+      jsonrpc: '2.0',
+      id: '1',
+      error: { code: -32603, message: 'Kernel run loop died' },
+    });
+    await handleDaemonRecordsExport(socketPath, { filter: {} });
+    expect({ stdout, stderr, exitCode: process.exitCode }).toStrictEqual({
+      stdout: '',
+      stderr: 'Error: Kernel run loop died (code -32603)\n',
+      exitCode: 1,
+    });
+  });
+});
+
+describe('handleDaemonRecordsPrune', () => {
+  let stdout: string;
+
+  beforeEach(() => {
+    stdout = '';
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      stdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it.each([
+    [3, 'Deleted 3 records.\n'],
+    [1, 'Deleted 1 record.\n'],
+  ])(
+    'deletes the records the filter selects and says how many: %s',
+    async (deleted, line) => {
+      vi.mocked(sendCommand).mockResolvedValueOnce(success(deleted));
+      await handleDaemonRecordsPrune(socketPath, {
+        filter: { throughCrank: 10 },
+        timeoutMs: 2000,
+      });
+      expect(sendCommand).toHaveBeenCalledExactlyOnceWith({
+        socketPath,
+        method: 'pruneAccountabilityRecords',
+        params: { throughCrank: 10 },
+        timeoutMs: 2000,
+      });
+      expect(stdout).toBe(line);
+    },
+  );
+
+  it('sets the exit code when the daemon refuses', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce({
+      jsonrpc: '2.0',
+      id: '1',
+      error: { code: -32602, message: 'Invalid params' },
+    });
+    await handleDaemonRecordsPrune(socketPath, { filter: {} });
+    expect({ stdout, exitCode: process.exitCode }).toStrictEqual({
+      stdout: '',
+      exitCode: 1,
+    });
   });
 });

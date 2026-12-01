@@ -759,15 +759,17 @@ to be: that kernel's name for one of its own cranks.
 - `kernel.attest(attestation)` stores an implementer or operator attestation
   once its signature checks, countersigning an operator attestation for this
   kernel and requiring the countersignature on one for another;
-  `kernel.getAttestations(filter)` reads them back.
+  `kernel.getAttestations(filter)` reads them back, as does
+  `ocap daemon attestations`.
 - `kernel.getAccountabilityRecords(filter)` reads records for the host, which
   owns them and sees all of them; `kernel-ui`'s Accountability tab and
   `ocap daemon records` read through it.
 - `kernel.exportAccountabilityRecords(filter)` and `kernel.pruneAccountabilityRecords(filter)` are the
-  retention operations. Export produces a signed bundle of the filter, the
-  records it selected and the attestations, which stands on its own; prune is
-  the only operation that deletes records, short of clearing the kernel's
-  storage whole, and it is never implicit.
+  retention operations, with `ocap daemon records export` and `ocap daemon
+  records prune --force` as their command line forms. Export produces a
+  signed bundle of the filter, the records it selected and the attestations,
+  which stands on its own; prune is the only operation that deletes records,
+  short of clearing the kernel's storage whole, and it is never implicit.
 - `kernel.getVatBundleHash(vatId)` is the bundle hash below.
 
 ### Bundle identity

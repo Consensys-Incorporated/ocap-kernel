@@ -2,12 +2,17 @@
 // does not want the kernel's whole module graph.
 export {
   AccountabilityRecordFilterStruct,
+  AttestationFilterStruct,
+  StoredAttestationStruct,
+  attestationKinds,
   recordKinds,
   witnesses,
 } from './types.ts';
 export type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
+  AttestationFilter,
+  StoredAttestation,
   ConveyanceRecord,
   DeliveryRecord,
   ExerciseRecord,
@@ -16,6 +21,12 @@ export type {
   ResolutionRecord,
   Witness,
 } from './types.ts';
-export { AccountabilityRecordStruct } from './record-struct.ts';
+export {
+  AccountabilityExportStruct,
+  AccountabilityRecordStruct,
+} from './record-struct.ts';
+export type { AccountabilityExport } from '../Kernel.ts';
+export { verifyKernelSignature } from './signing.ts';
+export type { Signed } from './signing.ts';
 export { describeCause, recordRow, recordTrace } from './layout.ts';
 export type { RecordRow } from './layout.ts';

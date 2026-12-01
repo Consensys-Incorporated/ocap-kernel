@@ -51,8 +51,16 @@ export type {
   CallContext,
   Receipt,
 } from './accountability/service.ts';
-export { recordKinds, witnesses } from './accountability/types.ts';
-export { AccountabilityRecordStruct } from './accountability/record-struct.ts';
+export {
+  AttestationFilterStruct,
+  attestationKinds,
+  recordKinds,
+  witnesses,
+} from './accountability/types.ts';
+export {
+  AccountabilityExportStruct,
+  AccountabilityRecordStruct,
+} from './accountability/record-struct.ts';
 export {
   describeCause,
   recordRow,

@@ -12,7 +12,6 @@ import {
   refine,
   size,
   string,
-  union,
 } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 import { JsonStruct } from '@metamask/utils';
@@ -85,8 +84,10 @@ export type PartyRef = Infer<typeof PartyRefStruct>;
  * `queueMessage` that performs it. The party signs the canonical JSON of the
  * other four fields.
  */
+export const attestationKinds = ['operator', 'implementer', 'intent'] as const;
+
 export const AttestationStruct = object({
-  kind: union([literal('operator'), literal('implementer'), literal('intent')]),
+  kind: enums(attestationKinds),
   subject: string(),
   party: PartyRefStruct,
   payload: JsonStruct,
@@ -119,6 +120,14 @@ export const StoredAttestationStruct = object({
 });
 
 export type StoredAttestation = Infer<typeof StoredAttestationStruct>;
+
+export const AttestationFilterStruct = object({
+  kind: exactOptional(enums(attestationKinds)),
+  /** The peer ID, bundle hash or target the attestation is about. */
+  subject: exactOptional(string()),
+});
+
+export type AttestationFilter = Infer<typeof AttestationFilterStruct>;
 
 /**
  * What the host says about an act it performs through `queueMessage`:

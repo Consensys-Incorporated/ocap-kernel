@@ -1,8 +1,5 @@
 import type { CapData } from '@endo/marshal';
-import type {
-  KernelDatabase,
-  AccountabilityRecordFilter,
-} from '@metamask/kernel-store';
+import type { KernelDatabase } from '@metamask/kernel-store';
 import { isCapData } from '@metamask/kernel-utils';
 import { Logger } from '@metamask/logger';
 import { assert } from '@metamask/superstruct';
@@ -27,6 +24,7 @@ import { makeSegmentIssuer } from './accountability/segments.ts';
 import { makeAccountabilityService } from './accountability/service.ts';
 import { makeKernelSigner } from './accountability/signing.ts';
 import type { KernelSigner, Signed } from './accountability/signing.ts';
+import type { AccountabilityRecordFilter } from './accountability/types.ts';
 import {
   AccountabilityRecordFilterStruct,
   QueueMessageOptionsStruct,

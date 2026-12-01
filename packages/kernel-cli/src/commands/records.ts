@@ -1,4 +1,5 @@
 import {
+  AccountabilityExportStruct,
   AccountabilityRecordStruct,
   recordRow,
   recordTrace,
@@ -7,27 +8,26 @@ import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
 } from '@metamask/ocap-kernel/accountability';
-import { array, assert } from '@metamask/superstruct';
+import { array, assert, integer } from '@metamask/superstruct';
 import { isJsonRpcFailure } from '@metamask/utils';
+import { writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sendCommand, writeRpcError } from './daemon-client.ts';
+import { formatTable } from '../table.ts';
 
 /**
- * A record filter from command line options: an option left out is no
- * condition.
+ * A filter from command line options: an option left out is no condition.
  *
  * @param options - The options, each as yargs parsed it.
  * @returns The filter.
  */
-export function recordsFilter(
-  options: Partial<{
-    [Key in keyof AccountabilityRecordFilter & string]: unknown;
-  }>,
-): AccountabilityRecordFilter {
+export function filterOf<Filter extends object>(
+  options: Partial<{ [Key in keyof Filter & string]: unknown }>,
+): Filter {
   return Object.fromEntries(
     Object.entries(options).filter(([, value]) => value !== undefined),
-  ) as AccountabilityRecordFilter;
+  ) as Filter;
 }
 
 const columns = [
@@ -71,21 +71,20 @@ const cellsOf = (record: AccountabilityRecord): string[] => {
  * @param options.header - Whether to start with the column names.
  * @returns The table, one line per record, each ending in a newline.
  */
-export function formatRecords(
+export const formatRecords = (
   records: AccountabilityRecord[],
-  { header = true }: { header?: boolean } = {},
-): string {
-  const rows = records.map(cellsOf);
-  const widths = columns.map((column, index) =>
-    Math.max(column.length, ...rows.map((row) => row[index]?.length ?? 0)),
-  );
-  const line = (cells: readonly string[]): string =>
-    `${cells
-      .map((cell, index) => cell.padEnd(widths[index] ?? 0))
-      .join('  ')
-      .trimEnd()}\n`;
-  return [...(header ? [line(columns)] : []), ...rows.map(line)].join('');
-}
+  options: { header?: boolean } = {},
+): string => formatTable(columns, records.map(cellsOf), options);
+
+/**
+ * A count with its noun.
+ *
+ * @param howMany - The count.
+ * @param noun - The noun, singular.
+ * @returns The count and the noun, plural unless the count is one.
+ */
+const count = (howMany: number, noun: string): string =>
+  `${howMany} ${noun}${howMany === 1 ? '' : 's'}`;
 
 export type RecordsOptions = {
   filter: AccountabilityRecordFilter;
@@ -156,4 +155,80 @@ export async function handleDaemonRecords(
       return; // Told to stop while waiting.
     }
   }
+}
+
+/**
+ * Write the records a filter selects, with the attestations the kernel
+ * holds, as a bundle signed by the kernel.
+ *
+ * @param socketPath - The daemon socket path.
+ * @param options - Which records and where to write them.
+ * @param options.filter - Which records.
+ * @param options.out - The file to write; standard output if omitted.
+ * @param options.timeoutMs - Read timeout in milliseconds.
+ */
+export async function handleDaemonRecordsExport(
+  socketPath: string,
+  {
+    filter,
+    out,
+    timeoutMs,
+  }: {
+    filter: AccountabilityRecordFilter;
+    out?: string | undefined;
+    timeoutMs?: number | undefined;
+  },
+): Promise<void> {
+  const response = await sendCommand({
+    socketPath,
+    method: 'exportAccountabilityRecords',
+    params: filter,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+  });
+  if (isJsonRpcFailure(response)) {
+    writeRpcError(response);
+    return;
+  }
+  const { result: bundle } = response;
+  assert(bundle, AccountabilityExportStruct);
+  const text = `${JSON.stringify(bundle, null, 2)}\n`;
+  if (out === undefined) {
+    process.stdout.write(text);
+    return;
+  }
+  await writeFile(out, text);
+  const { records, attestations } = bundle.payload;
+  process.stderr.write(
+    `Wrote ${count(records.length, 'record')} and ${count(attestations.length, 'attestation')}, signed by ${bundle.signer}, to ${out}\n`,
+  );
+}
+
+/**
+ * Delete the records a filter selects.
+ *
+ * @param socketPath - The daemon socket path.
+ * @param options - Which records.
+ * @param options.filter - Which records.
+ * @param options.timeoutMs - Read timeout in milliseconds.
+ */
+export async function handleDaemonRecordsPrune(
+  socketPath: string,
+  {
+    filter,
+    timeoutMs,
+  }: { filter: AccountabilityRecordFilter; timeoutMs?: number | undefined },
+): Promise<void> {
+  const response = await sendCommand({
+    socketPath,
+    method: 'pruneAccountabilityRecords',
+    params: filter,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+  });
+  if (isJsonRpcFailure(response)) {
+    writeRpcError(response);
+    return;
+  }
+  const { result: deleted } = response;
+  assert(deleted, integer());
+  process.stdout.write(`Deleted ${count(deleted, 'record')}.\n`);
 }

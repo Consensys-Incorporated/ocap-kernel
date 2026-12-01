@@ -1,7 +1,15 @@
 import '@metamask/kernel-shims/endoify-node';
 import { Logger } from '@metamask/logger';
 import type { LogEntry } from '@metamask/logger';
-import { recordKinds, witnesses } from '@metamask/ocap-kernel/accountability';
+import {
+  attestationKinds,
+  recordKinds,
+  witnesses,
+} from '@metamask/ocap-kernel/accountability';
+import type {
+  AccountabilityRecordFilter,
+  AttestationFilter,
+} from '@metamask/ocap-kernel/accountability';
 import path from 'node:path';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
@@ -17,7 +25,13 @@ import {
   handleRedeemURL,
   stopDaemon,
 } from './commands/daemon.ts';
-import { handleDaemonRecords, recordsFilter } from './commands/records.ts';
+import { handleDaemonAttestations } from './commands/attestations.ts';
+import {
+  handleDaemonRecords,
+  handleDaemonRecordsExport,
+  handleDaemonRecordsPrune,
+  filterOf,
+} from './commands/records.ts';
 import {
   printRelayStatus,
   startRelayWithBookkeeping,
@@ -43,6 +57,67 @@ function consoleTransport(entry: LogEntry): void {
 }
 
 const logger = new Logger({ tags: ['cli'], transports: [consoleTransport] });
+
+/** The record filter's fields as options, shared by the `records` commands. */
+const recordFilterOptions = {
+  kind: { type: 'string', choices: recordKinds },
+  witness: { type: 'string', choices: witnesses },
+  kref: { type: 'string', describe: 'Records of this object' },
+  involving: {
+    type: 'string',
+    describe: 'Records whose endpoint or sender is this',
+  },
+  endpoint: { type: 'string' },
+  sender: { type: 'string' },
+  trace: { type: 'string', describe: 'Records on this trace' },
+  crank: { type: 'number', describe: 'Records written in this crank' },
+  'through-crank': {
+    type: 'number',
+    describe: 'Records written in cranks up to this one',
+  },
+  'after-seq': {
+    type: 'number',
+    describe: 'Records after this sequence number',
+  },
+  limit: { type: 'number' },
+  timeout: {
+    type: 'number',
+    describe: 'Read timeout in seconds (default: no timeout)',
+  },
+} as const;
+
+/**
+ * The record filter the options name.
+ *
+ * @param args - The parsed options.
+ * @returns The filter.
+ */
+const recordFilterOf = (args: {
+  kind?: string | undefined;
+  witness?: string | undefined;
+  kref?: string | undefined;
+  involving?: string | undefined;
+  endpoint?: string | undefined;
+  sender?: string | undefined;
+  trace?: string | undefined;
+  crank?: number | undefined;
+  'through-crank'?: number | undefined;
+  'after-seq'?: number | undefined;
+  limit?: number | undefined;
+}): AccountabilityRecordFilter =>
+  filterOf<AccountabilityRecordFilter>({
+    kind: args.kind,
+    witness: args.witness,
+    kref: args.kref,
+    involving: args.involving,
+    endpoint: args.endpoint,
+    sender: args.sender,
+    trace: args.trace,
+    crank: args.crank,
+    throughCrank: args['through-crank'],
+    afterSeq: args['after-seq'],
+    limit: args.limit,
+  });
 
 const yargsInstance = yargs(hideBin(process.argv))
   .scriptName('ocap')
@@ -362,84 +437,138 @@ const yargsInstance = yargs(hideBin(process.argv))
         )
         .command(
           'records',
-          "Print the kernel's accountability records",
+          "The kernel's accountability records",
           (_y) =>
             _y
-              .option('kind', { type: 'string', choices: recordKinds })
-              .option('witness', { type: 'string', choices: witnesses })
-              .option('kref', {
+              .options(recordFilterOptions)
+              .command(
+                ['list', '$0'],
+                'Print the records a filter selects',
+                (_list) =>
+                  _list
+                    .option('json', {
+                      type: 'boolean',
+                      default: false,
+                      describe: 'Print the records themselves, one per line',
+                    })
+                    .option('follow', {
+                      alias: 'f',
+                      type: 'boolean',
+                      default: false,
+                      describe:
+                        'Keep printing records as the kernel writes them',
+                    })
+                    .option('interval', {
+                      type: 'number',
+                      default: 1,
+                      describe: 'Seconds between polls when following',
+                    })
+                    .example('$0 daemon records --kind delivery --limit 20', '')
+                    .example('$0 daemon records --kref ko5 --json | jq .', '')
+                    .example('$0 daemon records --follow --witness vat', ''),
+                async (args) => {
+                  const socketPath = getSocketPath();
+                  await ensureDaemon(socketPath);
+                  const controller = new AbortController();
+                  process.once('SIGINT', () => controller.abort());
+                  await handleDaemonRecords(socketPath, {
+                    filter: recordFilterOf(args),
+                    json: args.json,
+                    follow: args.follow,
+                    intervalMs: args.interval * 1000,
+                    signal: controller.signal,
+                    timeoutMs: parseTimeoutMs(args.timeout),
+                  });
+                },
+              )
+              .command(
+                'export',
+                'Write the records a filter selects, with the attestations the kernel holds, as a bundle signed by the kernel',
+                (_export) =>
+                  _export
+                    .option('out', {
+                      alias: 'o',
+                      type: 'string',
+                      describe: 'The file to write (default: standard output)',
+                    })
+                    .example(
+                      '$0 daemon records export --through-crank 100 --out records.json',
+                      '',
+                    ),
+                async (args) => {
+                  const socketPath = getSocketPath();
+                  await ensureDaemon(socketPath);
+                  await handleDaemonRecordsExport(socketPath, {
+                    filter: recordFilterOf(args),
+                    out: args.out,
+                    timeoutMs: parseTimeoutMs(args.timeout),
+                  });
+                },
+              )
+              .command(
+                'prune',
+                'Delete the records a filter selects',
+                (_prune) =>
+                  _prune
+                    .option('force', {
+                      describe: 'Confirm the deletion',
+                      type: 'boolean',
+                      demandOption: true,
+                    })
+                    .example(
+                      '$0 daemon records prune --through-crank 100 --force',
+                      '',
+                    ),
+                async (args) => {
+                  if (!args.force) {
+                    process.stderr.write(
+                      'Usage: ocap daemon records prune [filter options] --force\n' +
+                        'This deletes the records the filter selects; nothing else does.\n',
+                    );
+                    process.exitCode = 1;
+                    return;
+                  }
+                  const socketPath = getSocketPath();
+                  await ensureDaemon(socketPath);
+                  await handleDaemonRecordsPrune(socketPath, {
+                    filter: recordFilterOf(args),
+                    timeoutMs: parseTimeoutMs(args.timeout),
+                  });
+                },
+              ),
+          () => {
+            // Handled by subcommands.
+          },
+        )
+        .command(
+          'attestations',
+          'Print the attestations the kernel holds',
+          (_y) =>
+            _y
+              .option('kind', { type: 'string', choices: attestationKinds })
+              .option('subject', {
                 type: 'string',
-                describe: 'Records of this object',
+                describe: 'The peer ID, bundle hash or target attested to',
               })
-              .option('involving', {
-                type: 'string',
-                describe: 'Records whose endpoint or sender is this',
-              })
-              .option('endpoint', { type: 'string' })
-              .option('sender', { type: 'string' })
-              .option('trace', {
-                type: 'string',
-                describe: 'Records on this trace',
-              })
-              .option('crank', {
-                type: 'number',
-                describe: 'Records written in this crank',
-              })
-              .option('through-crank', {
-                type: 'number',
-                describe: 'Records written in cranks up to this one',
-              })
-              .option('after-seq', {
-                type: 'number',
-                describe: 'Records after this sequence number',
-              })
-              .option('limit', { type: 'number' })
               .option('json', {
                 type: 'boolean',
                 default: false,
-                describe: 'Print the records themselves, one per line',
-              })
-              .option('follow', {
-                alias: 'f',
-                type: 'boolean',
-                default: false,
-                describe: 'Keep printing records as the kernel writes them',
-              })
-              .option('interval', {
-                type: 'number',
-                default: 1,
-                describe: 'Seconds between polls when following',
+                describe: 'Print the attestations themselves, one per line',
               })
               .option('timeout', {
                 describe: 'Read timeout in seconds (default: no timeout)',
                 type: 'number',
               })
-              .example('$0 daemon records --kind delivery --limit 20', '')
-              .example('$0 daemon records --kref ko5 --json | jq .', '')
-              .example('$0 daemon records --follow --witness vat', ''),
+              .example('$0 daemon attestations --kind operator', ''),
           async (args) => {
             const socketPath = getSocketPath();
             await ensureDaemon(socketPath);
-            const controller = new AbortController();
-            process.once('SIGINT', () => controller.abort());
-            await handleDaemonRecords(socketPath, {
-              filter: recordsFilter({
+            await handleDaemonAttestations(socketPath, {
+              filter: filterOf<AttestationFilter>({
                 kind: args.kind,
-                witness: args.witness,
-                kref: args.kref,
-                involving: args.involving,
-                endpoint: args.endpoint,
-                sender: args.sender,
-                trace: args.trace,
-                crank: args.crank,
-                throughCrank: args['through-crank'],
-                afterSeq: args['after-seq'],
-                limit: args.limit,
+                subject: args.subject,
               }),
               json: args.json,
-              follow: args.follow,
-              intervalMs: args.interval * 1000,
-              signal: controller.signal,
               timeoutMs: parseTimeoutMs(args.timeout),
             });
           },

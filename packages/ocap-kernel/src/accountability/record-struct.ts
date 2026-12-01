@@ -13,8 +13,15 @@ import {
 } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 
-import { IntentStruct, PartyRefStruct, witnesses } from './types.ts';
+import {
+  AccountabilityRecordFilterStruct,
+  IntentStruct,
+  PartyRefStruct,
+  StoredAttestationStruct,
+  witnesses,
+} from './types.ts';
 import type { AccountabilityRecord } from './types.ts';
+import type { AccountabilityExport } from '../Kernel.ts';
 import {
   CauseStruct,
   EndpointIdStruct,
@@ -115,6 +122,27 @@ type Satisfies<Check extends true> = Check;
 export type AccountabilityRecordStructIsComplete = Satisfies<
   [Infer<typeof AccountabilityRecordStruct>] extends [AccountabilityRecord]
     ? [AccountabilityRecord] extends [Infer<typeof AccountabilityRecordStruct>]
+      ? true
+      : false
+    : false
+>;
+
+/** An export as the kernel signs one. */
+export const AccountabilityExportStruct = object({
+  payload: object({
+    filter: AccountabilityRecordFilterStruct,
+    records: array(AccountabilityRecordStruct),
+    attestations: array(StoredAttestationStruct),
+  }),
+  signer: string(),
+  incarnationId: string(),
+  signature: string(),
+});
+
+/** Fails to compile if the struct and the export type disagree. */
+export type AccountabilityExportStructIsComplete = Satisfies<
+  [Infer<typeof AccountabilityExportStruct>] extends [AccountabilityExport]
+    ? [AccountabilityExport] extends [Infer<typeof AccountabilityExportStruct>]
       ? true
       : false
     : false

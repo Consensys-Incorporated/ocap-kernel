@@ -5,8 +5,10 @@ import * as indexModule from './index.ts';
 describe('index', () => {
   it('has the expected exports', () => {
     expect(Object.keys(indexModule).sort()).toStrictEqual([
+      'AccountabilityExportStruct',
       'AccountabilityRecordStruct',
       'AllowedGlobalNameStruct',
+      'AttestationFilterStruct',
       'CapDataStruct',
       'ClusterConfigStruct',
       'Kernel',
@@ -17,6 +19,7 @@ describe('index', () => {
       'VatHandle',
       'VatIdStruct',
       'VatSupervisor',
+      'attestationKinds',
       'attestationSigningBytes',
       'canonicalJson',
       'createDefaultEndowments',

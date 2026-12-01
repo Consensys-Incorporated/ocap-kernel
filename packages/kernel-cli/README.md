@@ -65,6 +65,23 @@ ocap daemon records --kref ko5 --json | jq .
 ocap daemon records --follow --witness vat
 ```
 
+### `ocap daemon records export [filter options] [--out <file>]`
+
+Write the records the filter selects, with the attestations the kernel holds,
+as a bundle signed by the kernel, to the file or to standard output. The
+bundle stands on its own: `verifyKernelSignature` from
+`@metamask/ocap-kernel/accountability` checks it.
+
+### `ocap daemon records prune [filter options] --force`
+
+Delete the records the filter selects. Nothing else deletes records, so the
+command demands `--force` as `daemon purge` does.
+
+### `ocap daemon attestations [--kind <kind>] [--subject <subject>] [--json]`
+
+Print the attestations the kernel holds: who answers for this kernel, for a
+bundle, or for an act.
+
 ## Trust Model of the Control Socket
 
 **Anyone who can open the daemon's Unix socket controls the kernel.** The socket
