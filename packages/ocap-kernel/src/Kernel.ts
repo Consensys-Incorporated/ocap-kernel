@@ -1,8 +1,5 @@
 import type { CapData } from '@endo/marshal';
-import type {
-  KernelDatabase,
-  AccountabilityRecordFilter,
-} from '@metamask/kernel-store';
+import type { KernelDatabase } from '@metamask/kernel-store';
 import { isCapData } from '@metamask/kernel-utils';
 import { Logger } from '@metamask/logger';
 import { assert } from '@metamask/superstruct';
@@ -26,7 +23,9 @@ import type {
 import { makeSegmentIssuer } from './accountability/segments.ts';
 import { makeAccountabilityService } from './accountability/service.ts';
 import { makeKernelSigner } from './accountability/signing.ts';
-import type { KernelSigner, Signed } from './accountability/signing.ts';
+import type { KernelSigner } from './accountability/signing.ts';
+import type { AccountabilityExport } from './accountability/record-struct.ts';
+import type { AccountabilityRecordFilter } from './accountability/types.ts';
 import {
   AccountabilityRecordFilterStruct,
   QueueMessageOptionsStruct,
@@ -90,17 +89,6 @@ export type AccountabilityOptions = {
    */
   partySignatureVerifiers?: Record<string, PartySignatureVerifier>;
 };
-
-/**
- * What `exportAccountabilityRecords` produces: the records and the
- * attestations that resolve their endpoints to parties, signed by the kernel.
- */
-export type AccountabilityExport = Signed<{
-  /** What the records were selected by. */
-  filter: AccountabilityRecordFilter;
-  records: AccountabilityRecord[];
-  attestations: StoredAttestation[];
-}>;
 
 /**
  * The main class for the ocap kernel. It is responsible for

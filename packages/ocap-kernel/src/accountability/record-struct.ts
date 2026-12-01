@@ -13,7 +13,13 @@ import {
 } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 
-import { IntentStruct, PartyRefStruct, witnesses } from './types.ts';
+import {
+  AccountabilityRecordFilterStruct,
+  IntentStruct,
+  PartyRefStruct,
+  StoredAttestationStruct,
+  witnesses,
+} from './types.ts';
 import type { AccountabilityRecord } from './types.ts';
 import {
   CauseStruct,
@@ -119,3 +125,21 @@ export type AccountabilityRecordStructIsComplete = Satisfies<
       : false
     : false
 >;
+
+export const AccountabilityExportStruct = object({
+  payload: object({
+    /** What the records were selected by. */
+    filter: AccountabilityRecordFilterStruct,
+    records: array(AccountabilityRecordStruct),
+    attestations: array(StoredAttestationStruct),
+  }),
+  signer: string(),
+  incarnationId: string(),
+  signature: string(),
+});
+
+/**
+ * What `exportAccountabilityRecords` produces: the records and the
+ * attestations that resolve their endpoints to parties, signed by the kernel.
+ */
+export type AccountabilityExport = Infer<typeof AccountabilityExportStruct>;

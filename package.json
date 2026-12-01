@@ -93,11 +93,11 @@
       "simple-git-hooks": false,
       "tsx>esbuild": false,
       "vite>sass>@parcel/watcher": false,
-      "@metamask/kernel-cli>@metamask/kernel-node-runtime>@metamask/kernel-store>better-sqlite3": false,
-      "@metamask/kernel-cli>@metamask/kernel-shims>@libp2p/webrtc>node-datachannel": false,
       "@vitest/coverage-v8>@vitest/browser>ws>bufferutil": false,
       "@vitest/coverage-v8>@vitest/browser>ws>utf-8-validate": false,
-      "@metamask/kernel-cli>@metamask/logger>@metamask/streams#0.6.0": true
+      "@metamask/kernel-cli>@metamask/logger>@metamask/streams#0.6.0": true,
+      "@metamask/kernel-cli>@metamask/ocap-kernel>@libp2p/webrtc>node-datachannel#0.29.0": false,
+      "@metamask/kernel-cli>@metamask/ocap-kernel>@metamask/kernel-store>better-sqlite3#13.0.3": false
     }
   },
   "resolutions": {

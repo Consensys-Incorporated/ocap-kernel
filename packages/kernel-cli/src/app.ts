@@ -1,10 +1,13 @@
 import '@metamask/kernel-shims/endoify-node';
 import { Logger } from '@metamask/logger';
 import type { LogEntry } from '@metamask/logger';
+import { attestationKinds } from '@metamask/ocap-kernel/accountability';
+import type { AttestationFilter } from '@metamask/ocap-kernel/accountability';
 import path from 'node:path';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
+import { handleDaemonAttestations } from './commands/attestations.ts';
 import { bundleSource } from './commands/bundle.ts';
 import { getSocketPath } from './commands/daemon-client.ts';
 import { ensureDaemon } from './commands/daemon-spawn.ts';
@@ -17,6 +20,13 @@ import {
   stopDaemon,
 } from './commands/daemon.ts';
 import {
+  handleDaemonRecords,
+  handleDaemonRecordsExport,
+  handleDaemonRecordsPrune,
+  recordFilterOf,
+  recordFilterOptions,
+} from './commands/records.ts';
+import {
   printRelayStatus,
   startRelayWithBookkeeping,
   stopRelay,
@@ -25,7 +35,12 @@ import { getServer } from './commands/serve.ts';
 import { watchDir } from './commands/watch.ts';
 import { defaultConfig } from './config.ts';
 import type { Config } from './config.ts';
-import { parseTimeoutMs, withTimeout } from './utils.ts';
+import {
+  filterOf,
+  parseIntervalMs,
+  parseTimeoutMs,
+  withTimeout,
+} from './utils.ts';
 
 /**
  * Console transport that omits tags from output.
@@ -41,6 +56,19 @@ function consoleTransport(entry: LogEntry): void {
 }
 
 const logger = new Logger({ tags: ['cli'], transports: [consoleTransport] });
+
+const timeoutOption = {
+  type: 'number',
+  describe: 'Read timeout in seconds (default: no timeout)',
+} as const;
+
+// A reader that stops early, as `| head` does, is not an error.
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EPIPE') {
+    process.exit(0);
+  }
+  throw error;
+});
 
 const yargsInstance = yargs(hideBin(process.argv))
   .scriptName('ocap')
@@ -356,6 +384,170 @@ const yargsInstance = yargs(hideBin(process.argv))
               socketPath,
               timeoutMs === undefined ? {} : { timeoutMs },
             );
+          },
+        )
+        .command(
+          'records',
+          "The kernel's accountability records",
+          (_y) =>
+            _y
+              .options(recordFilterOptions)
+              .option('timeout', timeoutOption)
+              .command(
+                ['list', '$0'],
+                'Print the records a filter selects',
+                (_list) =>
+                  _list
+                    .option('json', {
+                      type: 'boolean',
+                      default: false,
+                      describe: 'Print the records themselves, one per line',
+                    })
+                    .option('follow', {
+                      alias: 'f',
+                      type: 'boolean',
+                      default: false,
+                      describe:
+                        'Keep printing records as the kernel writes them',
+                    })
+                    .option('interval', {
+                      type: 'number',
+                      default: 1,
+                      describe: 'Seconds between polls when following',
+                    })
+                    .option('limit', {
+                      ...recordFilterOptions.limit,
+                      default: 1000,
+                    })
+                    .example(
+                      '$0 daemon records --kind delivery --limit 20',
+                      'The first 20 deliveries',
+                    )
+                    .example(
+                      '$0 daemon records --kref ko5 --json | jq .',
+                      'Every record of ko5, as JSON',
+                    )
+                    .example(
+                      '$0 daemon records --follow --witness vat',
+                      'Vat-witnessed records as they are written',
+                    ),
+                async (args) => {
+                  const socketPath = getSocketPath();
+                  await ensureDaemon(socketPath);
+                  const controller = new AbortController();
+                  if (args.follow) {
+                    process.once('SIGINT', () => controller.abort());
+                  }
+                  await handleDaemonRecords(socketPath, {
+                    filter: recordFilterOf(args),
+                    json: args.json,
+                    follow: args.follow,
+                    intervalMs: parseIntervalMs(args.interval),
+                    signal: controller.signal,
+                    timeoutMs: parseTimeoutMs(args.timeout),
+                  });
+                },
+              )
+              .command(
+                'export',
+                'Write the records a filter selects, with the attestations the kernel holds, as a bundle signed by the kernel',
+                (_export) =>
+                  _export
+                    .option('out', {
+                      alias: 'o',
+                      type: 'string',
+                      describe: 'The file to write (default: standard output)',
+                    })
+                    .option('overwrite', {
+                      type: 'boolean',
+                      default: false,
+                      describe: 'Replace the file if it exists',
+                    })
+                    .example(
+                      '$0 daemon records export --through-crank 100 --out records.json',
+                      'The records through crank 100, signed, in records.json',
+                    ),
+                async (args) => {
+                  const socketPath = getSocketPath();
+                  await ensureDaemon(socketPath);
+                  await handleDaemonRecordsExport(socketPath, {
+                    filter: recordFilterOf(args),
+                    out: args.out,
+                    overwrite: args.overwrite,
+                    timeoutMs: parseTimeoutMs(args.timeout),
+                  });
+                },
+              )
+              .command(
+                'prune',
+                'Delete the records a filter selects',
+                (_prune) =>
+                  _prune
+                    .option('force', {
+                      describe: 'Confirm the deletion',
+                      type: 'boolean',
+                      demandOption: true,
+                    })
+                    .example(
+                      '$0 daemon records prune --through-crank 100 --force',
+                      'Delete the records through crank 100',
+                    ),
+                async (args) => {
+                  if (!args.force) {
+                    process.stderr.write(
+                      'Usage: ocap daemon records prune [filter options] --force\n' +
+                        'This deletes the records the filter selects; nothing else does.\n',
+                    );
+                    process.exitCode = 1;
+                    return;
+                  }
+                  const socketPath = getSocketPath();
+                  await ensureDaemon(socketPath);
+                  await handleDaemonRecordsPrune(socketPath, {
+                    filter: recordFilterOf(args),
+                    timeoutMs: parseTimeoutMs(args.timeout),
+                  });
+                },
+              ),
+          () => {
+            // Handled by subcommands.
+          },
+        )
+        .command(
+          'attestations',
+          'Print the attestations the kernel holds',
+          (_y) =>
+            _y
+              .option('kind', {
+                type: 'string',
+                choices: attestationKinds,
+                describe: 'Attestations of this kind',
+              })
+              .option('subject', {
+                type: 'string',
+                describe: 'The peer ID, bundle hash or target attested to',
+              })
+              .option('json', {
+                type: 'boolean',
+                default: false,
+                describe: 'Print the attestations themselves, one per line',
+              })
+              .option('timeout', timeoutOption)
+              .example(
+                '$0 daemon attestations --kind operator',
+                'Who answers for which kernels',
+              ),
+          async (args) => {
+            const socketPath = getSocketPath();
+            await ensureDaemon(socketPath);
+            await handleDaemonAttestations(socketPath, {
+              filter: filterOf<AttestationFilter>({
+                kind: args.kind,
+                subject: args.subject,
+              }),
+              json: args.json,
+              timeoutMs: parseTimeoutMs(args.timeout),
+            });
           },
         )
         .command(

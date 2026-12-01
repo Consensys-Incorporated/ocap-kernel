@@ -4,15 +4,12 @@ import type { PartyVerifier } from './parties.ts';
 import { verifyKernelSignature } from './signing.ts';
 import type { KernelSigner } from './signing.ts';
 import { StoredAttestationStruct } from './types.ts';
-import type { StoredAttestation } from './types.ts';
+import type { AttestationFilter, StoredAttestation } from './types.ts';
 import { attempt } from '../KernelQueue.ts';
 import type { KernelQueue } from '../KernelQueue.ts';
 import type { KernelStore } from '../store/index.ts';
 
-export type AttestationFilter = {
-  kind?: StoredAttestation['kind'];
-  subject?: string;
-};
+export type { AttestationFilter } from './types.ts';
 
 export type AttestationKeeper = {
   /**
