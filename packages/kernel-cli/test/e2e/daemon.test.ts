@@ -6,11 +6,12 @@ import {
 import { existsSync } from 'node:fs';
 import { rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 
 import type { TestDaemon } from './helpers.ts';
 import { spawnTestDaemon, waitForDaemonStop } from './helpers.ts';
 import { sendCommand, pingDaemon } from '../../src/commands/daemon-client.ts';
+import { handleDaemonRecords } from '../../src/commands/records.ts';
 
 // NOTE: `redeem-url` is not tested here because it requires remote comms
 // infrastructure (relay + peer). See unit tests in src/commands/daemon.test.ts.
@@ -54,6 +55,25 @@ describe('Daemon CLI e2e', { timeout: 60_000 }, () => {
       // emitting it would break every `RpcClient` consumer (the UI panel) while
       // this test stayed green. A live daemon reports the loop running.
       expect(result).toHaveProperty('runLoop', { state: 'running' });
+    });
+
+    it('prints the accountability records as a table', async () => {
+      let stdout = '';
+      const write = vi
+        .spyOn(process.stdout, 'write')
+        .mockImplementation((chunk) => {
+          stdout += String(chunk);
+          return true;
+        });
+      try {
+        await handleDaemonRecords(daemon.socketPath, {
+          filter: { kind: 'introduction', limit: 5 },
+          timeoutMs: 5_000,
+        });
+      } finally {
+        write.mockRestore();
+      }
+      expect(stdout.split('\n')[0]).toMatch(/^Seq {2}Crank {2}Kind/u);
     });
 
     it('returns error for unknown method', async () => {

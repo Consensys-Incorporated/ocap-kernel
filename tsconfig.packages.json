@@ -61,6 +61,9 @@
       "@metamask/logger/file-transport": [
         "./packages/logger/src/file-transport.ts"
       ],
+      "@metamask/ocap-kernel/accountability": [
+        "./packages/ocap-kernel/src/accountability/index.ts"
+      ],
       "@metamask/ocap-kernel/rpc": ["./packages/ocap-kernel/src/rpc/index.ts"],
       "@metamask/streams/browser": ["./packages/streams/src/browser/index.ts"],
       "@metamask/*": ["./packages/*/src"],

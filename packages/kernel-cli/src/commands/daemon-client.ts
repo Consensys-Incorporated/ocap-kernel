@@ -1,5 +1,5 @@
 import { readLine, writeLine } from '@metamask/kernel-node-runtime/daemon';
-import type { JsonRpcResponse } from '@metamask/utils';
+import type { JsonRpcFailure, JsonRpcResponse } from '@metamask/utils';
 import { assertIsJsonRpcResponse } from '@metamask/utils';
 import { randomUUID } from 'node:crypto';
 import { createConnection } from 'node:net';
@@ -15,6 +15,18 @@ import { getOcapHome } from '../ocap-home.ts';
  */
 export function getSocketPath(): string {
   return join(getOcapHome(), 'daemon.sock');
+}
+
+/**
+ * Format a JSON-RPC error for stderr and set exit code 1.
+ *
+ * @param response - The failed JSON-RPC response.
+ */
+export function writeRpcError(response: JsonRpcFailure): void {
+  process.stderr.write(
+    `Error: ${response.error.message} (code ${String(response.error.code)})\n`,
+  );
+  process.exitCode = 1;
 }
 
 /**

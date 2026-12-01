@@ -48,6 +48,23 @@ Stop the daemon and delete all state.
 
 Send an RPC method call to the daemon. Defaults to `getStatus` when `method` is omitted.
 
+### `ocap daemon records [filter options] [--json] [--follow]`
+
+Print the kernel's accountability records, the command line's form of the
+Accountability tab in `kernel-ui`. Each field of the record filter is an
+option: `--kind`, `--witness`, `--kref`, `--involving`, `--endpoint`,
+`--sender`, `--trace`, `--crank`, `--through-crank`, `--after-seq` and
+`--limit`. The records come out as a table with the tab's columns, or with
+`--json` as the records themselves, one per line, for `jq`. `--follow` keeps
+polling, every `--interval` seconds, for records written after the last one
+printed, until interrupted.
+
+```sh
+ocap daemon records --kind delivery --limit 20
+ocap daemon records --kref ko5 --json | jq .
+ocap daemon records --follow --witness vat
+```
+
 ## Trust Model of the Control Socket
 
 **Anyone who can open the daemon's Unix socket controls the kernel.** The socket

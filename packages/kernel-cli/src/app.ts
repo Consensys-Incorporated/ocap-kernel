@@ -1,6 +1,7 @@
 import '@metamask/kernel-shims/endoify-node';
 import { Logger } from '@metamask/logger';
 import type { LogEntry } from '@metamask/logger';
+import { recordKinds, witnesses } from '@metamask/ocap-kernel/accountability';
 import path from 'node:path';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
@@ -16,6 +17,7 @@ import {
   handleRedeemURL,
   stopDaemon,
 } from './commands/daemon.ts';
+import { handleDaemonRecords, recordsFilter } from './commands/records.ts';
 import {
   printRelayStatus,
   startRelayWithBookkeeping,
@@ -356,6 +358,90 @@ const yargsInstance = yargs(hideBin(process.argv))
               socketPath,
               timeoutMs === undefined ? {} : { timeoutMs },
             );
+          },
+        )
+        .command(
+          'records',
+          "Print the kernel's accountability records",
+          (_y) =>
+            _y
+              .option('kind', { type: 'string', choices: recordKinds })
+              .option('witness', { type: 'string', choices: witnesses })
+              .option('kref', {
+                type: 'string',
+                describe: 'Records of this object',
+              })
+              .option('involving', {
+                type: 'string',
+                describe: 'Records whose endpoint or sender is this',
+              })
+              .option('endpoint', { type: 'string' })
+              .option('sender', { type: 'string' })
+              .option('trace', {
+                type: 'string',
+                describe: 'Records on this trace',
+              })
+              .option('crank', {
+                type: 'number',
+                describe: 'Records written in this crank',
+              })
+              .option('through-crank', {
+                type: 'number',
+                describe: 'Records written in cranks up to this one',
+              })
+              .option('after-seq', {
+                type: 'number',
+                describe: 'Records after this sequence number',
+              })
+              .option('limit', { type: 'number' })
+              .option('json', {
+                type: 'boolean',
+                default: false,
+                describe: 'Print the records themselves, one per line',
+              })
+              .option('follow', {
+                alias: 'f',
+                type: 'boolean',
+                default: false,
+                describe: 'Keep printing records as the kernel writes them',
+              })
+              .option('interval', {
+                type: 'number',
+                default: 1,
+                describe: 'Seconds between polls when following',
+              })
+              .option('timeout', {
+                describe: 'Read timeout in seconds (default: no timeout)',
+                type: 'number',
+              })
+              .example('$0 daemon records --kind delivery --limit 20', '')
+              .example('$0 daemon records --kref ko5 --json | jq .', '')
+              .example('$0 daemon records --follow --witness vat', ''),
+          async (args) => {
+            const socketPath = getSocketPath();
+            await ensureDaemon(socketPath);
+            const controller = new AbortController();
+            process.once('SIGINT', () => controller.abort());
+            await handleDaemonRecords(socketPath, {
+              filter: recordsFilter({
+                kind: args.kind,
+                witness: args.witness,
+                kref: args.kref,
+                involving: args.involving,
+                endpoint: args.endpoint,
+                sender: args.sender,
+                trace: args.trace,
+                crank: args.crank,
+                throughCrank: args['through-crank'],
+                afterSeq: args['after-seq'],
+                limit: args.limit,
+              }),
+              json: args.json,
+              follow: args.follow,
+              intervalMs: args.interval * 1000,
+              signal: controller.signal,
+              timeoutMs: parseTimeoutMs(args.timeout),
+            });
           },
         )
         .command(
