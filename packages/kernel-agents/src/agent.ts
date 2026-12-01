@@ -15,10 +15,20 @@ import type {
 } from './types.ts';
 import { ifDefined } from './utils.ts';
 
-export type MakeAgentArgs = {
-  languageModel: LanguageModel<unknown, { response: string }>;
+/**
+ * What every agent is made with, besides how it asks its language model.
+ */
+export type AgentBaseArgs = {
   capabilities: CapabilityRecord;
+  /** The logger for the agent's diagnostics. */
   logger?: Logger;
+};
+
+/**
+ * The arguments of an agent that samples its language model.
+ */
+export type MakeAgentArgs = AgentBaseArgs & {
+  languageModel: LanguageModel<unknown, { response: string }>;
 };
 
 /**
@@ -56,9 +66,7 @@ export const makeAgent = <
     query,
     capabilities: agentCapabilities,
     logger: agentLogger,
-  }: Omit<MakeAgentArgs, 'languageModel'> & {
-    query: Query<Prompt, Response>;
-  },
+  }: AgentBaseArgs & { query: Query<Prompt, Response> },
   prepareAttempt: PrepareAttempt<State, Action, Observation, Prompt, Response>,
 ): Agent => {
   const taskManager = new TaskManager();
