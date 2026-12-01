@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Accountability tab lays records out with `recordRow` and `recordTrace` from `@metamask/ocap-kernel/accountability`, the layout `ocap daemon records` shares, so it needs a kernel that has that entry point ([#1355](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1355))
 - List each object the kernel has issued an ocap URL for, with a button that issues another URL for it to show, instead of reading the URLs out of settled promises in c-lists ([#1229](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1229))
 
 ### Removed
