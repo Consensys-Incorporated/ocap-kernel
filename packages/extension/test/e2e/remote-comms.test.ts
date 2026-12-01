@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import type { Page, BrowserContext } from '@playwright/test';
 import { rm } from 'node:fs/promises';
 
-import { loadExtension, sessionPath } from '../helpers.ts';
+import { aliceRoot, loadExtension, sessionPath } from '../helpers.ts';
 
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
@@ -92,12 +92,13 @@ test.describe('Remote Communications', () => {
     // Get an ocap URL from kernel2's Remote Comms tab
     await popupPage2.click('button:text("Remote Comms")');
 
-    // Wait for the exported URLs to be scanned and displayed
+    // Wait for the list of objects with a URL issued
     await expect(popupPage2.locator('text=Exported Object URLs')).toBeVisible({
       timeout: 10000,
     });
 
-    // Get the first exported ocap URL (should be the bob vat from bootstrap)
+    // Get a URL for the first exported object (should be the bob vat from bootstrap)
+    await popupPage2.locator('[data-testid^="show-ocap-url-"]').first().click();
     const firstOcapUrlInput = popupPage2
       .locator('[data-testid^="ocap-url-"]')
       .first();
@@ -113,13 +114,9 @@ test.describe('Remote Communications', () => {
     // Go to Object Registry tab on kernel1 to send the remote message
     await popupPage1.click('button:text("Object Registry")');
 
-    // Select the first target (alice vat)
     const targetSelect = popupPage1.locator('[data-testid="message-target"]');
     await expect(targetSelect).toBeVisible();
-    const options = await targetSelect.locator('option').all();
-    expect(options.length).toBeGreaterThan(1);
-    await targetSelect.selectOption({ value: 'ko4' });
-    expect(await targetSelect.inputValue()).toBe('ko4');
+    await targetSelect.selectOption(await aliceRoot(popupPage1));
 
     // Set method to doRunRun (the remote communication method)
     const methodInput = popupPage1.locator('[data-testid="message-method"]');

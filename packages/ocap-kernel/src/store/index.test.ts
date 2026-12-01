@@ -9,6 +9,7 @@ import {
   asVatId,
   asVRef,
 } from '../../test/branded.ts';
+import { isStoreFault } from './utils/store-fault.ts';
 import { makeMapKernelDatabase } from '../../test/storage.ts';
 import type { RunQueueItem } from '../types.ts';
 
@@ -63,6 +64,7 @@ describe('kernel store', () => {
         'cleanupTerminatedVat',
         'clear',
         'clearEmptySubclusters',
+        'clearPromiseDecider',
         'clearReachableFlag',
         'clearRemoteSeqState',
         'collectGarbage',
@@ -208,7 +210,6 @@ describe('kernel store', () => {
         'translateRefEtoK',
         'translateRefKtoE',
         'translateSyscallVtoK',
-        'undoOcapURLRetention',
         'unpinObject',
         'waitForCrank',
         'writeAtomically',
@@ -445,22 +446,6 @@ describe('kernel store', () => {
       });
     });
 
-    it('undoes one retention of a target that several URLs name', () => {
-      const ks = makeKernelStore(mockKernelDatabase);
-      const kref = ks.initKernelObject(v1);
-      ks.retainForOcapURL(kref);
-      ks.retainForOcapURL(kref);
-
-      ks.undoOcapURLRetention(kref);
-
-      expect(ks.getOcapURLIssuanceCount(kref)).toBe(1);
-      expect(ks.isObjectPinned(kref)).toBe(true);
-      expect(ks.getObjectRefCount(kref)).toStrictEqual({
-        reachable: 1,
-        recognizable: 1,
-      });
-    });
-
     it('refuses to retain a kref the kernel has deleted', () => {
       const ks = makeKernelStore(mockKernelDatabase);
 
@@ -468,34 +453,6 @@ describe('kernel store', () => {
         'cannot issue an ocap URL for deleted kref "ko99"',
       );
       expect(ks.getOcapURLObjects()).toStrictEqual([]);
-    });
-
-    it('undoing the last retention clears the record entirely', () => {
-      const ks = makeKernelStore(mockKernelDatabase);
-      const kref = ks.initKernelObject(v1);
-      const otherKref = ks.initKernelObject(v1);
-      ks.retainForOcapURL(kref);
-      ks.retainForOcapURL(otherKref);
-
-      ks.undoOcapURLRetention(kref);
-      expect(ks.isObjectPinned(kref)).toBe(false);
-      expect(ks.getOcapURLObjects()).toStrictEqual([otherKref]);
-
-      ks.undoOcapURLRetention(otherKref);
-      expect(ks.getOcapURLObjects()).toStrictEqual([]);
-      expect(
-        mockKernelDatabase.kernelKVStore.get(`ocapURLObjects.${otherKref}`),
-      ).toBeUndefined();
-    });
-
-    it('undoing a retention that was never taken leaves the pin alone', () => {
-      const ks = makeKernelStore(mockKernelDatabase);
-      const kref = ks.initKernelObject(v1);
-      ks.pinObject(kref);
-
-      ks.undoOcapURLRetention(kref);
-
-      expect(ks.isObjectPinned(kref)).toBe(true);
     });
 
     it('releases every retention of a target at once', () => {
@@ -660,6 +617,22 @@ describe('kernel store', () => {
       expect(ks.getNextVatId()).toBe('v1');
       expect(ks.getOwner(koId)).toBeUndefined();
       expect(mockKernelDatabase.kernelKVStore.get('customKey')).toBeUndefined();
+    });
+  });
+
+  describe('makeVatStore', () => {
+    it("marks a vat store's faults", () => {
+      const fault = new Error('disk I/O error');
+      vi.spyOn(mockKernelDatabase, 'makeVatStore').mockReturnValue({
+        getKVData: () => {
+          throw fault;
+        },
+        updateKVData: () => undefined,
+      });
+      const vatStore = makeKernelStore(mockKernelDatabase).makeVatStore(v1);
+
+      expect(() => vatStore.getKVData()).toThrow(fault);
+      expect(isStoreFault(fault)).toBe(true);
     });
   });
 

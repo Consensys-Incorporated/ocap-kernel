@@ -23,6 +23,7 @@ import type { KRef, VatId, VatConfig, PlatformServices } from '../types.ts';
 import { VatHandle } from './VatHandle.ts';
 import { VatManager } from './VatManager.ts';
 import { asKRef, asSubclusterId, asVatId } from '../../test/branded.ts';
+import { makeStoreFault } from '../../test/storage.ts';
 
 const v1 = asVatId('v1');
 const s1 = asSubclusterId('s1');
@@ -86,7 +87,7 @@ describe('VatManager', () => {
    * hand.
    */
   const leaveRequestQueued = (): void => {
-    mockKernelQueue.enqueueRestartVat.mockImplementationOnce(() => undefined);
+    mockKernelQueue.enqueueRestartVat.mockResolvedValueOnce(undefined);
   };
 
   /**
@@ -164,7 +165,7 @@ describe('VatManager', () => {
     mockKernelQueue = {
       resolvePromises: vi.fn(),
       // Stands in for the run loop taking the item in a crank of its own.
-      enqueueRestartVat: vi.fn((vatId: VatId) => {
+      enqueueRestartVat: vi.fn(async (vatId: VatId) => {
         queueMicrotask(() => {
           runRestartCrank(vatId).catch((error: unknown) => {
             // Rethrown, as the run loop rethrows what kills it.
@@ -172,19 +173,23 @@ describe('VatManager', () => {
           });
         });
       }),
-      enqueueTerminateVat: vi.fn((vatId: VatId, reason?: CapData<KRef>) => {
-        queueMicrotask(() => {
-          vatManager
-            .performVatTermination(vatId, reason)
-            .then(async ({ afterCommit }) => afterCommit?.())
-            .catch((error: unknown) => {
-              throw error;
-            });
-        });
-      }),
+      enqueueTerminateVat: vi.fn(
+        async (vatId: VatId, reason?: CapData<KRef>) => {
+          queueMicrotask(() => {
+            vatManager
+              .performVatTermination(vatId, reason)
+              .then(async ({ afterCommit }) => afterCommit?.())
+              .catch((error: unknown) => {
+                throw error;
+              });
+          });
+        },
+      ),
       onRunLoopDeath: vi.fn(() => () => undefined),
       assertRunLoopAlive: vi.fn(),
-      discardHeldRequests: vi.fn(),
+      assertInboxOpen: vi.fn(),
+      panic: vi.fn(),
+      throwIfPanicked: vi.fn(),
     } as unknown as Mocked<KernelQueue>;
 
     mockLogger = new Logger('test');
@@ -409,6 +414,67 @@ describe('VatManager', () => {
       }).toStrictEqual({ settledBeforeTheLastStart: false, running: ['v2'] });
     });
 
+    it('panics on a store fault in a start, even one that times out while its worker stops', async () => {
+      vatManager = new VatManager({
+        platformServices: mockPlatformServices,
+        kernelStore: mockKernelStore,
+        kernelQueue: mockKernelQueue,
+        logger: mockLogger,
+        vatRelaunchTimeoutMs: 1,
+      });
+      const storeFault = makeStoreFault();
+      const panic = new Error('Kernel panic: start of vat v1 failed');
+      mockKernelQueue.panic.mockImplementation(() => {
+        mockKernelQueue.throwIfPanicked.mockImplementation(() => {
+          throw panic;
+        });
+        return panic;
+      });
+      makeVatHandleMock.mockRejectedValueOnce(storeFault);
+      mockPlatformServices.terminate.mockReturnValueOnce(
+        new Promise(() => undefined),
+      );
+
+      await expect(vatManager.initializeAllVats()).rejects.toBe(panic);
+      expect({
+        panics: mockKernelQueue.panic.mock.calls,
+        running: vatManager.getVatIds(),
+        terminated: mockKernelStore.markVatAsTerminated.mock.calls,
+        deleted: mockKernelStore.deleteVat.mock.calls,
+      }).toStrictEqual({
+        panics: [['start of vat v1 failed', storeFault]],
+        running: ['v2'],
+        terminated: [],
+        deleted: [],
+      });
+    });
+
+    it.each([
+      { what: 'failed', failStart: true, running: ['v2'] },
+      { what: 'succeeded', failStart: false, running: ['v1', 'v2'] },
+    ])(
+      'rejects with a panic recorded during a start that $what, without terminating the vat',
+      async ({ failStart, running }) => {
+        const panic = new Error(
+          'Kernel panic: syscall send from vat v1 failed',
+        );
+        mockKernelQueue.throwIfPanicked.mockImplementation(() => {
+          throw panic;
+        });
+        if (failStart) {
+          makeVatHandleMock.mockRejectedValueOnce(
+            new Error('Failed to initialize vat v1'),
+          );
+        }
+
+        await expect(vatManager.initializeAllVats()).rejects.toBe(panic);
+        expect({
+          running: vatManager.getVatIds(),
+          deleted: mockKernelStore.deleteVat.mock.calls,
+        }).toStrictEqual({ running, deleted: [] });
+      },
+    );
+
     it('rejects with every failed termination', async () => {
       vi.spyOn(mockLogger, 'error').mockReturnValue();
       mockPlatformServices.launch.mockRejectedValue(
@@ -494,6 +560,33 @@ describe('VatManager', () => {
       expect(mockPlatformServices.terminate).toHaveBeenCalledWith('v1');
     });
 
+    it('fails a vat whose worker does not start in time, stopping it', async () => {
+      vatManager = new VatManager({
+        platformServices: mockPlatformServices,
+        kernelStore: mockKernelStore,
+        kernelQueue: mockKernelQueue,
+        logger: mockLogger,
+        vatRelaunchTimeoutMs: 1,
+      });
+      makeVatHandleMock.mockReturnValueOnce(new Promise(() => undefined));
+
+      const launching = vatManager.launchVat(createMockVatConfig(), 'bob', s1);
+
+      await expect(launching).rejects.toThrow('Failed to launch vat v1 (bob)');
+      const { cause } = (await launching.catch((error: unknown) => error)) as {
+        cause: Error;
+      };
+      expect({
+        cause: cause.message,
+        stopped: mockPlatformServices.terminate.mock.calls,
+        vats: vatManager.getVatIds(),
+      }).toStrictEqual({
+        cause: 'Vat v1 did not start within 1 ms',
+        stopped: [['v1']],
+        vats: [],
+      });
+    });
+
     it('stops no worker when there was never one to stop', async () => {
       mockPlatformServices.launch.mockRejectedValueOnce(
         new Error('worker file not found'),
@@ -536,62 +629,17 @@ describe('VatManager', () => {
       expect((error as Error).cause).toBe(cause);
     });
 
-    it('tears the worker down when kernel-side registration fails', async () => {
+    it('leaves a failed record to the crank, with the worker running', async () => {
       const config = createMockVatConfig();
       const cause = new Error('initEndpoint threw');
       mockKernelStore.initEndpoint.mockImplementationOnce(() => {
         throw cause;
       });
 
-      const error = await vatManager
-        .launchVat(config, 'bob', s1)
-        .catch((reason: unknown) => reason);
-
-      expect((error as Error).message).toBe('Failed to launch vat v1 (bob)');
-      expect((error as Error).cause).toBe(cause);
-      expect(mockPlatformServices.terminate).toHaveBeenCalledWith(
-        'v1',
-        expect.any(Error),
-      );
-      expect(vatHandles[0]?.terminate).toHaveBeenCalled();
-      expect(mockKernelStore.markVatAsTerminated).toHaveBeenCalledWith('v1');
-      expect(vatManager.hasVat(v1)).toBe(false);
-    });
-
-    it('reports the launch failure when the cleanup itself fails', async () => {
-      const config = createMockVatConfig();
-      const cause = new Error('setVatConfig threw');
-      mockKernelStore.setVatConfig.mockImplementationOnce(() => {
-        throw cause;
-      });
-      mockKernelStore.deleteVat.mockImplementationOnce(() => {
-        throw new Error('deleteVat failed');
-      });
-
-      const error = await vatManager
-        .launchVat(config, 'bob', s1)
-        .catch((reason: unknown) => reason);
-
-      expect((error as Error).message).toBe(
-        'Failed to launch vat v1 (bob) (cleanup also failed)',
-      );
-      expect((error as Error).cause).toBe(cause);
-    });
-
-    it('leaves the vat unmarked when the cleanup stops short of the mark', async () => {
-      const config = createMockVatConfig();
-      mockKernelStore.setVatConfig.mockImplementationOnce(() => {
-        throw new Error('setVatConfig threw');
-      });
-      mockKernelStore.unpinObject.mockImplementationOnce(() => {
-        throw new Error('unpin failed');
-      });
-
-      await expect(vatManager.launchVat(config, 'bob', s1)).rejects.toThrow(
-        'Failed to launch vat v1 (bob) (cleanup also failed)',
-      );
+      await expect(vatManager.launchVat(config, 'bob', s1)).rejects.toBe(cause);
 
       expect(mockKernelStore.markVatAsTerminated).not.toHaveBeenCalled();
+      expect(vatManager.hasVat(v1)).toBe(true);
     });
   });
 
@@ -658,9 +706,7 @@ describe('VatManager', () => {
 
       it('comes off the books at once and is retired by the run loop', async () => {
         await vatManager.runVat(v1, createMockVatConfig());
-        mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-          () => undefined,
-        );
+        mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
 
         reportStreamFailure(new Error('channel failed'));
 
@@ -1055,7 +1101,7 @@ describe('VatManager', () => {
 
     it('supersedes a restart still queued for the same vat', async () => {
       await vatManager.runVat(v1, createMockVatConfig());
-      mockKernelQueue.enqueueRestartVat.mockImplementationOnce(() => undefined);
+      mockKernelQueue.enqueueRestartVat.mockResolvedValueOnce(undefined);
       const restarting = vatManager.restartVat(v1);
 
       await vatManager.terminateVat(v1);
@@ -1070,12 +1116,10 @@ describe('VatManager', () => {
         return () => undefined;
       });
       await vatManager.runVat(v1, createMockVatConfig());
-      mockKernelQueue.enqueueRestartVat.mockImplementationOnce(() => undefined);
+      mockKernelQueue.enqueueRestartVat.mockResolvedValueOnce(undefined);
       const restarting = vatManager.restartVat(v1);
-      // Held during a crank that then kills the run loop, so never written.
-      mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-        () => undefined,
-      );
+      // Written, but the run loop dies before carrying it out.
+      mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
       const terminating = vatManager.terminateVat(v1);
       await delay();
 
@@ -1088,30 +1132,58 @@ describe('VatManager', () => {
       await expect(terminating).rejects.toBe(death);
     });
 
-    it('leaves a queued restart in place when the termination is refused', async () => {
-      await vatManager.runVat(v1, createMockVatConfig());
-      mockKernelQueue.enqueueRestartVat.mockImplementationOnce(() => undefined);
-      const restarting = vatManager.restartVat(v1);
-      mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(() => {
-        throw new Error('run loop is dead');
-      });
+    it.each([
+      {
+        refusal: 'Kernel run loop is stopping',
+        reason: undefined,
+        refuse: (): void => {
+          mockKernelQueue.assertInboxOpen.mockImplementationOnce(() => {
+            throw new Error('Kernel run loop is stopping');
+          });
+        },
+      },
+      {
+        refusal: 'a termination reason cannot carry slots',
+        reason: { body: '#"bye"', slots: [asKRef('ko1')] },
+        refuse: (): void => undefined,
+      },
+    ])(
+      'leaves a queued restart in place when the termination is refused: $refusal',
+      async ({ refusal, reason, refuse }) => {
+        await vatManager.runVat(v1, createMockVatConfig());
+        mockKernelQueue.enqueueRestartVat.mockResolvedValueOnce(undefined);
+        const restarting = vatManager.restartVat(v1);
+        refuse();
 
-      await expect(vatManager.terminateVat(v1)).rejects.toThrow(
-        'run loop is dead',
+        await expect(vatManager.terminateVat(v1, reason)).rejects.toThrow(
+          refusal,
+        );
+
+        const crankResult = await vatManager.performVatRestart(v1);
+        await crankResult?.afterCommit?.();
+        expect(await restarting).toBe(vatHandles[1]);
+      },
+    );
+
+    it('counts no termination as pending once the request is never written', async () => {
+      await vatManager.runVat(v1, createMockVatConfig());
+      mockKernelQueue.enqueueTerminateVat.mockRejectedValueOnce(
+        new Error('Kernel was reset; queued work was abandoned'),
       );
 
-      const crankResult = await vatManager.performVatRestart(v1);
-      await crankResult?.afterCommit?.();
-      expect(await restarting).toBe(vatHandles[1]);
+      await expect(vatManager.terminateVat(v1)).rejects.toThrow(
+        'Kernel was reset',
+      );
+
+      expect(await vatManager.restartVat(v1)).toBe(vatHandles[1]);
+      expect(mockKernelQueue.enqueueRestartVat).toHaveBeenCalledOnce();
     });
 
     it('answers a restart asked for while the termination is pending with its death', async () => {
       await vatManager.runVat(v1, createMockVatConfig());
       leaveRequestQueued();
       const overtaken = vatManager.restartVat(v1);
-      mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-        () => undefined,
-      );
+      mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
       const terminating = vatManager.terminateVat(v1);
       const later = vatManager.restartVat(v1);
 
@@ -1127,9 +1199,7 @@ describe('VatManager', () => {
 
     it('queues restarts again once its termination is abandoned', async () => {
       await vatManager.runVat(v1, createMockVatConfig());
-      mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-        () => undefined,
-      );
+      mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
       const terminating = vatManager.terminateVat(v1);
       vatManager.abandonQueuedWork(new Error('Kernel was reset'));
       await expect(terminating).rejects.toThrow('Kernel was reset');
@@ -1159,9 +1229,7 @@ describe('VatManager', () => {
         await vatManager.runVat(v1, createMockVatConfig());
         leaveRequestQueued();
         const restarting = vatManager.restartVat(v1);
-        mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-          () => undefined,
-        );
+        mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
         const terminating = vatManager.terminateVat(v1);
         await vatManager.stopVat(v1, true);
         mockKernelStore.isVatActive.mockReturnValue(false);
@@ -1174,9 +1242,7 @@ describe('VatManager', () => {
 
       it('leaves its caller to the run loop that dies in its crank', async () => {
         await vatManager.runVat(v1, createMockVatConfig());
-        mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-          () => undefined,
-        );
+        mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
         const killRunLoop = captureRunLoopDeath();
         const terminating = vatManager.terminateVat(v1);
 
@@ -1192,9 +1258,7 @@ describe('VatManager', () => {
         const killRunLoop = captureRunLoopDeath();
         leaveRequestQueued();
         const queuedBefore = vatManager.restartVat(v1);
-        mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-          () => undefined,
-        );
+        mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
         const terminating = vatManager.terminateVat(v1);
         let askedDuring: Promise<VatHandle> | undefined;
         mockPlatformServices.terminate.mockImplementationOnce(async () => {
@@ -1351,6 +1415,35 @@ describe('VatManager', () => {
       expect(mockPlatformServices.launch).toHaveBeenCalledTimes(3);
     });
 
+    it('is refused before a waiter is registered when the kernel is stopping', async () => {
+      await vatManager.runVat(v1, createMockVatConfig());
+      mockKernelQueue.assertInboxOpen.mockImplementationOnce(() => {
+        throw new Error('Kernel run loop is stopping; cannot restart a vat');
+      });
+
+      await expect(vatManager.restartVat(v1)).rejects.toThrow(
+        'Kernel run loop is stopping',
+      );
+
+      expect(mockKernelQueue.enqueueRestartVat).toHaveBeenCalledTimes(0);
+    });
+
+    it('keeps an earlier caller waiting when a later request is refused', async () => {
+      await vatManager.runVat(v1, createMockVatConfig());
+      leaveRequestQueued();
+      const first = vatManager.restartVat(v1);
+      mockKernelQueue.enqueueRestartVat.mockRejectedValueOnce(
+        new Error('Kernel run loop is stopping; cannot restart a vat'),
+      );
+
+      await expect(vatManager.restartVat(v1)).rejects.toThrow(
+        'cannot restart a vat',
+      );
+      await runRestartCrank(v1);
+
+      expect(await first).toBe(vatHandles[1]);
+    });
+
     it('rejects its caller rather than the waiter when the queue refuses', async () => {
       await vatManager.runVat(v1, createMockVatConfig());
       const unhandled = vi.fn();
@@ -1367,7 +1460,7 @@ describe('VatManager', () => {
       process.on('unhandledRejection', unhandled);
       try {
         await expect(vatManager.restartVat(v1)).rejects.toThrow(
-          'cannot restart a vat',
+          'run loop died',
         );
         await new Promise((resolve) => setImmediate(resolve));
       } finally {
@@ -1504,6 +1597,33 @@ describe('VatManager', () => {
       await crankResult?.afterCommit?.();
       await expect(restarting).rejects.toThrow(
         expect.objectContaining({ message, cause: launchError }),
+      );
+    });
+
+    it.each([
+      {
+        what: 'a store fault in the relaunch',
+        failure: makeStoreFault(),
+        panic: undefined,
+      },
+      {
+        what: 'the panic recorded in a relaunch that failed',
+        failure: new Error('Vat v1 did not start within 1 ms'),
+        panic: new Error('Kernel panic: start of vat v1 failed'),
+      },
+    ])('throws $what', async ({ failure, panic }) => {
+      await vatManager.runVat(v1, createMockVatConfig());
+      leaveRequestQueued();
+      vatManager.restartVat(v1).catch(() => undefined);
+      if (panic) {
+        mockKernelQueue.throwIfPanicked.mockImplementation(() => {
+          throw panic;
+        });
+      }
+      mockPlatformServices.launch.mockRejectedValueOnce(failure);
+
+      await expect(vatManager.performVatRestart(v1)).rejects.toBe(
+        panic ?? failure,
       );
     });
 
@@ -1691,9 +1811,7 @@ describe('VatManager', () => {
       leaveRequestQueued();
       leaveRequestQueued();
       leaveRequestQueued();
-      mockKernelQueue.enqueueTerminateVat.mockImplementationOnce(
-        () => undefined,
-      );
+      mockKernelQueue.enqueueTerminateVat.mockResolvedValueOnce(undefined);
       const waiting = [
         vatManager.restartVat(v1),
         vatManager.restartVat(asVatId('v2')),
@@ -1795,6 +1913,16 @@ describe('VatManager', () => {
         config: config2,
         subclusterId: 's1',
       });
+    });
+
+    it('leaves out a running vat whose records a dying crank rolled back', async () => {
+      await vatManager.runVat(v1, createMockVatConfig());
+      mockKernelStore.isVatActive.mockReturnValue(false);
+      mockKernelStore.getVatSubcluster.mockImplementation(() => {
+        throw new Error('Vat v1 has no subcluster');
+      });
+
+      expect(vatManager.getVats()).toStrictEqual([]);
     });
   });
 

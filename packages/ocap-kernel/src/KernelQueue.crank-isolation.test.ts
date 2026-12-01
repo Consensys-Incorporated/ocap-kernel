@@ -1,4 +1,5 @@
 import type { CapData } from '@endo/marshal';
+import { makePromiseKit } from '@endo/promise-kit';
 import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
 import { delay } from '@metamask/kernel-utils';
 import type { JsonRpcMessage } from '@metamask/kernel-utils';
@@ -6,13 +7,18 @@ import { Logger } from '@metamask/logger';
 import type { DuplexStream } from '@metamask/streams';
 import { describe, it, expect, vi } from 'vitest';
 
+import { IOManager } from './io/IOManager.ts';
+import type { IOChannel } from './io/types.ts';
 import { KernelQueue } from './KernelQueue.ts';
+import { KernelServiceManager } from './KernelServiceManager.ts';
 import {
+  krefOf,
   kser,
   kunser,
   makeFatalKernelError,
 } from './liveslots/kernel-marshal.ts';
-import { initRemoteComms } from './remotes/kernel/remote-comms.ts';
+import type { SlotValue } from './liveslots/kernel-marshal.ts';
+import { startRemoteComms } from './remotes/kernel/remote-comms.ts';
 import { OcapURLManager } from './remotes/kernel/OcapURLManager.ts';
 import { RemoteManager } from './remotes/kernel/RemoteManager.ts';
 import type { RemoteComms } from './remotes/types.ts';
@@ -23,6 +29,7 @@ import type {
   PlatformServices,
   RunLoopItem,
   VatConfig,
+  VatId,
 } from './types.ts';
 import { VatHandle } from './vats/VatHandle.ts';
 import { VatManager } from './vats/VatManager.ts';
@@ -41,7 +48,7 @@ import { asRRef, asVatId, asVRef } from '../test/branded.ts';
 
 vi.mock('./remotes/kernel/remote-comms.ts', async () => {
   const actual = await vi.importActual('./remotes/kernel/remote-comms.ts');
-  return { ...actual, initRemoteComms: vi.fn() };
+  return { ...actual, startRemoteComms: vi.fn() };
 });
 
 const KILL_RUN_LOOP = 'test: kill run loop';
@@ -73,9 +80,11 @@ async function setUp() {
   const [kpid] = kernelStore.initKernelPromise();
   kernelStore.addPromiseSubscriber(asVatId('v3'), kpid);
 
-  const kernelQueue = new KernelQueue(kernelStore, async (vatId) =>
-    kernelStore.markVatAsTerminated(vatId),
-  );
+  const terminated: VatId[] = [];
+  const kernelQueue = new KernelQueue(kernelStore, async (vatId) => {
+    terminated.push(vatId);
+    kernelStore.markVatAsTerminated(vatId);
+  });
 
   const logger = new Logger('test');
   for (const level of ['log', 'warn', 'error', 'debug'] as const) {
@@ -132,7 +141,7 @@ async function setUp() {
     sendRemoteMessage: vi.fn().mockResolvedValue(undefined),
     registerLocationHints: vi.fn().mockResolvedValue(undefined),
   } as unknown as RemoteComms;
-  vi.mocked(initRemoteComms).mockResolvedValue(remoteComms);
+  vi.mocked(startRemoteComms).mockResolvedValue(remoteComms);
   const remoteManager = new RemoteManager({
     platformServices,
     kernelStore,
@@ -141,9 +150,9 @@ async function setUp() {
   });
   remoteManager.setMessageHandler(vi.fn());
   await remoteManager.initRemoteComms();
-  const initArgs = vi.mocked(initRemoteComms).mock.lastCall ?? [];
-  const onGiveUp = initArgs[6] as (peerId: string) => void;
-  const onIncarnationChange = initArgs[8] as (
+  const started = vi.mocked(startRemoteComms).mock.lastCall?.[1];
+  const onGiveUp = started?.onRemoteGiveUp as (peerId: string) => void;
+  const onIncarnationChange = started?.onIncarnationChange as (
     peerId: string,
     incarnation: string,
   ) => Promise<boolean>;
@@ -166,6 +175,7 @@ async function setUp() {
     target,
     sentinel,
     kpid,
+    terminated,
   };
 }
 
@@ -241,16 +251,20 @@ async function abortACrankWhile(
       return await vatManager.performVatTermination(item.vatId, item.reason);
     }
     if (item.type === 'remoteInbound') {
+      // As the router discards a peer message that cannot be taken.
       return await remoteManager
         .getRemote(item.remoteId)
-        .deliverInbound(item.message);
+        .deliverInbound(item.message)
+        .catch(() => ({ abort: true }));
     }
     if (item.type === 'peerIncarnation') {
       return remoteManager.applyIncarnationChange(item);
     }
     // Recorded only for the types the rows observe; anything new must be wired
     // to its real handler before a row can say what it did.
-    if (!['send', 'notify', 'dropExports'].includes(item.type)) {
+    if (
+      !['send', 'notify', 'dropExports', 'retireExports'].includes(item.type)
+    ) {
       throw new Error(`test deliver does not handle ${item.type}`);
     }
     delivered.push(item);
@@ -261,6 +275,11 @@ async function abortACrankWhile(
   // A writer that throws kills the loop instead of reaching the abort.
   await Promise.race([abortDelivered, running]);
   await kernelQueue.waitForCrank();
+  // The inbox is taken in order, so whatever the writer put there has
+  // committed once this has. Refused if the writer killed the loop.
+  await kernelQueue
+    .enqueueInbox('follow the writer', () => ({ value: undefined }))
+    .catch(() => undefined);
   // Behind anything the writer queued, so the loop delivers that first.
   // Arrivals take turns with the run queue, so only the writer's first arrival
   // is sure to come before it.
@@ -300,20 +319,6 @@ function notified(delivered: RunLoopItem[], kpid: KRef): string[] {
 }
 
 /**
- * Hand `v2`'s syscall to the kernel as its worker would, asserting it was
- * accepted so that a refused syscall cannot pass for a lost one.
- *
- * @param vatSyscall - `v2`'s syscall handler.
- * @param vso - The syscall.
- */
-function syscallFromV2(
-  vatSyscall: VatSyscall,
-  vso: Parameters<VatSyscall['handleSyscall']>[0],
-): void {
-  expect(vatSyscall.handleSyscall(vso)).toStrictEqual(['ok', null]);
-}
-
-/**
  * Persist one outbound message to the peer in a committed crank, as a send
  * routed to the remote would.
  *
@@ -334,6 +339,63 @@ async function sendOneMessageToPeer(harness: Harness): Promise<string> {
   const pending = kernelStore.getPendingMessage(remote.remoteId, 1);
   expect(pending).toBeTypeOf('string');
   return pending as string;
+}
+
+/**
+ * Launch-time IO setup for one listener, on the harness's store and queue.
+ *
+ * @param harness - What {@link setUp} returned.
+ * @returns The listener's service, a function that connects a peer to it, and
+ * a function giving the connection service hosted at a kref.
+ */
+async function setUpListener(harness: Harness) {
+  const { kernelStore, kernelQueue } = harness;
+  const serviceManager = new KernelServiceManager({ kernelStore, kernelQueue });
+  const channels: IOChannel[] = [];
+  const waiting: ((channel: IOChannel) => void)[] = [];
+  const ioManager = new IOManager({
+    factory: async () => ({
+      accept: async () =>
+        channels.shift() ??
+        new Promise<IOChannel>((resolve) => {
+          waiting.push(resolve);
+        }),
+      close: async () => undefined,
+    }),
+    kernelQueue,
+    registerService:
+      serviceManager.registerKernelServiceObject.bind(serviceManager),
+    unregisterService:
+      serviceManager.unregisterKernelServiceObject.bind(serviceManager),
+    registerAnonymous:
+      serviceManager.registerAnonymousKernelObject.bind(serviceManager),
+    releaseAnonymous:
+      serviceManager.releaseAnonymousKernelObject.bind(serviceManager),
+  });
+  await ioManager.createChannels('s1', { repl: { type: 'console' } });
+  const listener = serviceManager.getKernelService('io:s1:repl')?.service as {
+    accept: () => Promise<unknown>;
+  };
+  return {
+    listener,
+    connect: () => {
+      const channel: IOChannel = {
+        read: async () => null,
+        write: async () => undefined,
+        close: async () => undefined,
+      };
+      const accept = waiting.shift();
+      if (accept) {
+        accept(channel);
+      } else {
+        channels.push(channel);
+      }
+    },
+    connectionAt: (kref: KRef) =>
+      serviceManager.getKernelServiceByKref(kref)?.service as
+        | { close: () => Promise<void> }
+        | undefined,
+  };
 }
 
 /**
@@ -406,8 +468,12 @@ describe('a writer acting while a crank aborts', () => {
 
   it('ocap URL redemption, new peer: the remote and its request are written once the aborted crank ends', async () => {
     const harness = await setUp();
-    const { kernelStore, remote, remoteManager } = harness;
-    const ocapURLManager = new OcapURLManager({ remoteManager, kernelStore });
+    const { kernelStore, kernelQueue, remote, remoteManager } = harness;
+    const ocapURLManager = new OcapURLManager({
+      remoteManager,
+      kernelStore,
+      kernelQueue,
+    });
     await abortACrankWhile(harness, async () => {
       ocapURLManager
         .redeemOcapURL(`ocap:token@${NEW_PEER_ID}`)
@@ -426,20 +492,31 @@ describe('a writer acting while a crank aborts', () => {
     });
   });
 
-  it('ocap URL redemption, known peer: its request is lost with the aborted crank (gap, #1171)', async () => {
+  it('ocap URL redemption, known peer: its request lands in a crank of its own', async () => {
     const harness = await setUp();
-    const { kernelStore, remote, remoteManager, persistedForPeer } = harness;
-    const ocapURLManager = new OcapURLManager({ remoteManager, kernelStore });
+    const {
+      kernelStore,
+      kernelQueue,
+      remote,
+      remoteManager,
+      persistedForPeer,
+    } = harness;
+    const ocapURLManager = new OcapURLManager({
+      remoteManager,
+      kernelStore,
+      kernelQueue,
+    });
     await abortACrankWhile(harness, async () => {
       ocapURLManager
         .redeemOcapURL(`ocap:token@${PEER_ID}`)
         .catch(() => undefined);
+      expect(kernelStore.getPendingMessage(remote.remoteId, 1)).toBeUndefined();
     });
     expect({
       request: kernelStore.getPendingMessage(remote.remoteId, 1),
       persistedForPeer,
     }).toStrictEqual({
-      request: undefined,
+      request: expect.stringContaining('redeemURL'),
       persistedForPeer: [['redeemURL', true]],
     });
   });
@@ -468,7 +545,7 @@ describe('a writer acting while a crank aborts', () => {
     expect(methodsSentTo(delivered, target)).toStrictEqual(['fromPeer']);
   });
 
-  it('peer ACK: the acknowledged message is restored with the aborted crank (gap, #1152)', async () => {
+  it('peer ACK: the acknowledgement lands in a crank of its own', async () => {
     const harness = await setUp();
     const { kernelStore, remote, remoteManager } = harness;
     const pending = await sendOneMessageToPeer(harness);
@@ -477,26 +554,144 @@ describe('a writer acting while a crank aborts', () => {
         PEER_ID,
         JSON.stringify({ ack: 1 }),
       );
-      expect(kernelStore.getPendingMessage(remote.remoteId, 1)).toBeUndefined();
+      expect(kernelStore.getPendingMessage(remote.remoteId, 1)).toBe(pending);
     });
     expect({
       pending: kernelStore.getPendingMessage(remote.remoteId, 1),
       startSeq: kernelStore.getRemoteSeqState(remote.remoteId)?.startSeq,
-    }).toStrictEqual({ pending, startSeq: 1 });
+    }).toStrictEqual({ pending: undefined, startSeq: 2 });
   });
 
-  it('peer give-up: its rejections are lost with the aborted crank (gap, #1152)', async () => {
+  it('peer ACK on a message its crank discards: the acknowledgement is still written', async () => {
+    const harness = await setUp();
+    const { kernelStore, remote, remoteManager } = harness;
+    await sendOneMessageToPeer(harness);
+    await abortACrankWhile(harness, async () => {
+      await remoteManager.handleRemoteMessage(
+        PEER_ID,
+        JSON.stringify({
+          seq: 1,
+          ack: 1,
+          method: 'redeemURLReply',
+          params: [true, 'no-such-key', 'ro+5'],
+        }),
+      );
+    });
+    expect({
+      pending: kernelStore.getPendingMessage(remote.remoteId, 1),
+      startSeq: kernelStore.getRemoteSeqState(remote.remoteId)?.startSeq,
+    }).toStrictEqual({ pending: undefined, startSeq: 2 });
+  });
+
+  it('peer give-up: its rejections land in a crank of their own', async () => {
     const harness = await setUp();
     const { kernelStore, kpid, onGiveUp } = harness;
     letPeerDecide(harness);
     const delivered = await abortACrankWhile(harness, async () => {
       onGiveUp(PEER_ID);
-      expect(kernelStore.getKernelPromise(kpid).state).toBe('rejected');
+      expect(kernelStore.getKernelPromise(kpid).state).toBe('unresolved');
     });
+    const { state, value } = kernelStore.getKernelPromise(kpid);
     expect({
-      state: kernelStore.getKernelPromise(kpid).state,
+      state,
+      reason: value?.body,
       notified: notified(delivered, kpid),
-    }).toStrictEqual({ state: 'unresolved', notified: [] });
+    }).toStrictEqual({
+      state: 'rejected',
+      reason: expect.stringContaining('[KERNEL:CONNECTION_LOST]'),
+      notified: ['v3'],
+    });
+  });
+
+  it('kernel service result: the resolution lands in a crank of its own', async () => {
+    const harness = await setUp();
+    const { kernelStore, kernelQueue, kpid } = harness;
+    const serviceManager = new KernelServiceManager({
+      kernelStore,
+      kernelQueue,
+    });
+    const { promise, resolve } = makePromiseKit<string>();
+    const { kref } = serviceManager.registerKernelServiceObject('slow', {
+      work: async () => promise,
+    });
+    kernelStore.setPromiseDecider(kpid, 'kernel');
+    serviceManager.invokeKernelService(kref, {
+      methargs: kser(['work', []]),
+      result: kpid,
+    });
+    const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
+    const delivered = await abortACrankWhile(harness, async () => {
+      resolve('done');
+      await vi.waitFor(() =>
+        expect(enqueueInbox).toHaveBeenCalledWith(
+          'settle a kernel service result',
+          expect.any(Function),
+        ),
+      );
+      expect(kernelStore.getKernelPromise(kpid).state).toBe('unresolved');
+    });
+    const { state, value } = kernelStore.getKernelPromise(kpid);
+    expect({
+      state,
+      value,
+      notified: notified(delivered, kpid),
+    }).toStrictEqual({
+      state: 'fulfilled',
+      value: kser('done'),
+      notified: ['v3'],
+    });
+  });
+
+  it('listener accept: the IO connection is hosted in a crank of its own', async () => {
+    const harness = await setUp();
+    const { kernelStore, kernelQueue } = harness;
+    const { listener, connect, connectionAt } = await setUpListener(harness);
+    const accepted = listener.accept();
+    const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
+    await abortACrankWhile(harness, async () => {
+      connect();
+      await vi.waitFor(() =>
+        expect(enqueueInbox).toHaveBeenCalledWith(
+          'host an IO connection',
+          expect.any(Function),
+        ),
+      );
+      expect(kernelStore.getAnonymousKernelObjects()).toStrictEqual([]);
+    });
+    const kref = krefOf((await accepted) as SlotValue);
+    expect({
+      recorded: kernelStore.getAnonymousKernelObjects(),
+      pinned: kernelStore.isObjectPinned(kref),
+      routed: connectionAt(kref) !== undefined,
+    }).toStrictEqual({ recorded: [kref], pinned: true, routed: true });
+  });
+
+  it('connection close: the IO connection is released in a crank of its own', async () => {
+    const harness = await setUp();
+    const { kernelStore, kernelQueue } = harness;
+    const { listener, connect, connectionAt } = await setUpListener(harness);
+    connect();
+    // The loop has not started, so this is hosted at once.
+    const kref = krefOf((await listener.accept()) as SlotValue);
+    const connection = connectionAt(kref);
+    const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
+    let closed: Promise<void> | undefined;
+    await abortACrankWhile(harness, async () => {
+      closed = connection?.close();
+      await vi.waitFor(() =>
+        expect(enqueueInbox).toHaveBeenCalledWith(
+          'release an IO connection',
+          expect.any(Function),
+        ),
+      );
+      expect(kernelStore.isObjectPinned(kref)).toBe(true);
+    });
+    await closed;
+    expect({
+      recorded: kernelStore.getAnonymousKernelObjects(),
+      pinned: kernelStore.isObjectPinned(kref),
+      routed: connectionAt(kref) !== undefined,
+    }).toStrictEqual({ recorded: [], pinned: false, routed: false });
   });
 
   it('peer incarnation change: the new incarnation and its rejections land in a crank of their own', async () => {
@@ -522,45 +717,80 @@ describe('a writer acting while a crank aborts', () => {
     });
   });
 
-  it('vat async resolve: the resolution is lost with the aborted crank (gap, #1152)', async () => {
+  it('vat late resolve: the resolution lands in a crank of its own', async () => {
     const harness = await setUp();
     const { kernelStore, vatSyscall, kpid } = harness;
     kernelStore.setPromiseDecider(kpid, asVatId('v2'));
     kernelStore.addCListEntry(asVatId('v2'), kpid, asVRef('p+5'));
     const delivered = await abortACrankWhile(harness, async () => {
-      syscallFromV2(vatSyscall, ['resolve', [['p+5', false, kser('done')]]]);
-      expect(kernelStore.getKernelPromise(kpid).state).toBe('fulfilled');
+      vatSyscall.handleLateSyscall(['resolve', [['p+5', false, kser('done')]]]);
+      expect(kernelStore.getKernelPromise(kpid).state).toBe('unresolved');
+    });
+    const { state, value } = kernelStore.getKernelPromise(kpid);
+    expect({
+      state,
+      value,
+      notified: notified(delivered, kpid),
+    }).toStrictEqual({
+      state: 'fulfilled',
+      value: kser('done'),
+      notified: ['v3'],
+    });
+  });
+
+  it('vat late sends: the messages land in cranks of their own, in order', async () => {
+    const harness = await setUp();
+    const { vatSyscall, target } = harness;
+    const delivered = await abortACrankWhile(harness, async () => {
+      for (const [method, result] of [
+        ['first', 'p+6'],
+        ['second', 'p+7'],
+      ]) {
+        vatSyscall.handleLateSyscall([
+          'send',
+          'o-1',
+          { methargs: kser([method, []]), result },
+        ]);
+      }
+    });
+    expect(methodsSentTo(delivered, target)).toStrictEqual(['first', 'second']);
+  });
+
+  it('vat late illegal resolve: its crank rolls back and the vat is terminated', async () => {
+    const harness = await setUp();
+    const { kernelStore, vatSyscall, kpid, terminated } = harness;
+    kernelStore.setPromiseDecider(kpid, asVatId('v2'));
+    kernelStore.addCListEntry(asVatId('v2'), kpid, asVRef('p+5'));
+    const delivered = await abortACrankWhile(harness, async () => {
+      vatSyscall.handleLateSyscall([
+        'resolve',
+        [
+          ['p+5', false, kser('done')],
+          ['p+5', false, kser('again')],
+        ],
+      ]);
     });
     expect({
       state: kernelStore.getKernelPromise(kpid).state,
       notified: notified(delivered, kpid),
-    }).toStrictEqual({ state: 'unresolved', notified: [] });
+      terminated: terminated.includes(asVatId('v2')),
+    }).toStrictEqual({ state: 'unresolved', notified: [], terminated: true });
   });
 
-  it('vat async send: the message is lost with the aborted crank (gap, #1152)', async () => {
-    const harness = await setUp();
-    const { vatSyscall, target } = harness;
-    const delivered = await abortACrankWhile(harness, async () => {
-      syscallFromV2(vatSyscall, [
-        'send',
-        'o-1',
-        { methargs: kser(['fromVat', []]), result: 'p+6' },
-      ]);
-    });
-    expect(methodsSentTo(delivered, target)).toStrictEqual([]);
-  });
-
-  it('vat async dropImports: the drop is lost with the aborted crank (gap, #1152)', async () => {
+  it('vat late dropImports: the drop lands in a crank of its own', async () => {
     const harness = await setUp();
     const { kernelStore, vatSyscall, target } = harness;
     const delivered = await abortACrankWhile(harness, async () => {
-      syscallFromV2(vatSyscall, ['dropImports', ['o-1']]);
-      expect(kernelStore.getReachableFlag(asVatId('v2'), target)).toBe(false);
+      vatSyscall.handleLateSyscall(['dropImports', ['o-1']]);
+      expect(kernelStore.getReachableFlag(asVatId('v2'), target)).toBe(true);
     });
     expect({
       reachable: kernelStore.getReachableFlag(asVatId('v2'), target),
       dropExports: delivered.filter((item) => item.type === 'dropExports'),
-    }).toStrictEqual({ reachable: true, dropExports: [] });
+    }).toStrictEqual({
+      reachable: false,
+      dropExports: [{ type: 'dropExports', endpointId: 'v3', krefs: [target] }],
+    });
   });
 
   it('lost-vat retirement, when the next crank aborts too: the vat stays retired', async () => {
