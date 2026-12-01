@@ -21,7 +21,6 @@ import {
   witnesses,
 } from './types.ts';
 import type { AccountabilityRecord } from './types.ts';
-import type { AccountabilityExport } from '../Kernel.ts';
 import {
   CauseStruct,
   EndpointIdStruct,
@@ -127,9 +126,9 @@ export type AccountabilityRecordStructIsComplete = Satisfies<
     : false
 >;
 
-/** An export as the kernel signs one. */
 export const AccountabilityExportStruct = object({
   payload: object({
+    /** What the records were selected by. */
     filter: AccountabilityRecordFilterStruct,
     records: array(AccountabilityRecordStruct),
     attestations: array(StoredAttestationStruct),
@@ -139,11 +138,8 @@ export const AccountabilityExportStruct = object({
   signature: string(),
 });
 
-/** Fails to compile if the struct and the export type disagree. */
-export type AccountabilityExportStructIsComplete = Satisfies<
-  [Infer<typeof AccountabilityExportStruct>] extends [AccountabilityExport]
-    ? [AccountabilityExport] extends [Infer<typeof AccountabilityExportStruct>]
-      ? true
-      : false
-    : false
->;
+/**
+ * What `exportAccountabilityRecords` produces: the records and the
+ * attestations that resolve their endpoints to parties, signed by the kernel.
+ */
+export type AccountabilityExport = Infer<typeof AccountabilityExportStruct>;

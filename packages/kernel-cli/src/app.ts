@@ -1,19 +1,13 @@
 import '@metamask/kernel-shims/endoify-node';
 import { Logger } from '@metamask/logger';
 import type { LogEntry } from '@metamask/logger';
-import {
-  attestationKinds,
-  recordKinds,
-  witnesses,
-} from '@metamask/ocap-kernel/accountability';
-import type {
-  AccountabilityRecordFilter,
-  AttestationFilter,
-} from '@metamask/ocap-kernel/accountability';
+import { attestationKinds } from '@metamask/ocap-kernel/accountability';
+import type { AttestationFilter } from '@metamask/ocap-kernel/accountability';
 import path from 'node:path';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
+import { handleDaemonAttestations } from './commands/attestations.ts';
 import { bundleSource } from './commands/bundle.ts';
 import { getSocketPath } from './commands/daemon-client.ts';
 import { ensureDaemon } from './commands/daemon-spawn.ts';
@@ -25,12 +19,12 @@ import {
   handleRedeemURL,
   stopDaemon,
 } from './commands/daemon.ts';
-import { handleDaemonAttestations } from './commands/attestations.ts';
 import {
   handleDaemonRecords,
   handleDaemonRecordsExport,
   handleDaemonRecordsPrune,
-  filterOf,
+  recordFilterOf,
+  recordFilterOptions,
 } from './commands/records.ts';
 import {
   printRelayStatus,
@@ -41,7 +35,12 @@ import { getServer } from './commands/serve.ts';
 import { watchDir } from './commands/watch.ts';
 import { defaultConfig } from './config.ts';
 import type { Config } from './config.ts';
-import { parseTimeoutMs, withTimeout } from './utils.ts';
+import {
+  filterOf,
+  parseIntervalMs,
+  parseTimeoutMs,
+  withTimeout,
+} from './utils.ts';
 
 /**
  * Console transport that omits tags from output.
@@ -58,66 +57,18 @@ function consoleTransport(entry: LogEntry): void {
 
 const logger = new Logger({ tags: ['cli'], transports: [consoleTransport] });
 
-/** The record filter's fields as options, shared by the `records` commands. */
-const recordFilterOptions = {
-  kind: { type: 'string', choices: recordKinds },
-  witness: { type: 'string', choices: witnesses },
-  kref: { type: 'string', describe: 'Records of this object' },
-  involving: {
-    type: 'string',
-    describe: 'Records whose endpoint or sender is this',
-  },
-  endpoint: { type: 'string' },
-  sender: { type: 'string' },
-  trace: { type: 'string', describe: 'Records on this trace' },
-  crank: { type: 'number', describe: 'Records written in this crank' },
-  'through-crank': {
-    type: 'number',
-    describe: 'Records written in cranks up to this one',
-  },
-  'after-seq': {
-    type: 'number',
-    describe: 'Records after this sequence number',
-  },
-  limit: { type: 'number' },
-  timeout: {
-    type: 'number',
-    describe: 'Read timeout in seconds (default: no timeout)',
-  },
+const timeoutOption = {
+  type: 'number',
+  describe: 'Read timeout in seconds (default: no timeout)',
 } as const;
 
-/**
- * The record filter the options name.
- *
- * @param args - The parsed options.
- * @returns The filter.
- */
-const recordFilterOf = (args: {
-  kind?: string | undefined;
-  witness?: string | undefined;
-  kref?: string | undefined;
-  involving?: string | undefined;
-  endpoint?: string | undefined;
-  sender?: string | undefined;
-  trace?: string | undefined;
-  crank?: number | undefined;
-  'through-crank'?: number | undefined;
-  'after-seq'?: number | undefined;
-  limit?: number | undefined;
-}): AccountabilityRecordFilter =>
-  filterOf<AccountabilityRecordFilter>({
-    kind: args.kind,
-    witness: args.witness,
-    kref: args.kref,
-    involving: args.involving,
-    endpoint: args.endpoint,
-    sender: args.sender,
-    trace: args.trace,
-    crank: args.crank,
-    throughCrank: args['through-crank'],
-    afterSeq: args['after-seq'],
-    limit: args.limit,
-  });
+// A reader that stops early, as `| head` does, is not an error.
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EPIPE') {
+    process.exit(0);
+  }
+  throw error;
+});
 
 const yargsInstance = yargs(hideBin(process.argv))
   .scriptName('ocap')
@@ -441,6 +392,7 @@ const yargsInstance = yargs(hideBin(process.argv))
           (_y) =>
             _y
               .options(recordFilterOptions)
+              .option('timeout', timeoutOption)
               .command(
                 ['list', '$0'],
                 'Print the records a filter selects',
@@ -463,19 +415,34 @@ const yargsInstance = yargs(hideBin(process.argv))
                       default: 1,
                       describe: 'Seconds between polls when following',
                     })
-                    .example('$0 daemon records --kind delivery --limit 20', '')
-                    .example('$0 daemon records --kref ko5 --json | jq .', '')
-                    .example('$0 daemon records --follow --witness vat', ''),
+                    .option('limit', {
+                      ...recordFilterOptions.limit,
+                      default: 1000,
+                    })
+                    .example(
+                      '$0 daemon records --kind delivery --limit 20',
+                      'The first 20 deliveries',
+                    )
+                    .example(
+                      '$0 daemon records --kref ko5 --json | jq .',
+                      'Every record of ko5, as JSON',
+                    )
+                    .example(
+                      '$0 daemon records --follow --witness vat',
+                      'Vat-witnessed records as they are written',
+                    ),
                 async (args) => {
                   const socketPath = getSocketPath();
                   await ensureDaemon(socketPath);
                   const controller = new AbortController();
-                  process.once('SIGINT', () => controller.abort());
+                  if (args.follow) {
+                    process.once('SIGINT', () => controller.abort());
+                  }
                   await handleDaemonRecords(socketPath, {
                     filter: recordFilterOf(args),
                     json: args.json,
                     follow: args.follow,
-                    intervalMs: args.interval * 1000,
+                    intervalMs: parseIntervalMs(args.interval),
                     signal: controller.signal,
                     timeoutMs: parseTimeoutMs(args.timeout),
                   });
@@ -491,9 +458,14 @@ const yargsInstance = yargs(hideBin(process.argv))
                       type: 'string',
                       describe: 'The file to write (default: standard output)',
                     })
+                    .option('overwrite', {
+                      type: 'boolean',
+                      default: false,
+                      describe: 'Replace the file if it exists',
+                    })
                     .example(
                       '$0 daemon records export --through-crank 100 --out records.json',
-                      '',
+                      'The records through crank 100, signed, in records.json',
                     ),
                 async (args) => {
                   const socketPath = getSocketPath();
@@ -501,6 +473,7 @@ const yargsInstance = yargs(hideBin(process.argv))
                   await handleDaemonRecordsExport(socketPath, {
                     filter: recordFilterOf(args),
                     out: args.out,
+                    overwrite: args.overwrite,
                     timeoutMs: parseTimeoutMs(args.timeout),
                   });
                 },
@@ -517,7 +490,7 @@ const yargsInstance = yargs(hideBin(process.argv))
                     })
                     .example(
                       '$0 daemon records prune --through-crank 100 --force',
-                      '',
+                      'Delete the records through crank 100',
                     ),
                 async (args) => {
                   if (!args.force) {
@@ -545,7 +518,11 @@ const yargsInstance = yargs(hideBin(process.argv))
           'Print the attestations the kernel holds',
           (_y) =>
             _y
-              .option('kind', { type: 'string', choices: attestationKinds })
+              .option('kind', {
+                type: 'string',
+                choices: attestationKinds,
+                describe: 'Attestations of this kind',
+              })
               .option('subject', {
                 type: 'string',
                 describe: 'The peer ID, bundle hash or target attested to',
@@ -555,11 +532,11 @@ const yargsInstance = yargs(hideBin(process.argv))
                 default: false,
                 describe: 'Print the attestations themselves, one per line',
               })
-              .option('timeout', {
-                describe: 'Read timeout in seconds (default: no timeout)',
-                type: 'number',
-              })
-              .example('$0 daemon attestations --kind operator', ''),
+              .option('timeout', timeoutOption)
+              .example(
+                '$0 daemon attestations --kind operator',
+                'Who answers for which kernels',
+              ),
           async (args) => {
             const socketPath = getSocketPath();
             await ensureDaemon(socketPath);

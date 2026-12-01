@@ -5,7 +5,8 @@ import {
   exportAccountabilityRecordsHandler,
   exportAccountabilityRecordsSpec,
 } from './export-accountability-records.ts';
-import type { AccountabilityExport, Kernel } from '../../Kernel.ts';
+import type { AccountabilityExport } from '../../accountability/record-struct.ts';
+import type { Kernel } from '../../Kernel.ts';
 
 const exported: AccountabilityExport = {
   payload: { filter: { kind: 'conveyance' }, records: [], attestations: [] },

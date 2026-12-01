@@ -1,4 +1,15 @@
 /**
+ * A cell as it may reach a terminal: control characters, which a vat or a
+ * peer could put in a method name, replaced.
+ *
+ * @param cell - The cell.
+ * @returns The cell with each control character replaced.
+ */
+const plain = (cell: string): string =>
+  // oxlint-disable-next-line no-control-regex -- the point is to find them
+  cell.replace(/[\u0000-\u001f\u007f-\u009f]/gu, '�');
+
+/**
  * Lay rows out as a text table, each column as wide as its widest cell.
  *
  * @param columns - The column names.
@@ -12,13 +23,14 @@ export function formatTable(
   rows: readonly (readonly string[])[],
   { header = true }: { header?: boolean } = {},
 ): string {
+  const cells = rows.map((row) => row.map(plain));
   const widths = columns.map((column, index) =>
-    Math.max(column.length, ...rows.map((row) => row[index]?.length ?? 0)),
+    Math.max(column.length, ...cells.map((row) => row[index]?.length ?? 0)),
   );
-  const line = (cells: readonly string[]): string =>
-    `${cells
+  const line = (row: readonly string[]): string =>
+    `${row
       .map((cell, index) => cell.padEnd(widths[index] ?? 0))
       .join('  ')
       .trimEnd()}\n`;
-  return [...(header ? [line(columns)] : []), ...rows.map(line)].join('');
+  return [...(header ? [line(columns)] : []), ...cells.map(line)].join('');
 }

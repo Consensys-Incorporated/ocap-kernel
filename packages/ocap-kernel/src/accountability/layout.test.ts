@@ -1,10 +1,25 @@
 import { describe, it, expect } from 'vitest';
 
-import { recordRow, recordTrace } from './layout.ts';
+import { describeCause, recordRow, recordTrace } from './layout.ts';
 import type { AccountabilityRecord } from './types.ts';
+import type { Cause } from '../types.ts';
 import { asKRef, asVatId } from '../../test/branded.ts';
 
 const base = { seq: 1, witness: 'kernel', crankNumber: 1 } as const;
+
+describe('describeCause', () => {
+  it.each([
+    ['a crank', 3, 'crank 3'],
+    ['no crank', 'async', 'async'],
+    [
+      "a crank on the supervisor's word",
+      { crankNumber: 3, witness: 'liveslots' },
+      "crank 3, on liveslots' word",
+    ],
+  ])('describes %s', (_what, cause, description) => {
+    expect(describeCause(cause as Cause)).toBe(description);
+  });
+});
 
 describe('recordRow', () => {
   it.each([
@@ -131,7 +146,9 @@ describe('recordRow', () => {
       { object: '', from: '', to: '', detail: '' },
     ],
   ])('lays out %s', (_what, record, row) => {
-    expect(recordRow(record as AccountabilityRecord)).toStrictEqual(row);
+    const laid = recordRow(record as AccountabilityRecord);
+    expect(laid).toStrictEqual(row);
+    expect(Object.isFrozen(laid)).toBe(true);
   });
 });
 

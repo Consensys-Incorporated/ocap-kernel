@@ -24,6 +24,7 @@ export const describeCause = (cause: Cause): string => {
   }
   return `crank ${cause.crankNumber}, on ${cause.witness}' word`;
 };
+harden(describeCause);
 
 /**
  * Lay a record out as a row, as the Accountability tab and the command line
@@ -35,14 +36,14 @@ export const describeCause = (cause: Cause): string => {
 export const recordRow = (record: AccountabilityRecord): RecordRow => {
   switch (record.kind) {
     case 'introduction':
-      return {
+      return harden({
         object: record.kref,
         from: record.sender ?? '',
         to: record.endpoint,
         detail: `via ${record.via}`,
-      };
+      });
     case 'delivery':
-      return {
+      return harden({
         object: record.target,
         from: record.sender,
         to: record.targetEndpoint,
@@ -50,39 +51,40 @@ export const recordRow = (record: AccountabilityRecord): RecordRow => {
           `${record.method}, caused in ${describeCause(record.cause)}`,
           ...(record.onBehalfOf ? [`for ${record.onBehalfOf}`] : []),
         ].join('; '),
-      };
+      });
     case 'conveyance':
-      return {
+      return harden({
         object: record.kref,
         from: record.sender,
         to: record.to,
         detail: `via ${record.via}, in ${record.carrier}`,
-      };
+      });
     case 'resolution':
-      return {
+      return harden({
         object: record.kpid,
         from: record.sender,
         to: record.endpoint,
         detail: record.rejected ? 'rejected' : 'fulfilled',
-      };
+      });
     case 'incorporation':
-      return {
+      return harden({
         object: record.kref,
         from: '',
         to: record.endpoint,
         detail: `into ${record.objectKref ?? record.object}`,
-      };
+      });
     case 'exercise':
-      return {
+      return harden({
         object: record.kref,
         from: '',
         to: record.endpoint,
         detail: `${record.method}, in ${describeCause(record.cause)}`,
-      };
+      });
     default:
-      return { object: '', from: '', to: '', detail: '' };
+      return harden({ object: '', from: '', to: '', detail: '' });
   }
 };
+harden(recordRow);
 
 /**
  * Name the trace a record is on, with how far along it the record is.
@@ -94,10 +96,11 @@ export const recordTrace = (
   record: AccountabilityRecord,
 ): { id: string; label: string } | undefined => {
   if ('traceId' in record && record.traceId !== undefined) {
-    return {
+    return harden({
       id: record.traceId,
       label: `${record.traceId} (${record.hop ?? '?'}/${record.hopLimit ?? '?'})`,
-    };
+    });
   }
   return undefined;
 };
+harden(recordTrace);

@@ -1,8 +1,10 @@
 import {
   AccountabilityExportStruct,
   AccountabilityRecordStruct,
+  recordKinds,
   recordRow,
   recordTrace,
+  witnesses,
 } from '@metamask/ocap-kernel/accountability';
 import type {
   AccountabilityRecord,
@@ -12,23 +14,67 @@ import { array, assert, integer } from '@metamask/superstruct';
 import { isJsonRpcFailure } from '@metamask/utils';
 import { writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { InferredOptionTypes } from 'yargs';
 
 import { sendCommand, writeRpcError } from './daemon-client.ts';
 import { formatTable } from '../table.ts';
+import { filterOf, isErrorWithCode, parseCount } from '../utils.ts';
+
+/** The record filter's fields as options, shared by the `records` commands. */
+export const recordFilterOptions = {
+  kind: {
+    type: 'string',
+    choices: recordKinds,
+    describe: 'Records of this kind',
+  },
+  witness: {
+    type: 'string',
+    choices: witnesses,
+    describe: "Records on this layer's word",
+  },
+  kref: { type: 'string', describe: 'Records of this object' },
+  involving: {
+    type: 'string',
+    describe: 'Records whose endpoint or sender is this',
+  },
+  endpoint: { type: 'string', describe: 'Records whose endpoint is this' },
+  sender: { type: 'string', describe: 'Records whose sender is this' },
+  trace: { type: 'string', describe: 'Records on this trace' },
+  crank: { type: 'number', describe: 'Records written in this crank' },
+  'through-crank': {
+    type: 'number',
+    describe: 'Records written in cranks up to this one',
+  },
+  'after-seq': {
+    type: 'number',
+    describe: 'Records after this sequence number',
+  },
+  limit: { type: 'number', describe: 'At most this many records' },
+} as const;
 
 /**
- * A filter from command line options: an option left out is no condition.
+ * The record filter the options name.
  *
- * @param options - The options, each as yargs parsed it.
+ * @param args - The parsed options.
  * @returns The filter.
+ * @throws If a count is not a non-negative integer.
  */
-export function filterOf<Filter extends object>(
-  options: Partial<{ [Key in keyof Filter & string]: unknown }>,
-): Filter {
-  return Object.fromEntries(
-    Object.entries(options).filter(([, value]) => value !== undefined),
-  ) as Filter;
-}
+export const recordFilterOf = (
+  args: InferredOptionTypes<typeof recordFilterOptions>,
+): AccountabilityRecordFilter =>
+  filterOf<AccountabilityRecordFilter>({
+    kind: args.kind,
+    witness: args.witness,
+    kref: args.kref,
+    involving: args.involving,
+    endpoint: args.endpoint,
+    sender: args.sender,
+    trace: args.trace,
+    crank: parseCount('crank', args.crank),
+    throughCrank: parseCount('through-crank', args['through-crank']),
+    afterSeq: parseCount('after-seq', args['after-seq']),
+    limit: parseCount('limit', args.limit),
+  });
 
 const columns = [
   'Seq',
@@ -86,19 +132,6 @@ export const formatRecords = (
 const count = (howMany: number, noun: string): string =>
   `${howMany} ${noun}${howMany === 1 ? '' : 's'}`;
 
-export type RecordsOptions = {
-  filter: AccountabilityRecordFilter;
-  /** Print the records themselves, one per line, rather than a table. */
-  json?: boolean;
-  /** Keep polling for records written after the last one printed. */
-  follow?: boolean;
-  /** How often to poll, when following. */
-  intervalMs?: number;
-  /** What stops the following. */
-  signal?: AbortSignal;
-  timeoutMs?: number | undefined;
-};
-
 /**
  * Print the kernel's accountability records.
  *
@@ -108,7 +141,7 @@ export type RecordsOptions = {
  * @param options.json - Whether to print the records themselves, one per line.
  * @param options.follow - Whether to keep polling for records after the last.
  * @param options.intervalMs - How often to poll, when following.
- * @param options.signal - What stops the following.
+ * @param options.signal - What stops the following, or a read in progress.
  * @param options.timeoutMs - Read timeout in milliseconds.
  */
 export async function handleDaemonRecords(
@@ -120,17 +153,33 @@ export async function handleDaemonRecords(
     intervalMs = 1000,
     signal,
     timeoutMs,
-  }: RecordsOptions,
+  }: {
+    filter: AccountabilityRecordFilter;
+    json?: boolean;
+    follow?: boolean;
+    intervalMs?: number;
+    signal?: AbortSignal;
+    timeoutMs?: number | undefined;
+  },
 ): Promise<void> {
   let { afterSeq } = filter;
   let header = true;
   for (;;) {
-    const response = await sendCommand({
-      socketPath,
-      method: 'getAccountabilityRecords',
-      params: { ...filter, ...(afterSeq === undefined ? {} : { afterSeq }) },
-      ...(timeoutMs === undefined ? {} : { timeoutMs }),
-    });
+    let response;
+    try {
+      response = await sendCommand({
+        socketPath,
+        method: 'getAccountabilityRecords',
+        params: { ...filter, ...(afterSeq === undefined ? {} : { afterSeq }) },
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+        ...(signal === undefined ? {} : { signal }),
+      });
+    } catch (error) {
+      if (signal?.aborted) {
+        return;
+      }
+      throw error;
+    }
     if (isJsonRpcFailure(response)) {
       writeRpcError(response);
       return;
@@ -144,6 +193,15 @@ export async function handleDaemonRecords(
     } else if (records.length > 0 || !follow) {
       process.stdout.write(formatRecords(records, { header }));
       header = false;
+    }
+    if (
+      !follow &&
+      filter.limit !== undefined &&
+      records.length >= filter.limit
+    ) {
+      process.stderr.write(
+        `Limit of ${count(filter.limit, 'record')} reached; raise --limit to read more.\n`,
+      );
     }
     afterSeq = records.at(-1)?.seq ?? afterSeq;
     if (!follow || signal?.aborted) {
@@ -165,6 +223,7 @@ export async function handleDaemonRecords(
  * @param options - Which records and where to write them.
  * @param options.filter - Which records.
  * @param options.out - The file to write; standard output if omitted.
+ * @param options.overwrite - Whether to replace the file if it exists.
  * @param options.timeoutMs - Read timeout in milliseconds.
  */
 export async function handleDaemonRecordsExport(
@@ -172,10 +231,12 @@ export async function handleDaemonRecordsExport(
   {
     filter,
     out,
+    overwrite = false,
     timeoutMs,
   }: {
     filter: AccountabilityRecordFilter;
     out?: string | undefined;
+    overwrite?: boolean;
     timeoutMs?: number | undefined;
   },
 ): Promise<void> {
@@ -196,7 +257,17 @@ export async function handleDaemonRecordsExport(
     process.stdout.write(text);
     return;
   }
-  await writeFile(out, text);
+  try {
+    // Readable by the owner only, as the records are under `$OCAP_HOME`.
+    await writeFile(out, text, { flag: overwrite ? 'w' : 'wx', mode: 0o600 });
+  } catch (error) {
+    if (!isErrorWithCode(error, 'EEXIST')) {
+      throw error;
+    }
+    process.stderr.write(`${out} exists; pass --overwrite to replace it.\n`);
+    process.exitCode = 1;
+    return;
+  }
   const { records, attestations } = bundle.payload;
   process.stderr.write(
     `Wrote ${count(records.length, 'record')} and ${count(attestations.length, 'attestation')}, signed by ${bundle.signer}, to ${out}\n`,

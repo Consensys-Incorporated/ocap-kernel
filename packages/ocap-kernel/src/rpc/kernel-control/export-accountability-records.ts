@@ -1,9 +1,10 @@
 import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
 
 import { AccountabilityExportStruct } from '../../accountability/record-struct.ts';
+import type { AccountabilityExport } from '../../accountability/record-struct.ts';
 import { AccountabilityRecordFilterStruct } from '../../accountability/types.ts';
 import type { AccountabilityRecordFilter } from '../../accountability/types.ts';
-import type { AccountabilityExport, Kernel } from '../../Kernel.ts';
+import type { Kernel } from '../../Kernel.ts';
 
 /**
  * Read the records a filter selects, with the attestations the kernel holds,

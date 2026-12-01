@@ -57,6 +57,8 @@ type SendCommandOptions = {
   params?: Record<string, unknown> | unknown[] | undefined;
   /** Read timeout in milliseconds (default: no timeout). */
   timeoutMs?: number | undefined;
+  /** What gives up on the request: the socket is destroyed, and the read rejects. */
+  signal?: AbortSignal | undefined;
 };
 
 /**
@@ -71,6 +73,7 @@ type SendCommandOptions = {
  * @param options.method - The RPC method name.
  * @param options.params - Optional method parameters.
  * @param options.timeoutMs - Read timeout in milliseconds (default: no timeout).
+ * @param options.signal - What gives up on the request.
  * @returns The parsed JSON-RPC response.
  */
 export async function sendCommand({
@@ -78,6 +81,7 @@ export async function sendCommand({
   method,
   params,
   timeoutMs,
+  signal,
 }: SendCommandOptions): Promise<JsonRpcResponse> {
   const id = randomUUID();
   const request = {
@@ -88,7 +92,16 @@ export async function sendCommand({
   };
 
   const attempt = async (): Promise<JsonRpcResponse> => {
+    signal?.throwIfAborted();
     const socket = await connectSocket(socketPath);
+    const giveUp = (): void => {
+      socket.destroy(
+        signal?.reason instanceof Error
+          ? signal.reason
+          : new Error('Request aborted'),
+      );
+    };
+    signal?.addEventListener('abort', giveUp, { once: true });
     try {
       await writeLine(socket, JSON.stringify(request));
       const responseLine = await readLine(socket, timeoutMs);
@@ -96,6 +109,7 @@ export async function sendCommand({
       assertIsJsonRpcResponse(parsed);
       return parsed;
     } finally {
+      signal?.removeEventListener('abort', giveUp);
       socket.destroy();
     }
   };

@@ -118,7 +118,8 @@ export {
   verifyKernelSignature,
 } from './accountability/signing.ts';
 export type { KernelSigner, Signed } from './accountability/signing.ts';
-export type { AccountabilityExport, AccountabilityOptions } from './Kernel.ts';
+export type { AccountabilityOptions } from './Kernel.ts';
+export type { AccountabilityExport } from './accountability/record-struct.ts';
 export {
   isVatId,
   isKRef,

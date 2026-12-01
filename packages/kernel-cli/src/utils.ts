@@ -18,6 +18,57 @@ export function parseTimeoutMs(value: number | undefined): number | undefined {
 }
 
 /**
+ * Parse and validate an `--interval` option value (seconds → milliseconds).
+ *
+ * @param value - The raw option value from yargs.
+ * @returns The interval in milliseconds.
+ * @throws If the value is not a positive number.
+ */
+export function parseIntervalMs(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`--interval must be a positive number, got: ${value}`);
+  }
+  return value * 1000;
+}
+
+/**
+ * Validate an option value that counts something.
+ *
+ * @param option - The option's name, for the error.
+ * @param value - The raw option value from yargs.
+ * @returns The count, or `undefined` if not provided.
+ * @throws If the value is not a non-negative integer.
+ */
+export function parseCount(
+  option: string,
+  value: number | undefined,
+): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(
+      `--${option} must be a non-negative integer, got: ${value}`,
+    );
+  }
+  return value;
+}
+
+/**
+ * A filter from command line options: an option left out is no condition.
+ *
+ * @param options - The options, each as yargs parsed it.
+ * @returns The filter.
+ */
+export function filterOf<Filter extends object>(
+  options: Partial<{ [Key in keyof Filter & string]: unknown }>,
+): Filter {
+  return Object.fromEntries(
+    Object.entries(options).filter(([, value]) => value !== undefined),
+  ) as Filter;
+}
+
+/**
  * Check whether an unknown error is a Node.js system error with the given code.
  *
  * @param error - The error to check.

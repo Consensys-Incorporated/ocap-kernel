@@ -50,14 +50,7 @@ Send an RPC method call to the daemon. Defaults to `getStatus` when `method` is 
 
 ### `ocap daemon records [filter options] [--json] [--follow]`
 
-Print the kernel's accountability records, the command line's form of the
-Accountability tab in `kernel-ui`. Each field of the record filter is an
-option: `--kind`, `--witness`, `--kref`, `--involving`, `--endpoint`,
-`--sender`, `--trace`, `--crank`, `--through-crank`, `--after-seq` and
-`--limit`. The records come out as a table with the tab's columns, or with
-`--json` as the records themselves, one per line, for `jq`. `--follow` keeps
-polling, every `--interval` seconds, for records written after the last one
-printed, until interrupted.
+Print the kernel's accountability records, the command line's form of the Accountability tab in `kernel-ui`: the first 1000 by default, as a table, or with `--json` as the records themselves, one per line. `--follow` keeps polling, every `--interval` seconds, for records written after the last one printed, until interrupted.
 
 ```sh
 ocap daemon records --kind delivery --limit 20
@@ -65,22 +58,17 @@ ocap daemon records --kref ko5 --json | jq .
 ocap daemon records --follow --witness vat
 ```
 
-### `ocap daemon records export [filter options] [--out <file>]`
+### `ocap daemon records export [filter options] [--out <file>] [--overwrite]`
 
-Write the records the filter selects, with the attestations the kernel holds,
-as a bundle signed by the kernel, to the file or to standard output. The
-bundle stands on its own: `verifyKernelSignature` from
-`@metamask/ocap-kernel/accountability` checks it.
+Write the records the filter selects, with the attestations the kernel holds, as a bundle signed by the kernel, to standard output or to a file readable by its owner only. `verifyKernelSignature` from `@metamask/ocap-kernel/accountability` checks the bundle.
 
 ### `ocap daemon records prune [filter options] --force`
 
-Delete the records the filter selects. Nothing else deletes records, so the
-command demands `--force` as `daemon purge` does.
+Delete the records the filter selects. Nothing else deletes records, so the command demands `--force` as `daemon purge` does. A `--timeout` that expires reports an error, but the deletion still completes in the daemon.
 
 ### `ocap daemon attestations [--kind <kind>] [--subject <subject>] [--json]`
 
-Print the attestations the kernel holds: who answers for this kernel, for a
-bundle, or for an act.
+Print the attestations the kernel holds: who answers for this kernel, for a bundle, or for an act.
 
 ## Trust Model of the Control Socket
 

@@ -7,10 +7,10 @@ import {
 import { existsSync } from 'node:fs';
 import { rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import type { TestDaemon } from './helpers.ts';
-import { spawnTestDaemon, waitForDaemonStop } from './helpers.ts';
+import { capture, spawnTestDaemon, waitForDaemonStop } from './helpers.ts';
 import { sendCommand, pingDaemon } from '../../src/commands/daemon-client.ts';
 import { handleDaemonAttestations } from '../../src/commands/attestations.ts';
 import {
@@ -63,28 +63,8 @@ describe('Daemon CLI e2e', { timeout: 60_000 }, () => {
       expect(result).toHaveProperty('runLoop', { state: 'running' });
     });
 
-    /**
-     * Run a command, capturing what it writes to standard output.
-     *
-     * @param command - The command.
-     * @returns What it wrote.
-     */
-    const capture = async (command: () => Promise<void>): Promise<string> => {
-      let stdout = '';
-      const write = vi
-        .spyOn(process.stdout, 'write')
-        .mockImplementation((chunk) => {
-          stdout += String(chunk);
-          return true;
-        });
-      try {
-        await command();
-      } finally {
-        write.mockRestore();
-      }
-      return stdout;
-    };
-
+    // A fresh daemon has launched no vat, so it has no records to show and
+    // holds no attestation: the tables are their column names.
     it('prints the accountability records as a table', async () => {
       const stdout = await capture(async () =>
         handleDaemonRecords(daemon.socketPath, {
@@ -92,7 +72,9 @@ describe('Daemon CLI e2e', { timeout: 60_000 }, () => {
           timeoutMs: 5_000,
         }),
       );
-      expect(stdout.split('\n')[0]).toMatch(/^Seq {2}Crank {2}Kind/u);
+      expect(stdout).toBe(
+        'Seq  Crank  Kind  Witness  Object  From  To  Detail  Trace\n',
+      );
     });
 
     it('prints the attestations as a table', async () => {
@@ -102,7 +84,7 @@ describe('Daemon CLI e2e', { timeout: 60_000 }, () => {
           timeoutMs: 5_000,
         }),
       );
-      expect(stdout.split('\n')[0]).toMatch(/^Kind {2}Subject/u);
+      expect(stdout).toBe('Kind  Subject  Party  Countersigned by\n');
     });
 
     it('exports a bundle signed by the kernel', async () => {

@@ -1,5 +1,5 @@
-// The records and their layout, for a reader such as the command line that
-// does not want the kernel's whole module graph.
+// The records, their layout and their checks, for a reader such as the
+// command line that does not run a kernel.
 export {
   AccountabilityRecordFilterStruct,
   AttestationFilterStruct,
@@ -25,7 +25,7 @@ export {
   AccountabilityExportStruct,
   AccountabilityRecordStruct,
 } from './record-struct.ts';
-export type { AccountabilityExport } from '../Kernel.ts';
+export type { AccountabilityExport } from './record-struct.ts';
 export { verifyKernelSignature } from './signing.ts';
 export type { Signed } from './signing.ts';
 export { describeCause, recordRow, recordTrace } from './layout.ts';

@@ -1,19 +1,16 @@
 import '@metamask/kernel-shims/endoify';
-import type {
-  AccountabilityRecord,
-  AccountabilityRecordFilter,
-} from '@metamask/ocap-kernel/accountability';
+import type { AccountabilityRecord } from '@metamask/ocap-kernel/accountability';
 import type { Json, JsonRpcSuccess } from '@metamask/utils';
 import { writeFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sendCommand } from './daemon-client.ts';
 import {
-  filterOf,
   formatRecords,
   handleDaemonRecords,
   handleDaemonRecordsExport,
   handleDaemonRecordsPrune,
+  recordFilterOf,
 } from './records.ts';
 
 vi.mock('node:fs/promises', async (importOriginal) => ({
@@ -64,15 +61,46 @@ const success = (result: unknown): JsonRpcSuccess => ({
   result: result as Json,
 });
 
-describe('filterOf', () => {
-  it('keeps the options given and drops the rest', () => {
+describe('recordFilterOf', () => {
+  it('names the filter fields the options stand for, dropping those not given', () => {
     expect(
-      filterOf<AccountabilityRecordFilter>({
+      recordFilterOf({
         kind: 'delivery',
+        witness: undefined,
         kref: undefined,
-        crank: 3,
+        involving: undefined,
+        endpoint: undefined,
+        sender: 'v1',
+        trace: undefined,
+        crank: undefined,
+        'through-crank': 10,
+        'after-seq': 0,
+        limit: undefined,
       }),
-    ).toStrictEqual({ kind: 'delivery', crank: 3 });
+    ).toStrictEqual({
+      kind: 'delivery',
+      sender: 'v1',
+      throughCrank: 10,
+      afterSeq: 0,
+    });
+  });
+
+  it('refuses a count that is not one, naming the option', () => {
+    expect(() =>
+      recordFilterOf({
+        kind: undefined,
+        witness: undefined,
+        kref: undefined,
+        involving: undefined,
+        endpoint: undefined,
+        sender: undefined,
+        trace: undefined,
+        crank: undefined,
+        'through-crank': undefined,
+        'after-seq': undefined,
+        limit: -1,
+      }),
+    ).toThrow('--limit must be a non-negative integer, got: -1');
   });
 });
 
@@ -130,7 +158,36 @@ describe('handleDaemonRecords', () => {
       params: { kind: 'delivery', limit: 5 },
       timeoutMs: 2000,
     });
-    expect(stdout).toBe(formatRecords(records));
+    expect({ stdout, stderr }).toStrictEqual({
+      stdout: formatRecords(records),
+      stderr: '',
+    });
+  });
+
+  it('says when the read reached its limit', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(success(records));
+    await handleDaemonRecords(socketPath, { filter: { limit: 2 } });
+    expect(stderr).toBe(
+      'Limit of 2 records reached; raise --limit to read more.\n',
+    );
+  });
+
+  it('gives up on a read in progress when told to, saying nothing', async () => {
+    const controller = new AbortController();
+    vi.mocked(sendCommand).mockImplementationOnce(async ({ signal }) => {
+      controller.abort();
+      signal?.throwIfAborted();
+      return success([]);
+    });
+    await handleDaemonRecords(socketPath, {
+      filter: {},
+      signal: controller.signal,
+    });
+    expect({ stdout, stderr, exitCode: process.exitCode }).toStrictEqual({
+      stdout: '',
+      stderr: '',
+      exitCode: undefined,
+    });
   });
 
   it('prints the records themselves, one per line, as JSON', async () => {
@@ -197,6 +254,8 @@ describe('handleDaemonRecords', () => {
     );
   });
 
+  // Real timers: fake ones do not reach `node:timers/promises`, and cannot
+  // be installed under lockdown anyway.
   it('stops following at once when told to while waiting', async () => {
     const controller = new AbortController();
     vi.mocked(sendCommand).mockImplementation(async () => {
@@ -254,7 +313,7 @@ describe('handleDaemonRecordsExport', () => {
     expect(JSON.parse(stdout)).toStrictEqual(bundle);
   });
 
-  it('writes the bundle to a file and says what it wrote', async () => {
+  it('writes the bundle to a new file, for its owner only, and says what it wrote', async () => {
     vi.mocked(sendCommand).mockResolvedValueOnce(success(bundle));
     await handleDaemonRecordsExport(socketPath, {
       filter: { kind: 'delivery' },
@@ -263,12 +322,38 @@ describe('handleDaemonRecordsExport', () => {
     expect(writeFile).toHaveBeenCalledExactlyOnceWith(
       '/tmp/records.json',
       `${JSON.stringify(bundle, null, 2)}\n`,
+      { flag: 'wx', mode: 0o600 },
     );
     expect({ stdout, stderr }).toStrictEqual({
       stdout: '',
       stderr:
         'Wrote 2 records and 0 attestations, signed by 12D3KooWPeer, to /tmp/records.json\n',
     });
+  });
+
+  it('leaves a file that exists alone unless told to replace it', async () => {
+    vi.mocked(sendCommand).mockResolvedValue(success(bundle));
+    vi.mocked(writeFile).mockRejectedValueOnce(
+      Object.assign(new Error('exists'), { code: 'EEXIST' }),
+    );
+    await handleDaemonRecordsExport(socketPath, {
+      filter: {},
+      out: '/tmp/records.json',
+    });
+    expect({ stderr, exitCode: process.exitCode }).toStrictEqual({
+      stderr: '/tmp/records.json exists; pass --overwrite to replace it.\n',
+      exitCode: 1,
+    });
+    await handleDaemonRecordsExport(socketPath, {
+      filter: {},
+      out: '/tmp/records.json',
+      overwrite: true,
+    });
+    expect(writeFile).toHaveBeenLastCalledWith(
+      '/tmp/records.json',
+      expect.any(String),
+      { flag: 'w', mode: 0o600 },
+    );
   });
 
   it('refuses a bundle the kernel could not have signed', async () => {

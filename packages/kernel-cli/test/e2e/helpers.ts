@@ -3,6 +3,7 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { vi } from 'vitest';
 
 import { pingDaemon } from '../../src/commands/daemon-client.ts';
 
@@ -116,4 +117,28 @@ export async function spawnTestDaemon({
       await rm(ocapHome, { recursive: true, force: true });
     },
   };
+}
+
+/**
+ * Run a command, capturing what it writes to standard output. The exit code
+ * it may set is reset, so that a refusal does not fail the whole run.
+ *
+ * @param command - The command.
+ * @returns What it wrote.
+ */
+export async function capture(command: () => Promise<void>): Promise<string> {
+  let stdout = '';
+  const write = vi
+    .spyOn(process.stdout, 'write')
+    .mockImplementation((chunk) => {
+      stdout += String(chunk);
+      return true;
+    });
+  try {
+    await command();
+  } finally {
+    write.mockRestore();
+    process.exitCode = undefined;
+  }
+  return stdout;
 }

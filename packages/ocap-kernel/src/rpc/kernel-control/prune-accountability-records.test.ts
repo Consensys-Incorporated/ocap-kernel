@@ -1,6 +1,10 @@
+import { is } from '@metamask/superstruct';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { pruneAccountabilityRecordsHandler } from './prune-accountability-records.ts';
+import {
+  pruneAccountabilityRecordsHandler,
+  pruneAccountabilityRecordsSpec,
+} from './prune-accountability-records.ts';
 import type { Kernel } from '../../Kernel.ts';
 
 describe('pruneAccountabilityRecordsHandler', () => {
@@ -20,6 +24,20 @@ describe('pruneAccountabilityRecordsHandler', () => {
       throughCrank: 10,
     });
     expect(result).toBe(3);
+  });
+
+  it.each([
+    ['a witness it does not know', { witness: 'host' }, false],
+    ['a crank', { throughCrank: 10 }, true],
+  ])('takes a filter with %s: %s', (_what, filter, ok) => {
+    expect(is(filter, pruneAccountabilityRecordsSpec.params)).toBe(ok);
+  });
+
+  it.each([
+    [3, true],
+    [1.5, false],
+  ])('checks the count on the way out: %s is %s', (deleted, ok) => {
+    expect(is(deleted, pruneAccountabilityRecordsSpec.result)).toBe(ok);
   });
 
   it('propagates errors from the kernel', async () => {
