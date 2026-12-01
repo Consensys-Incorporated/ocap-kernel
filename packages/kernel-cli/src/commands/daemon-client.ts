@@ -94,12 +94,10 @@ export async function sendCommand({
   const attempt = async (): Promise<JsonRpcResponse> => {
     signal?.throwIfAborted();
     const socket = await connectSocket(socketPath);
+    // Destroyed without an error: nothing may be listening for one, and
+    // the write or read in progress fails on its own.
     const giveUp = (): void => {
-      socket.destroy(
-        signal?.reason instanceof Error
-          ? signal.reason
-          : new Error('Request aborted'),
-      );
+      socket.destroy();
     };
     signal?.addEventListener('abort', giveUp, { once: true });
     try {

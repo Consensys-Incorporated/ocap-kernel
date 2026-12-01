@@ -1,7 +1,7 @@
 import '@metamask/kernel-shims/endoify';
 import type { AccountabilityRecord } from '@metamask/ocap-kernel/accountability';
 import type { Json, JsonRpcSuccess } from '@metamask/utils';
-import { writeFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sendCommand } from './daemon-client.ts';
@@ -15,7 +15,7 @@ import {
 
 vi.mock('node:fs/promises', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:fs/promises')>()),
-  writeFile: vi.fn(),
+  open: vi.fn(),
 }));
 
 vi.mock('./daemon-client.ts', async (importOriginal) => ({
@@ -313,27 +313,53 @@ describe('handleDaemonRecordsExport', () => {
     expect(JSON.parse(stdout)).toStrictEqual(bundle);
   });
 
+  /**
+   * A file as `open` hands one over, recording what is done with it.
+   *
+   * @returns The file.
+   */
+  const makeFile = (): {
+    chmod: ReturnType<typeof vi.fn>;
+    writeFile: ReturnType<typeof vi.fn>;
+    close: ReturnType<typeof vi.fn>;
+  } => ({
+    chmod: vi.fn(async () => undefined),
+    writeFile: vi.fn(async () => undefined),
+    close: vi.fn(async () => undefined),
+  });
+
   it('writes the bundle to a new file, for its owner only, and says what it wrote', async () => {
     vi.mocked(sendCommand).mockResolvedValueOnce(success(bundle));
+    const file = makeFile();
+    vi.mocked(open).mockResolvedValueOnce(file as never);
     await handleDaemonRecordsExport(socketPath, {
       filter: { kind: 'delivery' },
       out: '/tmp/records.json',
     });
-    expect(writeFile).toHaveBeenCalledExactlyOnceWith(
+    expect(open).toHaveBeenCalledExactlyOnceWith(
       '/tmp/records.json',
-      `${JSON.stringify(bundle, null, 2)}\n`,
-      { flag: 'wx', mode: 0o600 },
+      'wx',
+      0o600,
     );
-    expect({ stdout, stderr }).toStrictEqual({
+    expect({
+      chmod: file.chmod.mock.calls,
+      written: file.writeFile.mock.calls,
+      closed: file.close.mock.calls.length,
+      stdout,
+      stderr,
+    }).toStrictEqual({
+      chmod: [[0o600]],
+      written: [[`${JSON.stringify(bundle, null, 2)}\n`]],
+      closed: 1,
       stdout: '',
       stderr:
         'Wrote 2 records and 0 attestations, signed by 12D3KooWPeer, to /tmp/records.json\n',
     });
   });
 
-  it('leaves a file that exists alone unless told to replace it', async () => {
+  it('leaves a file that exists alone unless told to replace it, for its owner only', async () => {
     vi.mocked(sendCommand).mockResolvedValue(success(bundle));
-    vi.mocked(writeFile).mockRejectedValueOnce(
+    vi.mocked(open).mockRejectedValueOnce(
       Object.assign(new Error('exists'), { code: 'EEXIST' }),
     );
     await handleDaemonRecordsExport(socketPath, {
@@ -344,16 +370,15 @@ describe('handleDaemonRecordsExport', () => {
       stderr: '/tmp/records.json exists; pass --overwrite to replace it.\n',
       exitCode: 1,
     });
+    const file = makeFile();
+    vi.mocked(open).mockResolvedValueOnce(file as never);
     await handleDaemonRecordsExport(socketPath, {
       filter: {},
       out: '/tmp/records.json',
       overwrite: true,
     });
-    expect(writeFile).toHaveBeenLastCalledWith(
-      '/tmp/records.json',
-      expect.any(String),
-      { flag: 'w', mode: 0o600 },
-    );
+    expect(open).toHaveBeenLastCalledWith('/tmp/records.json', 'w', 0o600);
+    expect(file.chmod).toHaveBeenCalledExactlyOnceWith(0o600);
   });
 
   it('refuses a bundle the kernel could not have signed', async () => {
@@ -363,7 +388,7 @@ describe('handleDaemonRecordsExport', () => {
     await expect(
       handleDaemonRecordsExport(socketPath, { filter: {} }),
     ).rejects.toThrow(/signature/u);
-    expect(writeFile).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('prints the error and sets the exit code when the daemon refuses', async () => {

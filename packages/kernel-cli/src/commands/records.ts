@@ -12,7 +12,7 @@ import type {
 } from '@metamask/ocap-kernel/accountability';
 import { array, assert, integer } from '@metamask/superstruct';
 import { isJsonRpcFailure } from '@metamask/utils';
-import { writeFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { InferredOptionTypes } from 'yargs';
 
@@ -257,9 +257,9 @@ export async function handleDaemonRecordsExport(
     process.stdout.write(text);
     return;
   }
+  let file;
   try {
-    // Readable by the owner only, as the records are under `$OCAP_HOME`.
-    await writeFile(out, text, { flag: overwrite ? 'w' : 'wx', mode: 0o600 });
+    file = await open(out, overwrite ? 'w' : 'wx', 0o600);
   } catch (error) {
     if (!isErrorWithCode(error, 'EEXIST')) {
       throw error;
@@ -267,6 +267,14 @@ export async function handleDaemonRecordsExport(
     process.stderr.write(`${out} exists; pass --overwrite to replace it.\n`);
     process.exitCode = 1;
     return;
+  }
+  try {
+    // Readable by the owner only, as the records are under `$OCAP_HOME`;
+    // the mode given on opening applies only to a file made then.
+    await file.chmod(0o600);
+    await file.writeFile(text);
+  } finally {
+    await file.close();
   }
   const { records, attestations } = bundle.payload;
   process.stderr.write(
