@@ -18,4 +18,6 @@ export type {
   Progress,
   SampleCollector,
   PrepareAttempt,
+  Query,
+  SampleResponse,
 } from './types/agent.ts';

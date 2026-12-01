@@ -9,6 +9,8 @@ import type {
   Agent,
   CapabilityRecord,
   PrepareAttempt,
+  Query,
+  SampleResponse,
   TaskArgs,
 } from './types.ts';
 import { ifDefined } from './utils.ts';
@@ -20,10 +22,24 @@ export type MakeAgentArgs = {
 };
 
 /**
+ * Make a query that samples a language model, for the strategies that read
+ * a raw completion.
+ *
+ * @param languageModel - The language model.
+ * @returns The query.
+ */
+export const makeSampleQuery =
+  (
+    languageModel: MakeAgentArgs['languageModel'],
+  ): Query<string, SampleResponse> =>
+  async (prompt) =>
+    languageModel.sample(prompt);
+
+/**
  * Make a capability-augmented agent
  *
  * @param args - The arguments to make the agent.
- * @param args.languageModel - The language model to use for the agent
+ * @param args.query - How the agent asks its language model.
  * @param args.capabilities - The agent's capabilities
  * @param args.logger - The logger to use for the agent
  * @param prepareAttempt - A strategy function to prepare the attempt.
@@ -33,13 +49,17 @@ export const makeAgent = <
   State extends Message<MessageTypeBase>[],
   Action extends Message<MessageTypeBase>,
   Observation extends Message<MessageTypeBase>,
+  Prompt = string,
+  Response extends object = SampleResponse,
 >(
   {
-    languageModel,
+    query,
     capabilities: agentCapabilities,
     logger: agentLogger,
-  }: MakeAgentArgs,
-  prepareAttempt: PrepareAttempt<State, Action, Observation>,
+  }: Omit<MakeAgentArgs, 'languageModel'> & {
+    query: Query<Prompt, Response>;
+  },
+  prepareAttempt: PrepareAttempt<State, Action, Observation, Prompt, Response>,
 ): Agent => {
   const taskManager = new TaskManager();
 
@@ -97,7 +117,7 @@ export const makeAgent = <
           const result = await doAttempt(
             prep,
             state,
-            languageModel,
+            query,
             ifDefined({ maxSteps: invocationBudget, logger: taskLogger }),
           );
           thisTask.attempts.push({ history, result });
