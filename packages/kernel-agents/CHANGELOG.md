@@ -10,8 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add the REPL strategy as `@ocap/kernel-agents/repl`, replacing `@ocap/kernel-agents-repl`, which is removed ([#1334](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1334))
+- `makeChatAgent` takes an optional `logger` for the agent's diagnostics, as `makeJsonAgent` and `makeReplAgent` do ([#1356](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1356))
 
 ### Changed
+
+- **BREAKING:** `makeAgent` from `@ocap/kernel-agents/agent` takes a `query` in place of a `languageModel`; wrap a sampling language model with `makeSampleQuery` ([#1356](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1356))
+- The chat agent's task logger prints the transcript rather than its diagnostics, and its failed task's error reads "Failed to complete task in 1 attempt", as the other agents' do ([#1356](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1356))
 
 - The built-in capabilities (`math`, `end`, `examples`) are now pattern-guarded discoverable exos authored with the `described*()` combinators, so their argument shapes are enforced by the exo's interface guard at invocation rather than only described in the prompt ([#959](https://github.com/MetaMask/ocap-kernel/pull/959))
 
