@@ -88,8 +88,8 @@ function takeSnapshot(kernelDatabase: KernelDatabase): Snapshot {
     vatstoreRows: Number(vatstore?.n),
     kvRows: countKeys(kernelDatabase),
     runQueue:
-      Number(getValue(kernelDatabase, 'queue.run.tail') ?? 0) -
-      Number(getValue(kernelDatabase, 'queue.run.head') ?? 0),
+      Number(getValue(kernelDatabase, 'queue.run.head') ?? 0) -
+      Number(getValue(kernelDatabase, 'queue.run.tail') ?? 0),
     gcActions: (
       JSON.parse(getValue(kernelDatabase, 'gcActions') ?? '[]') as unknown[]
     ).length,
@@ -120,9 +120,9 @@ function subtract(snapshot: Snapshot, base: Snapshot, times = 1): Snapshot {
  */
 async function collect(profile: ProfileKernel): Promise<void> {
   for (let reap = 0; reap < REAPS_PER_COLLECTION; reap += 1) {
-    profile.kernel.reapVats();
-    // Scheduling a reap does not wake the run loop, so give it a message to
-    // wake for. The loop takes every pending reap before the message.
+    await profile.kernel.reapVats();
+    // Without a message after each reap, `fetch` is left with more c-list
+    // rows than its threshold.
     expect(await profile.send(0, 'ping')).toBe('pong');
     await waitUntilQuiescent(100);
   }

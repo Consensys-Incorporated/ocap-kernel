@@ -1,10 +1,16 @@
 import type { Logger } from '@metamask/logger';
 
-import { initRemoteComms, initRemoteIdentity } from './remote-comms.ts';
+import {
+  initRemoteIdentity,
+  prepareRemoteComms,
+  startRemoteComms,
+} from './remote-comms.ts';
 import { RemoteHandle } from './RemoteHandle.ts';
+import { attempt } from '../../KernelQueue.ts';
 import type { KernelQueue } from '../../KernelQueue.ts';
 import { makeKernelError } from '../../liveslots/kernel-marshal.ts';
 import type { KernelStore } from '../../store/index.ts';
+import { isStoreFault } from '../../store/utils/store-fault.ts';
 import type {
   CrankResult,
   PlatformServices,
@@ -29,6 +35,13 @@ type RemoteManagerConstructorProps = {
 };
 
 /**
+ * @param peerId - The peer given up on.
+ * @returns The reason to give.
+ */
+const connectionLost = (peerId: string): string =>
+  `Remote connection lost: ${peerId} (max retries reached or non-retryable error)`;
+
+/**
  * Manages remote kernel connections and communications.
  */
 export class RemoteManager {
@@ -37,6 +50,9 @@ export class RemoteManager {
 
   /** Currently active remote kernel connections, by remote Peer ID */
   readonly #remotesByPeer: Map<string, RemoteHandle> = new Map();
+
+  /** How many messages from each peer are waiting in the run loop's inbox. */
+  readonly #queuedFromPeer: Map<string, number> = new Map();
 
   /** Platform services for network operations */
   readonly #platformServices: PlatformServices;
@@ -137,11 +153,17 @@ export class RemoteManager {
       ...(mnemonic === undefined ? {} : { mnemonic }),
     };
 
-    const { identity } = await initRemoteIdentity(
-      this.#kernelStore,
-      mergedOptions,
-      this.#logger,
-      this.#keySeed,
+    const { identity } = await this.#kernelQueue.enqueueInbox(
+      'initialize the identity',
+      async () =>
+        attempt(async () =>
+          initRemoteIdentity(
+            this.#kernelStore,
+            mergedOptions,
+            this.#logger,
+            this.#keySeed,
+          ),
+        ),
     );
     this.#remoteIdentity = identity;
   }
@@ -172,18 +194,15 @@ export class RemoteManager {
   }
 
   /**
-   * Handle when we give up on a remote (after max retries or non-retryable error).
-   * Rejects all promises for which this remote is the decider, unless a
-   * restart of the peer waits: its crank rejects them, as `PEER_RESTARTED`,
-   * and lets go of the redemptions once it commits.
+   * Reject the promises a remote decides, inside the crank that gives up on
+   * it, unless a restart of the peer waits: its crank rejects them, as
+   * `PEER_RESTARTED`.
    *
-   * @param peerId - The peer ID of the remote we're giving up on.
+   * @param peerId - The peer ID of the remote given up on.
    */
   #handleRemoteGiveUp(peerId: string): void {
-    // Find the RemoteId for this peerId
     const remote = this.#remotesByPeer.get(peerId);
     if (!remote) {
-      // Remote not found - might have been cleaned up already
       return;
     }
     if (this.#restartWaits(peerId)) {
@@ -194,18 +213,13 @@ export class RemoteManager {
     }
 
     const { remoteId } = remote;
-    const reason = `Remote connection lost: ${peerId} (max retries reached or non-retryable error)`;
-    const failure = makeKernelError('CONNECTION_LOST', reason);
-
-    // Stop retransmitting and reject pending messages + URL redemptions.
-    // Called from both ACK-timeout and transport give-up paths. The ACK
-    // path calls giveUp() before invoking this callback, but giveUp() is
-    // idempotent so the repeat is harmless and keeps the transport path correct.
-    remote.giveUp(reason);
-
-    // Reject all promises for which this remote is the decider
-    for (const kpid of this.#kernelStore.getPromisesByDecider(remoteId)) {
-      this.#kernelQueue.resolvePromises(remoteId, [[kpid, true, failure]]);
+    const failure = makeKernelError('CONNECTION_LOST', connectionLost(peerId));
+    for (const kpid of [...this.#kernelStore.getPromisesByDecider(remoteId)]) {
+      this.#kernelQueue.resolvePromises(
+        remoteId,
+        [[kpid, true, failure]],
+        false,
+      );
     }
   }
 
@@ -390,7 +404,8 @@ export class RemoteManager {
    * @returns a promise that resolves when initialization is complete.
    */
   async initRemoteComms(options?: RemoteCommsOptions): Promise<void> {
-    if (!this.#messageHandler) {
+    const remoteMessageHandler = this.#messageHandler;
+    if (!remoteMessageHandler) {
       throw Error(
         'Message handler must be set before initializing remote comms',
       );
@@ -404,17 +419,36 @@ export class RemoteManager {
 
     this.#ackTimeoutMs = mergedOptions.ackTimeoutMs;
 
-    const remoteComms = await initRemoteComms(
-      this.#kernelStore,
-      this.#platformServices,
-      this.#messageHandler,
-      mergedOptions,
-      this.#logger,
-      this.#keySeed,
-      this.#handleRemoteGiveUp.bind(this),
-      this.#incarnationId,
-      this.#handleIncarnationChange.bind(this),
+    // The transport keeps no store state, so it starts after the crank that
+    // wrote the identity has committed: one that fails to start leaves the
+    // identity written, as does a `stop` begun while that crank waited, which
+    // refuses the start.
+    const prepared = await this.#kernelQueue.enqueueInbox(
+      'initialize remote comms',
+      async () =>
+        attempt(async () =>
+          prepareRemoteComms(
+            this.#kernelStore,
+            mergedOptions,
+            this.#logger,
+            this.#keySeed,
+          ),
+        ),
     );
+    this.#kernelQueue.assertInboxOpen('start remote comms');
+    const remoteComms = await startRemoteComms(prepared, {
+      platformServices: this.#platformServices,
+      remoteMessageHandler,
+      logger: this.#logger,
+      onRemoteGiveUp: (peerId) => {
+        // A waiting restart's crank ends the session instead.
+        if (!this.#restartWaits(peerId)) {
+          this.#remotesByPeer.get(peerId)?.giveUp(connectionLost(peerId));
+        }
+      },
+      incarnationId: this.#incarnationId,
+      onIncarnationChange: this.#handleIncarnationChange.bind(this),
+    });
     for (const remote of this.#remotes.values()) {
       remote.attachTransport({
         remoteComms,
@@ -475,8 +509,8 @@ export class RemoteManager {
 
   /**
    * Set up bookkeeping for a newly established remote connection, at once.
-   * Call it only through {@link withRemote}, which waits for the open crank to
-   * end.
+   * Call it only through {@link withRemote}, which gives it a crank of its
+   * own.
    *
    * @param peerId - Peer ID of the kernel at the other end of the connection.
    * @param hints - Optional list of possible relays via which the requested peer might be contacted.
@@ -537,18 +571,20 @@ export class RemoteManager {
   }
 
   /**
-   * Act on the RemoteHandle for a peer, setting one up if it has none. A new
-   * one is set up once the open crank, if any, has ended: set up inside it,
-   * an abort would give its ID to the next new remote while its handle lives
-   * on. `use` runs as soon as the handle exists, never after an `await`, so a
-   * peer's messages are taken in the order they came.
+   * Act on the RemoteHandle for a peer, in a crank of its own, setting one up
+   * if it has none. Set up inside whatever crank was open, an abort would take
+   * back its records while its handle lives on. `use` runs in that crank, as
+   * soon as the handle exists, so what it writes before its first `await`
+   * commits with the setup. What it throws is the caller's to hear, and leaves
+   * the setup committed, unless it is a store fault, which rolls the setup
+   * back and kills the run loop; a fault it rejects with instead, as an
+   * `async` `use` must, only the caller hears.
    *
    * @param peerId - The libp2p peer for which a handle is sought.
    * @param options - Options bag.
    * @param options.hints - Possible relays via which the peer might be
    * contacted.
-   * @param options.use - What to do with the handle. For a new peer, only
-   * what it writes before its first `await` is held with the setup.
+   * @param options.use - What to do with the handle.
    * @returns A promise for what `use` returns.
    */
   async withRemote<Result>(
@@ -564,18 +600,32 @@ export class RemoteManager {
     // A stored peer has a handle from boot, but until remote comms are up it
     // could not acknowledge or answer a message, nor send a redemption.
     this.getRemoteComms();
-    if (this.#remotesByPeer.has(peerId)) {
-      return use(this.#provideRemote(peerId, hints));
-    }
-    this.#kernelQueue.assertRunLoopAlive('set up a remote');
-    // Boxed, since `writeOutsideCrank` refuses a promise; one `use` returns is
-    // the caller's to await.
-    const { used } = await this.#kernelQueue.writeOutsideCrank(() => ({
-      // `#provideRemote`, not `establishRemote`: a setup held for an
-      // earlier caller may run first.
-      used: use(this.#provideRemote(peerId, hints)),
-    }));
-    return used;
+    // Boxed, as `enqueueInbox` takes no promise for a value: the caller awaits
+    // the answer once the crank has committed.
+    const { used } = await this.#kernelQueue.enqueueInbox(
+      'act on a remote',
+      () => {
+        // `#provideRemote`, not `establishRemote`: a setup queued for an
+        // earlier caller may have run first.
+        const remote = this.#provideRemote(peerId, hints);
+        let answer: Promise<Result>;
+        try {
+          answer = Promise.resolve(use(remote));
+        } catch (error) {
+          // A store fault is the crank's to report; any other throw from
+          // `use` rejects its answer, not the crank.
+          if (isStoreFault(error)) {
+            throw error;
+          }
+          answer = Promise.reject(error);
+        }
+        // Awaited once the crank commits; a crank that dies first abandons
+        // the answer with nobody holding it.
+        answer.catch(() => undefined);
+        return { value: { used: answer } };
+      },
+    );
+    return await used;
   }
 
   /**
@@ -618,7 +668,13 @@ export class RemoteManager {
   }
 
   /**
-   * Handle a message from a remote kernel.
+   * Handle a message from a remote kernel. A known peer's is handed to its
+   * handle at once, with no `await` before it: a message read late off the
+   * old incarnation's channel must reach the queue before the run loop
+   * records the restart, or it is taken against the new one. A new peer's
+   * waits for the crank that sets the peer up, and so does each later one
+   * while it waits: handed over first, a later message would have the handle
+   * drop the earlier one as a duplicate.
    *
    * @param from - The peer ID of the sender.
    * @param message - The message content.
@@ -629,9 +685,25 @@ export class RemoteManager {
     from: string,
     message: string,
   ): Promise<string | null> {
-    await this.withRemote(from, {
-      use: (remote) => remote.receiveFromPeer(message),
-    });
+    this.getRemoteComms();
+    const known = this.#remotesByPeer.get(from);
+    if (known && !this.#queuedFromPeer.has(from)) {
+      known.receiveFromPeer(message);
+      return null;
+    }
+    this.#queuedFromPeer.set(from, (this.#queuedFromPeer.get(from) ?? 0) + 1);
+    try {
+      await this.withRemote(from, {
+        use: (remote) => remote.receiveFromPeer(message),
+      });
+    } finally {
+      const queued = (this.#queuedFromPeer.get(from) ?? 0) - 1;
+      if (queued > 0) {
+        this.#queuedFromPeer.set(from, queued);
+      } else {
+        this.#queuedFromPeer.delete(from);
+      }
+    }
     return null;
   }
 
