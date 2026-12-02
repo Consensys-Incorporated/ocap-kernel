@@ -1,8 +1,7 @@
 /**
- * Host-side access to the agent vat for tests in this package and in
- * `@ocap/kernel-test-local`: how to launch it, how to script a model for it,
- * and how to read what it logged. It imports no vitest, so other packages can
- * use it.
+ * Host-side access to the agent vat, for `agent.test.ts` against a scripted
+ * model and `test/local/` against a locally hosted one: how to launch it, how
+ * to script a model for it, and how to read what it logged.
  */
 import {
   LANGUAGE_MODEL_SERVICE_NAME,
@@ -15,7 +14,7 @@ import type { LogEntry } from '@metamask/logger';
 import { kunser } from '@metamask/ocap-kernel';
 import type { Kernel, VatConfig } from '@metamask/ocap-kernel';
 
-import { extractTestLogs } from './test-logs.ts';
+import { extractTestLogs } from './utils.ts';
 
 /** The strategies with an agent vat, `src/vats/<strategy>-agent-vat.ts`. */
 export type AgentStrategy = 'json' | 'repl' | 'chat';

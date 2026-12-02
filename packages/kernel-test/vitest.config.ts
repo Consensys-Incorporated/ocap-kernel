@@ -11,7 +11,11 @@ export default defineConfig((args) => {
     defineProject({
       test: {
         name: 'kernel-test',
-        exclude: [...configDefaults.exclude, './src/**/*.perf.test.ts'],
+        exclude: [
+          ...configDefaults.exclude,
+          './src/**/*.perf.test.ts',
+          './test/local/**',
+        ],
         setupFiles: [
           fileURLToPath(
             import.meta.resolve('@metamask/kernel-shims/endoify-node'),

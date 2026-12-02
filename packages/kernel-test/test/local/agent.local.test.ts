@@ -1,14 +1,11 @@
-import '@metamask/kernel-shims/endoify-node';
-
 import { makeOpenV1NodejsService } from '@metamask/kernel-language-model-service';
 import { makeOllamaNodejsKernelService } from '@metamask/kernel-language-model-service/ollama/nodejs';
-import type { AgentStrategy } from '@ocap/kernel-test/agent-driver';
 import { fetchMock } from '@ocap/repo-tools/test-utils/fetch-mock';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { runAgentVat } from './agent-vat.ts';
+import type { AgentStrategy } from '../../src/agent-driver.ts';
 import { LMS_BASE_URL, LMS_CHAT_MODEL, LMS_PROVIDER } from './constants.ts';
-import { randomLetter } from './utils.ts';
+import { randomLetter, runAgentVat } from './utils.ts';
 
 // Raw sampling, which the json and repl strategies need, is Ollama-only; chat
 // completion is served by any Open /v1 endpoint.
