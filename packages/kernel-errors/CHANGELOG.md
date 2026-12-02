@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add `PeerRestartedError`, `IntentionalCloseError`, and `NetworkStoppedError` sentinel errors for the remote-comms transport ([#948](https://github.com/MetaMask/ocap-kernel/pull/948))
-- Add `isTerminalSendError` utility to discriminate retry-worthy from terminal `sendRemoteMessage` errors ([#948](https://github.com/MetaMask/ocap-kernel/pull/948))
+- Add `PeerRestartedError`, `IntentionalCloseError`, and `NetworkStoppedError` sentinel errors for the remote-comms transport ([#948](https://github.com/Consensys-Incorporated/ocap-kernel/pull/948))
+- Add `isTerminalSendError` utility to discriminate retry-worthy from terminal `sendRemoteMessage` errors ([#948](https://github.com/Consensys-Incorporated/ocap-kernel/pull/948))
 
 ### Changed
 
@@ -24,44 +24,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Standardize vat-observable kernel errors ([#913](https://github.com/MetaMask/ocap-kernel/pull/913))
+- Standardize vat-observable kernel errors ([#913](https://github.com/Consensys-Incorporated/ocap-kernel/pull/913))
 
 ## [0.5.0]
 
 ### Added
 
-- Add permanent failure detection and network error code utilities ([#789](https://github.com/MetaMask/ocap-kernel/pull/789))
-- Add `isResourceLimitError()` utility ([#776](https://github.com/MetaMask/ocap-kernel/pull/776))
-- Add `ResourceLimitError` error class ([#714](https://github.com/MetaMask/ocap-kernel/pull/714))
-- Add `EvaluatorError` and `SampleGenerationError` error classes ([#695](https://github.com/MetaMask/ocap-kernel/pull/695))
-- Add `AbortError` and `isRetryableNetworkError()` utility ([#678](https://github.com/MetaMask/ocap-kernel/pull/678))
-- Add `DuplicateEndowmentError` ([#619](https://github.com/MetaMask/ocap-kernel/pull/619))
+- Add permanent failure detection and network error code utilities ([#789](https://github.com/Consensys-Incorporated/ocap-kernel/pull/789))
+- Add `isResourceLimitError()` utility ([#776](https://github.com/Consensys-Incorporated/ocap-kernel/pull/776))
+- Add `ResourceLimitError` error class ([#714](https://github.com/Consensys-Incorporated/ocap-kernel/pull/714))
+- Add `EvaluatorError` and `SampleGenerationError` error classes ([#695](https://github.com/Consensys-Incorporated/ocap-kernel/pull/695))
+- Add `AbortError` and `isRetryableNetworkError()` utility ([#678](https://github.com/Consensys-Incorporated/ocap-kernel/pull/678))
+- Add `DuplicateEndowmentError` ([#619](https://github.com/Consensys-Incorporated/ocap-kernel/pull/619))
 
 ### Changed
 
-- **BREAKING:** Drop Node 20 support ([#837](https://github.com/MetaMask/ocap-kernel/pull/837))
+- **BREAKING:** Drop Node 20 support ([#837](https://github.com/Consensys-Incorporated/ocap-kernel/pull/837))
 
 ### Fixed
 
-- Improve retryable network error detection ([#697](https://github.com/MetaMask/ocap-kernel/pull/697))
+- Improve retryable network error detection ([#697](https://github.com/Consensys-Incorporated/ocap-kernel/pull/697))
 
 ## [0.4.0]
 
 ### Changed
 
-- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/MetaMask/ocap-kernel/pull/601))
+- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/Consensys-Incorporated/ocap-kernel/pull/601))
 
 ## [0.3.0]
 
 ### Changed
 
-- Bump Endo and Agoric dependencies ([#590](https://github.com/MetaMask/ocap-kernel/pull/590))
+- Bump Endo and Agoric dependencies ([#590](https://github.com/Consensys-Incorporated/ocap-kernel/pull/590))
 
 ## [0.2.0]
 
 ### Added
 
-- Add `SubclusterNotFoundError` ([#530](https://github.com/MetaMask/ocap-kernel/pull/530))
+- Add `SubclusterNotFoundError` ([#530](https://github.com/Consensys-Incorporated/ocap-kernel/pull/530))
 
 ## [0.1.0]
 

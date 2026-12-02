@@ -1,9 +1,9 @@
 {
   "name": "@consensys/kernel-browser-runtime",
   "version": "0.6.0",
-  "description": "Tools for running the MetaMask Ocap Kernel in a web browser",
+  "description": "Tools for running the Ocap Kernel in a web browser",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],

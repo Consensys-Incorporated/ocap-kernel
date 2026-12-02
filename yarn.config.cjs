@@ -90,7 +90,7 @@ module.exports = defineConfig({
         if (!isPrivate) {
           // All non-root packages must have the same set of NPM keywords.
           expectWorkspaceField(workspace, 'keywords', [
-            'MetaMask',
+            'Consensys',
             'object capabilities',
             'ocap',
           ]);
@@ -871,10 +871,7 @@ function expectNoPatchProtocolProductionDependencies(Yarn, workspace) {
 async function expectReadme(workspace, workspaceBasename) {
   const readme = await getWorkspaceFile(workspace, 'README.md');
 
-  if (
-    workspaceBasename !== 'metamask-module-template' &&
-    readme.includes('## Template Instructions')
-  ) {
+  if (readme.includes('## Template Instructions')) {
     workspace.error(
       'The README.md contains template instructions. These instructions should be removed.',
     );

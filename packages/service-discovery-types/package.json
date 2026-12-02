@@ -4,7 +4,7 @@
   "private": true,
   "description": "Type definitions and runtime validators for the ocap service discovery model",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
