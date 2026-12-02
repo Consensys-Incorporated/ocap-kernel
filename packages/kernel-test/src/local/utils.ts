@@ -6,8 +6,8 @@ import {
 } from '@metamask/logger';
 import type { LogEntry } from '@metamask/logger';
 
-import { agentVatLogs, launchAgentVat } from '../../src/agent-driver.ts';
-import { makeKernel } from '../../src/utils.ts';
+import { agentVatLogs, launchAgentVat } from '../agent-driver.ts';
+import { makeKernel } from '../utils.ts';
 import { IGNORE_TAGS } from './constants.ts';
 
 /**

@@ -1,6 +1,6 @@
 /**
  * Host-side access to the agent vat, for `agent.test.ts` against a scripted
- * model and `test/local/` against a locally hosted one: how to launch it, how
+ * model and `src/local/` against a locally hosted one: how to launch it, how
  * to script a model for it, and how to read what it logged.
  */
 import {

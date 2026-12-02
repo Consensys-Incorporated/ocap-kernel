@@ -3,7 +3,7 @@ import { makeOllamaNodejsKernelService } from '@metamask/kernel-language-model-s
 import { fetchMock } from '@ocap/repo-tools/test-utils/fetch-mock';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import type { AgentStrategy } from '../../src/agent-driver.ts';
+import type { AgentStrategy } from '../agent-driver.ts';
 import { LMS_BASE_URL, LMS_CHAT_MODEL, LMS_PROVIDER } from './constants.ts';
 import { randomLetter, runAgentVat } from './utils.ts';
 

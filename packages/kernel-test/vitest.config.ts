@@ -14,7 +14,7 @@ export default defineConfig((args) => {
         exclude: [
           ...configDefaults.exclude,
           './src/**/*.perf.test.ts',
-          './test/local/**',
+          './src/local/**',
         ],
         setupFiles: [
           fileURLToPath(
@@ -32,6 +32,7 @@ export default defineConfig((args) => {
     config.test.coverage.exclude = [
       ...(config.test.coverage.exclude ?? []),
       '**/src/performance/**',
+      '**/src/local/**',
     ];
   }
 

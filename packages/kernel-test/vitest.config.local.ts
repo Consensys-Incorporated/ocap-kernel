@@ -5,7 +5,7 @@ import { defineConfig, defineProject } from 'vitest/config';
 import defaultConfig from '../../vitest.config.ts';
 
 // Tests against a locally hosted language model, run with `test:e2e:local`
-// rather than in the default suite. See test/local/SETUP.md.
+// rather than in the default suite. See src/local/SETUP.md.
 export default defineConfig((args) => {
   const config = mergeConfig(
     args,
@@ -13,13 +13,13 @@ export default defineConfig((args) => {
     defineProject({
       test: {
         name: 'kernel-test:local',
-        globalSetup: ['./test/local/global-setup.ts'],
+        globalSetup: ['./src/local/global-setup.ts'],
         setupFiles: [
           fileURLToPath(
             import.meta.resolve('@metamask/kernel-shims/endoify-node'),
           ),
         ],
-        include: ['./test/local/**/*.local.test.ts'],
+        include: ['./src/local/**/*.local.test.ts'],
         testTimeout: 60_000,
         hookTimeout: 10_000,
       },

@@ -6,7 +6,7 @@ import { LMS_BASE_URL, LMS_CHAT_MODEL, LMS_PROVIDER } from './constants.ts';
  */
 export default async function setup(): Promise<void> {
   const url = `${LMS_BASE_URL}/v1/models`;
-  const hint = 'See packages/kernel-test/test/local/SETUP.md.';
+  const hint = 'See packages/kernel-test/src/local/SETUP.md.';
   let response: Response;
   try {
     response = await fetch(url);

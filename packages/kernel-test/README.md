@@ -45,10 +45,10 @@ avoid this.
 
 ## Local language model tests
 
-`test/local/` runs the agent vat against a locally hosted language model
+`src/local/` runs the agent vat against a locally hosted language model
 rather than a scripted one, and asserts on what the agent does with real
 answers. `yarn test` skips them, and they do not run in CI. With
-[Ollama set up](./test/local/SETUP.md), run them after `yarn build` with:
+[Ollama set up](./src/local/SETUP.md), run them after `yarn build` with:
 
 ```sh
 yarn workspace @ocap/kernel-test test:e2e:local
@@ -59,7 +59,7 @@ instead, `LMS_MODEL` picks another model, and `LOGGER_IGNORE` (a
 comma-separated list of log tags, or `all`) quiets the console. The run
 fails at once if the server or model is missing. Model output varies, so an
 occasional failure need not mean a bug; see
-[TROUBLESHOOTING.md](./test/local/TROUBLESHOOTING.md).
+[TROUBLESHOOTING.md](./src/local/TROUBLESHOOTING.md).
 
 ## Contributing
 
