@@ -6,7 +6,12 @@ import { attempt } from './KernelQueue.ts';
 import type { KernelQueue } from './KernelQueue.ts';
 import { kser, kunser, makeKernelError } from './liveslots/kernel-marshal.ts';
 import type { KernelStore } from './store/index.ts';
-import type { KernelOneResolution, KRef, KernelMessage } from './types.ts';
+import type {
+  CrankResult,
+  KernelOneResolution,
+  KRef,
+  KernelMessage,
+} from './types.ts';
 import { assert } from './utils/assert.ts';
 
 export type KernelService = {
@@ -34,8 +39,17 @@ type KernelServiceManagerConstructorProps = {
  * @param problem - What a kernel service threw or rejected with.
  * @returns Its message.
  */
-const describe = (problem: unknown): string =>
-  problem instanceof Error ? problem.message : String(problem);
+const describe = (problem: unknown): string => {
+  if (problem instanceof Error) {
+    return problem.message;
+  }
+  try {
+    return String(problem);
+  } catch {
+    // An object with no prototype, say.
+    return 'a reason that cannot be printed';
+  }
+};
 
 /**
  * Manages kernel services registration and invocation.
@@ -251,15 +265,23 @@ export class KernelServiceManager {
   }
 
   /**
-   * Invoke a kernel service, without awaiting its result: a service method may
-   * itself wait for a crank, which could not end while this one waited on it.
-   * The result promise is resolved in a crank of its own once the method
-   * settles.
+   * Take delivery of a message to a kernel service. The service is called
+   * once the crank commits, so that a crank that rolls back, and delivers the
+   * message again, does not call it twice; a crash between the commit and the
+   * call loses the call. The result is not awaited: a service method may
+   * itself wait for a crank, which could not start while the run loop waited
+   * on it. The result promise is resolved in a crank of its own once the
+   * method settles.
    *
    * @param target - The target kref of the service.
    * @param message - The message to invoke the service with.
+   * @returns The crank's `afterCommit`, which calls the service, or undefined
+   * if nothing is registered for `target`.
    */
-  invokeKernelService(target: KRef, message: KernelMessage): void {
+  invokeKernelService(
+    target: KRef,
+    message: KernelMessage,
+  ): CrankResult['afterCommit'] {
     const kernelService = this.#kernelServicesByObject.get(target);
     if (!kernelService) {
       // Reachable, and not necessarily a kernel bug: an anonymous kernel
@@ -280,23 +302,22 @@ export class KernelServiceManager {
         'ENDPOINT_UNREACHABLE',
         `No registered service for ${target}`,
       );
-      return;
+      return undefined;
     }
     const { methargs, result } = message;
     const [method, args] = kunser(methargs) as [string, unknown[]];
     assert.typeof(method, 'string');
     assert(Array.isArray(args));
+    const service = kernelService.service as Record<
+      string,
+      (...methodArgs: unknown[]) => unknown
+    >;
 
-    // Use E() so this works for both local objects and remote presences
-    // (CapTP proxies whose methods aren't enumerable).
-    try {
-      const service = kernelService.service as Record<
-        string,
-        (...methodArgs: unknown[]) => unknown
-      >;
+    return async () => {
+      // Use E() so this works for both local objects and remote presences
+      // (CapTP proxies whose methods aren't enumerable).
       // oxlint-disable-next-line typescript/no-non-null-assertion
-      const resultPromise = E(service)[method]!(...args);
-      Promise.resolve(resultPromise)
+      Promise.resolve(E(service)[method]!(...args))
         .then(async (resultValue) =>
           result ? this.#settle([result, false, kser(resultValue)]) : undefined,
         )
@@ -314,10 +335,7 @@ export class KernelServiceManager {
         .catch((error: unknown) => {
           this.#logUndelivered(result, error);
         });
-    } catch (syncError) {
-      // Handle synchronous errors thrown before returning a Promise
-      this.#failMessage(result, 'DELIVERY_FAILED', syncError);
-    }
+    };
   }
 
   /**
@@ -364,8 +382,8 @@ export class KernelServiceManager {
 
   /**
    * Report a failed kernel service message by rejecting the caller's result
-   * promise. A message sent with no result promise has nobody to report to,
-   * so the problem is logged instead.
+   * promise, inside the crank that delivers it. A message sent with no result
+   * promise has nobody to report to, so the problem is logged instead.
    *
    * @param result - The kref of the message's result promise, if it has one.
    * @param code - The kernel error code to report to the caller.

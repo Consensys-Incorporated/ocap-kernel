@@ -36,6 +36,9 @@ describe('KernelRouter', () => {
   let getEndpoint: (endpointId: EndpointId) => EndpointHandle;
   let endpointHandle: EndpointHandle;
   let kernelRouter: KernelRouter;
+  let mockInvokeKernelService: Mock<
+    (target: KRef, message: KernelMessage) => CrankResult['afterCommit']
+  >;
   let mockRestartVat: Mock<(vatId: VatId) => Promise<CrankResult | undefined>>;
   let mockTerminateVat: Mock<
     (vatId: VatId, reason?: CapData<KRef>) => Promise<CrankResult | undefined>
@@ -101,7 +104,7 @@ describe('KernelRouter', () => {
       resolvePromises: vi.fn(),
     } as unknown as KernelQueue;
 
-    const mockInvokeKernelService = vi.fn();
+    mockInvokeKernelService = vi.fn();
     mockRestartVat = vi.fn(async () => undefined);
     mockTerminateVat = vi.fn(async () => undefined);
     mockApplyIncarnationChange = vi.fn(() => ({}));
@@ -176,6 +179,30 @@ describe('KernelRouter', () => {
           'kp1',
           'deliver|send|result',
         );
+      });
+
+      it('hands a send to a kernel service, with its call for after the commit', async () => {
+        const afterCommit = async (): Promise<void> => undefined;
+        mockInvokeKernelService.mockReturnValueOnce(afterCommit);
+        (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
+          'kernel',
+        );
+        const message: KernelMessage = {
+          methargs: { body: 'method args', slots: [] },
+          result: null,
+        };
+
+        const result = await kernelRouter.deliver({
+          type: 'send',
+          target: asKRef('ko123'),
+          message,
+        });
+
+        expect(mockInvokeKernelService).toHaveBeenCalledExactlyOnceWith(
+          'ko123',
+          message,
+        );
+        expect(result).toStrictEqual({ didDelivery: 'kernel', afterCommit });
       });
 
       it('splats a message when target is revoked and returns undefined', async () => {

@@ -443,9 +443,10 @@ describe('an inbox item', () => {
   it('runs at once before the run loop has started, with no crank to roll back', async () => {
     const { kernelStore, kernelQueue } = await makeFixture(0);
 
+    const afterCommit = vi.fn(async () => undefined);
     const value = await kernelQueue.enqueueInbox('pin', () => {
       kernelStore.setVatConfig(asVatId('v9'), { bundleName: 'at once' });
-      return { value: 'ko9' };
+      return { value: 'ko9', afterCommit };
     });
     await expect(
       kernelQueue.enqueueInbox('launch', () => ({
@@ -458,10 +459,12 @@ describe('an inbox item', () => {
       value,
       written: kernelStore.isVatActive(asVatId('v9')),
       inCrank: kernelStore.isInCrank(),
+      ranAfterCommit: afterCommit.mock.calls.length,
     }).toStrictEqual({
       value: 'ko9',
       written: true,
       inCrank: false,
+      ranAfterCommit: 1,
     });
   });
 });

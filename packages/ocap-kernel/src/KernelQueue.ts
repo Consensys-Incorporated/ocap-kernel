@@ -109,11 +109,10 @@ export class KernelQueue {
   readonly subscriptions: Map<KRef, Subscription> = new Map();
 
   /**
-   * Resolutions made during this crank of promises that have kernel
-   * subscriptions. Each carries its value because `collectGarbage` runs before
-   * the flush and the hold on a result is released when it resolves without
-   * slots, so the promise may be gone from the store by the time its
-   * subscriber is answered.
+   * Resolutions made during the open crank of promises that have kernel
+   * subscriptions, answered once it commits. Each carries its value because
+   * the hold on a result is released when it resolves without slots, so the
+   * promise may be gone from the store by then.
    */
   #resolvedWithKernelSubscription: KernelOneResolution[] = [];
 
@@ -293,8 +292,11 @@ export class KernelQueue {
         }
       }
       // Outside the `finally`, so a crank that threw never reaches it: the
-      // writes this reports on are not there to report. Guarded rather than
-      // `await afterCommit?.()`, which would yield a microtask on every crank.
+      // writes this reports on are not there to report. The subscribers come
+      // first, so an `afterCommit` that throws cannot leave them to hear that
+      // the run loop died. Guarded rather than `await afterCommit?.()`, which
+      // would yield a microtask on every crank.
+      this.#answerKernelSubscribers();
       if (afterCommit) {
         await afterCommit();
       }
@@ -337,6 +339,7 @@ export class KernelQueue {
   ): Promise<Value> {
     if (this.#runLoopState.state === 'idle') {
       const outcome = await work();
+      await outcome.afterCommit?.();
       if ('failure' in outcome) {
         throw outcome.failure;
       }
@@ -381,9 +384,8 @@ export class KernelQueue {
   }
 
   /**
-   * Reject every inbox item waiting behind the open crank, for a kernel wiping
-   * its store in that crank: carried out after the wipe, they would act on the
-   * fresh kernel.
+   * Reject every inbox item waiting, for a kernel that has wiped its store:
+   * carried out after the wipe, they would act on the fresh kernel.
    *
    * @param error - What to tell their callers.
    */
@@ -646,22 +648,22 @@ export class KernelQueue {
         this.#abortRollbackFailed = true;
         throw error;
       }
-      // Discard kernel subscriptions that were queued for invocation
+      // The resolutions the rollback undid.
       this.#resolvedWithKernelSubscription = [];
 
       // If the vat is being terminated, reject the JS subscription for this
-      // message's result promise immediately. The rollback undid the delivery,
-      // and the vat won't be around to handle a retry.
+      // message's result promise. The rollback undid the delivery, and the vat
+      // won't be around to handle a retry.
       if (
         crankResult.terminate &&
         queueItem?.type === 'send' &&
         queueItem.message.result
       ) {
-        const subscription = this.subscriptions.get(queueItem.message.result);
-        if (subscription) {
-          this.subscriptions.delete(queueItem.message.result);
-          subscription.reject(crankResult.terminate.info);
-        }
+        this.#resolvedWithKernelSubscription.push([
+          queueItem.message.result,
+          true,
+          crankResult.terminate.info,
+        ]);
       }
       // TODO: Currently all errors terminate the vat, but instead we could
       // restart it and terminate the vat only after a certain number of failed
@@ -672,14 +674,9 @@ export class KernelQueue {
     if (crankResult?.terminate) {
       const { vatId, info } = crankResult.terminate;
       await this.#terminateVat(vatId, info);
-      // Before the flush answers anyone.
       this.throwIfPanicked();
     }
     this.#kernelStore.collectGarbage();
-    // The audit goes first, so the flush does not settle the promise
-    // `enqueueMessage` gave an external caller out of state a violation is
-    // about to roll back. It can see the buffered items at all because
-    // `computeExpectedRefCounts` credits the crank buffer.
     this.#kernelStore.assertRefCountsIfAuditing();
     if (!crankResult?.abort) {
       this.#flushCrankBuffer();
@@ -714,41 +711,23 @@ export class KernelQueue {
   }
 
   /**
-   * Flush the crank buffer, moving buffered vat output items to the run queue
-   * and invoking kernel subscription callbacks for resolved promises.
+   * Flush the crank buffer, moving buffered vat output items to the run queue.
    */
   #flushCrankBuffer(): void {
-    const items = this.#kernelStore.flushCrankBuffer();
-    for (const item of items) {
+    for (const item of this.#kernelStore.flushCrankBuffer()) {
       this.#enqueueRun(item);
-      if (item.type === 'notify') {
-        // Invoke kernel subscription callback if any, reading resolution
-        // data from the (now committed) promise state
-        this.#invokeKernelSubscription(item.kpid);
-      }
     }
-
-    // Invoke kernel subscriptions for promises resolved during this crank
-    // that don't have kernel-level subscribers (e.g., promises from enqueueMessage)
-    for (const resolution of this.#resolvedWithKernelSubscription) {
-      this.#settleKernelSubscription(resolution);
-    }
-    this.#resolvedWithKernelSubscription = [];
   }
 
   /**
-   * Invoke the kernel subscription callback for a resolved promise, if any.
-   *
-   * @param kpid - The promise ID to check for subscriptions.
+   * Answer the kernel subscribers of promises resolved in the crank that has
+   * just committed.
    */
-  #invokeKernelSubscription(kpid: KRef): void {
-    if (this.subscriptions.has(kpid)) {
-      const promise = this.#kernelStore.getKernelPromise(kpid);
-      this.#settleKernelSubscription([
-        kpid,
-        promise.state === 'rejected',
-        promise.value as CapData<KRef>,
-      ]);
+  #answerKernelSubscribers(): void {
+    const resolutions = this.#resolvedWithKernelSubscription;
+    this.#resolvedWithKernelSubscription = [];
+    for (const resolution of resolutions) {
+      this.#settleKernelSubscription(resolution);
     }
   }
 
@@ -1200,9 +1179,10 @@ export class KernelQueue {
 
   /**
    * Process a set of promise resolutions coming from an endpoint.
-   * Pass `immediate` false from inside a crank: notifications, messages queued
-   * on each promise, and kernel subscription callbacks then wait for the crank
-   * buffer's flush, which an aborted crank skips.
+   * Pass `immediate` false from inside a crank: notifications and messages
+   * queued on each promise then wait for the crank buffer's flush, which an
+   * aborted crank skips. A kernel subscriber is answered once the open crank
+   * commits whatever `immediate` is, or at once if no crank is open.
    *
    * @param endpointId - The endpoint doing the resolving, if there is one.
    * @param resolutions - One or more resolutions, to be processed as a group.
@@ -1263,13 +1243,12 @@ export class KernelQueue {
         this.#kernelStore.releaseHeldResult(kpid);
       }
 
-      // Handle kernel subscriptions based on immediate flag.
-      if (immediate) {
-        // Invoke kernel subscription immediately
-        this.#invokeKernelSubscription(kpid);
-      } else if (this.subscriptions.has(kpid)) {
-        // Track resolved promises that have kernel subscriptions for invocation at flush time
-        this.#resolvedWithKernelSubscription.push(resolution);
+      if (this.subscriptions.has(kpid)) {
+        if (this.#kernelStore.isInCrank()) {
+          this.#resolvedWithKernelSubscription.push(resolution);
+        } else {
+          this.#settleKernelSubscription(resolution);
+        }
       }
     }
   }

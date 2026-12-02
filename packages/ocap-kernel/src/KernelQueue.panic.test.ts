@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 
-import { setUpRealKernel, watch } from '../test/real-kernel.ts';
+import { asKRef } from '../test/branded.ts';
+import { failCommit, setUpRealKernel, watch } from '../test/real-kernel.ts';
 
 /**
  * Fail the kernel's writes that `matches` picks, as a full disk does.
@@ -92,6 +93,55 @@ describe('a store fault in a syscall', () => {
     });
     await vi.waitFor(() => expect(second.received).toContain('v2:answer'));
     await second.kernel.stop();
+  });
+});
+
+describe('a store fault committing a delivery to a kernel service', () => {
+  it('stops the kernel without calling the service, and the next start calls it once', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'panic-'));
+    onTestFinished(async () => rm(dir, { recursive: true, force: true }));
+    const dbFilename = join(dir, 'store.db');
+    const calls: string[] = [];
+    const kernelServices = [
+      { name: 'counter', service: { count: () => calls.push('count') } },
+    ];
+    const first = await setUpRealKernel({ dbFilename, kernelServices });
+    const { kernelDatabase } = first;
+    // The crank that hands the message to the service makes `kernel` the
+    // decider of its result.
+    failCommit(
+      kernelDatabase,
+      () =>
+        kernelDatabase.executeQuery(
+          "SELECT key FROM kv WHERE key LIKE 'kp%.decider' AND value = 'kernel'",
+        ).length > 0,
+    );
+
+    first.kernel
+      .queueMessage(
+        asKRef(
+          kernelDatabase.kernelKVStore.getRequired('kernelService.counter'),
+        ),
+        'count',
+        [],
+      )
+      .catch(() => undefined);
+    await vi.waitFor(async () =>
+      expect((await first.kernel.getStatus()).runLoop.state).toBe('failed'),
+    );
+    await delay(0);
+    const callsBeforeRestart = calls.length;
+    await first.kernel.stop();
+    vi.restoreAllMocks();
+    const second = await setUpRealKernel({ dbFilename, kernelServices });
+    await vi.waitFor(() => expect(calls).not.toHaveLength(0));
+    await delay(0);
+    await second.kernel.stop();
+
+    expect({ callsBeforeRestart, calls: calls.length }).toStrictEqual({
+      callsBeforeRestart: 0,
+      calls: 1,
+    });
   });
 });
 

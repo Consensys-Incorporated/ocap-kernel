@@ -10,6 +10,7 @@ import type {
   RunLoopItem,
   RunQueueItem,
   KRef,
+  VatId,
 } from './types.ts';
 import { asKRef, asVatId, asVRef } from '../test/branded.ts';
 
@@ -26,11 +27,17 @@ describe('a crank that dies after recording a vat death', () => {
    * `collectGarbage`, after the vat's death is recorded.
    *
    * @param crankResult - What the delivery reports.
-   * @returns The store the crank ran against.
+   * @param decider - Who decides the message's result when the vat dies.
+   * @returns The store the crank ran against, and what the caller waiting on
+   * the message's result was told.
    */
   async function runOneDoomedCrank(
     crankResult: CrankResult,
-  ): Promise<ReturnType<typeof makeKernelStore>> {
+    decider?: VatId,
+  ): Promise<{
+    kernelStore: ReturnType<typeof makeKernelStore>;
+    told: () => unknown;
+  }> {
     const kdb = await makeSQLKernelDatabase({ dbFilename: ':memory:' });
     const real = makeKernelStore(kdb);
     // Spread rather than spied: `makeKernelStore` hardens what it returns.
@@ -40,13 +47,25 @@ describe('a crank that dies after recording a vat death', () => {
         throw new Error(STOP_RUN_LOOP);
       },
     };
+    // As `VatManager` retires a vat.
     const kernelQueue = new KernelQueue(kernelStore, async (vatId) => {
+      for (const kpid of kernelStore.getPromisesByDecider(vatId)) {
+        kernelQueue.resolvePromises(vatId, [[kpid, true, kser('dead')]]);
+      }
       kernelStore.markVatAsTerminated(vatId);
     });
+    const [result] = kernelStore.initKernelPromise();
+    if (decider) {
+      kernelStore.initEndpoint(decider);
+      kernelStore.addCListEntry(decider, result, asVRef('p-1'));
+      kernelStore.setPromiseDecider(result, decider);
+    }
+    const reject = vi.fn();
+    kernelQueue.subscriptions.set(result, { resolve: vi.fn(), reject });
     const item: RunQueueItem = {
       type: 'send',
       target: 'ko1',
-      message: { methargs: { body: '', slots: [] }, result: null },
+      message: { methargs: { body: '', slots: [] }, result },
     } as unknown as RunQueueItem;
     kernelStore.enqueueRun(item);
 
@@ -54,23 +73,39 @@ describe('a crank that dies after recording a vat death', () => {
       kernelQueue.run(vi.fn().mockResolvedValue(crankResult)),
     ).rejects.toThrow(STOP_RUN_LOOP);
 
-    return kernelStore as unknown as ReturnType<typeof makeKernelStore>;
+    return {
+      kernelStore: kernelStore as unknown as ReturnType<typeof makeKernelStore>,
+      told: () => reject.mock.calls.map(([reason]) => reason.message),
+    };
   }
 
   it.each([
-    { how: 'a graceful exit', abort: false },
-    { how: 'an aborted delivery', abort: true },
-  ])('rolls the death back with the crank after $how', async ({ abort }) => {
-    const kernelStore = await runOneDoomedCrank({
-      abort,
-      terminate: { vatId: 'v1', info: {} as KernelMessage['methargs'] },
-    } as unknown as CrankResult);
+    { how: 'a graceful exit', abort: false, decider: asVatId('v1') },
+    { how: 'an aborted delivery', abort: true, decider: undefined },
+  ])(
+    'rolls the death back with the crank after $how, and tells the caller only that the run loop died',
+    async ({ abort, decider }) => {
+      const { kernelStore, told } = await runOneDoomedCrank(
+        {
+          abort,
+          terminate: { vatId: 'v1', info: {} as KernelMessage['methargs'] },
+        } as unknown as CrankResult,
+        decider,
+      );
 
-    expect({
-      terminated: kernelStore.getTerminatedVats(),
-      queued: kernelStore.runQueueLength(),
-    }).toStrictEqual({ terminated: [], queued: 1 });
-  });
+      expect({
+        terminated: kernelStore.getTerminatedVats(),
+        queued: kernelStore.runQueueLength(),
+        told: told(),
+      }).toStrictEqual({
+        terminated: [],
+        queued: 1,
+        told: [
+          'Kernel run loop died; this message result will never be delivered',
+        ],
+      });
+    },
+  );
 });
 
 describe('a crank whose transaction SQLite rolls back mid-delivery', () => {

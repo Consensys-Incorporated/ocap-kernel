@@ -615,10 +615,10 @@ describe('a writer acting while a crank aborts', () => {
       work: async () => promise,
     });
     kernelStore.setPromiseDecider(kpid, 'kernel');
-    serviceManager.invokeKernelService(kref, {
+    await serviceManager.invokeKernelService(kref, {
       methargs: kser(['work', []]),
       result: kpid,
-    });
+    })?.();
     const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
     const delivered = await abortACrankWhile(harness, async () => {
       resolve('done');
