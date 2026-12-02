@@ -37,8 +37,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @consensys/ocap-kernel",
-    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/ocap-kernel",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/ocap-kernel --version-before-package-rename 0.7.0 --tag-prefix-before-package-rename @metamask/ocap-kernel@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/ocap-kernel --version-before-package-rename 0.7.0 --tag-prefix-before-package-rename @metamask/ocap-kernel@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",

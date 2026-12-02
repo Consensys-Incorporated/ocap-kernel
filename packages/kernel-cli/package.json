@@ -26,8 +26,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json && chmod +x dist/app.js",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-cli",
-    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-cli",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-cli --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-cli@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-cli --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-cli@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
