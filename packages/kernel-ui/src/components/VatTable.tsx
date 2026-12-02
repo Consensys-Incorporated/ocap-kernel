@@ -5,7 +5,7 @@ import {
   IconName,
   ButtonIcon,
 } from '@metamask/design-system-react';
-import type { VatId } from '@metamask/ocap-kernel';
+import type { VatId } from '@consensys/ocap-kernel';
 
 import type { VatRecord } from '../types.ts';
 import {

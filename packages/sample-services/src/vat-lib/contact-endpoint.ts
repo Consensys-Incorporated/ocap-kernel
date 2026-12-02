@@ -1,4 +1,4 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import type {
   ContactPoint,
   ContactResponse,

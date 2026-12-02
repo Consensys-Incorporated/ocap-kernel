@@ -1,4 +1,4 @@
-import { makeCounter } from '@metamask/kernel-utils';
+import { makeCounter } from '@consensys/kernel-utils';
 
 import type { Task, CapabilityRecord } from './types.ts';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@metamask/kernel-rpc-methods",
+  "name": "@consensys/kernel-rpc-methods",
   "version": "0.6.0",
   "description": "Utilities for implementing Ocap Kernel JSON-RPC methods",
   "keywords": [
@@ -33,8 +33,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-rpc-methods",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-rpc-methods",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-rpc-methods",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-rpc-methods",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -49,9 +49,9 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/logger": "workspace:^",
     "@endo/promise-kit": "^1.2.1",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/logger": "workspace:^",
     "@metamask/rpc-errors": "^7.0.3",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/utils": "^12.0.0"

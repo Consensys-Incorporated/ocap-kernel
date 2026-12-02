@@ -1,8 +1,8 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import type { LogEntry } from '@metamask/logger';
-import { Kernel, kunser } from '@metamask/ocap-kernel';
-import type { KRef } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import type { LogEntry } from '@consensys/logger';
+import { Kernel, kunser } from '@consensys/ocap-kernel';
+import type { KRef } from '@consensys/ocap-kernel';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {

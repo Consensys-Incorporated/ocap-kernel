@@ -1,5 +1,5 @@
 {
-  "name": "@metamask/kernel-language-model-service",
+  "name": "@consensys/kernel-language-model-service",
   "version": "0.0.0",
   "description": "A place for implementations providing language model services to the ocap kernel",
   "homepage": "https://github.com/Consensys-Incorporated/ocap-kernel/tree/main/packages/kernel-language-model-service#readme",
@@ -44,8 +44,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-language-model-service",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-language-model-service",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-language-model-service",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-language-model-service",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -61,8 +61,8 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "devDependencies": {
+    "@consensys/streams": "workspace:^",
     "@metamask/auto-changelog": "^7.0.1",
-    "@metamask/streams": "workspace:^",
     "@ocap/repo-tools": "workspace:^",
     "@types/chrome": "^0.0.313",
     "oxfmt": "0.74.0",
@@ -76,8 +76,8 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@consensys/kernel-utils": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
-    "@metamask/kernel-utils": "workspace:^",
     "@metamask/superstruct": "^3.4.1",
     "ollama": "^0.5.16",
     "ses": "^2.3.0"

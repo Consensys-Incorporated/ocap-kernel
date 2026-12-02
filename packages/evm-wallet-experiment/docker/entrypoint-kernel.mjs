@@ -13,12 +13,12 @@
  *   READY_FILE           — path to write readiness JSON
  */
 
-import '@metamask/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify-node';
 
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import { startRpcSocketServer } from '@metamask/kernel-node-runtime/daemon';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { Kernel } from '@metamask/ocap-kernel';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import { startRpcSocketServer } from '@consensys/kernel-node-runtime/daemon';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { Kernel } from '@consensys/ocap-kernel';
 import {
   createWriteStream,
   mkdirSync,

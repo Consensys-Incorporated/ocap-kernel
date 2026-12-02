@@ -1,5 +1,5 @@
 import { E } from '@endo/eventual-send';
-import type { OcapURLRedemptionService } from '@metamask/ocap-kernel';
+import type { OcapURLRedemptionService } from '@consensys/ocap-kernel';
 import type {
   ContactPoint,
   ServiceMatcher,

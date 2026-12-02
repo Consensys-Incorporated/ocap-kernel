@@ -1,5 +1,5 @@
 import type { CapData } from '@endo/marshal';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { RemoteHandle } from './RemoteHandle.ts';

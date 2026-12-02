@@ -4,7 +4,7 @@ This guide walks through establishing two-way communication between two ocap
 kernels:
 
 - **Home kernel**: runs in the MetaMask extension's offscreen document
-- **Away kernel**: runs on a VPS as a CLI daemon (`@metamask/kernel-cli`),
+- **Away kernel**: runs on a VPS as a CLI daemon (`@consensys/kernel-cli`),
   driven by an LLM agent with SSH access
 
 The vendor vat (which creates capability objects on the home side) bootstraps

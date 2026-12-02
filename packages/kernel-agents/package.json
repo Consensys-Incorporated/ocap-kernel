@@ -102,11 +102,11 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@consensys/kernel-errors": "workspace:^",
+    "@consensys/kernel-language-model-service": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/logger": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
-    "@metamask/kernel-errors": "workspace:^",
-    "@metamask/kernel-language-model-service": "workspace:^",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/logger": "workspace:^",
     "acorn": "^8.15.0",
     "partial-json": "^0.1.7",
     "ses": "^2.3.0"

@@ -1,5 +1,5 @@
-import { delay } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { delay } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 

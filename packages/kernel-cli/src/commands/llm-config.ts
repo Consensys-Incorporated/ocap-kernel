@@ -1,10 +1,10 @@
 import {
   makeKernelLanguageModelService,
   makeOpenV1NodejsService,
-} from '@metamask/kernel-language-model-service';
-import type { KernelLanguageModelServiceOptions } from '@metamask/kernel-language-model-service';
-import { stringify } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+} from '@consensys/kernel-language-model-service';
+import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
+import { stringify } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 import type { Infer } from '@metamask/superstruct';
 import {
   exactOptional,

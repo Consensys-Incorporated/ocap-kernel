@@ -1,10 +1,10 @@
 import { makePromiseKit } from '@endo/promise-kit';
-import { VatNotFoundError } from '@metamask/kernel-errors';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { delay, waitUntilQuiescent } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { DuplexStream } from '@metamask/streams';
+import { VatNotFoundError } from '@consensys/kernel-errors';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { delay, waitUntilQuiescent } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { DuplexStream } from '@consensys/streams';
 import type { Mocked, MockInstance } from 'vitest';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 

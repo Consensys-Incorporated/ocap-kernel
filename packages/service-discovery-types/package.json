@@ -58,7 +58,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@metamask/kernel-utils": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
     "@metamask/superstruct": "^3.4.1"
   }
 }

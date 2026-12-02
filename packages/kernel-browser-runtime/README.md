@@ -1,14 +1,14 @@
-# `@metamask/kernel-browser-runtime`
+# `@consensys/kernel-browser-runtime`
 
 Tools for running the MetaMask Ocap Kernel in a web browser.
 
 ## Installation
 
-`yarn add @metamask/kernel-browser-runtime`
+`yarn add @consensys/kernel-browser-runtime`
 
 or
 
-`npm install @metamask/kernel-browser-runtime`
+`npm install @consensys/kernel-browser-runtime`
 
 ## Contributing
 

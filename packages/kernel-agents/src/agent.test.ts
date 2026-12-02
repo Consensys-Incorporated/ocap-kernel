@@ -1,6 +1,6 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
 
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import { vi, describe, it, expect } from 'vitest';
 
 import { makeJsonAgent } from './strategies/json-agent.ts';

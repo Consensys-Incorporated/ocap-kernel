@@ -1,11 +1,11 @@
-import { stringify } from '@metamask/kernel-utils';
+import { stringify } from '@consensys/kernel-utils';
 import type {
   VatConfig,
   VatId,
   SubclusterId,
   Subcluster,
   KernelStatus,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { useCallback, useMemo, useState } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';

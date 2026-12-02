@@ -1,5 +1,5 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { delay } from '@metamask/kernel-utils';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { delay } from '@consensys/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 import { attempt, KernelQueue } from './KernelQueue.ts';

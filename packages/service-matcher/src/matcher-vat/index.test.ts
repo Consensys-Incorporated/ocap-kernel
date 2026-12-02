@@ -1,7 +1,7 @@
 import type {
   ChatParams,
   ChatResult,
-} from '@metamask/kernel-language-model-service';
+} from '@consensys/kernel-language-model-service';
 import type {
   ContactPoint,
   ServiceDescription,

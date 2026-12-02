@@ -1,4 +1,4 @@
-import type { KRef } from '@metamask/ocap-kernel';
+import type { KRef } from '@consensys/ocap-kernel';
 import { describe, it, expect } from 'vitest';
 
 import type { ObjectRegistry } from '../types.ts';

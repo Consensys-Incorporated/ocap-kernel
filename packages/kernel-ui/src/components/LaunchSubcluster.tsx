@@ -7,7 +7,7 @@ import {
   FontWeight,
   TextColor,
 } from '@metamask/design-system-react';
-import type { ClusterConfig } from '@metamask/ocap-kernel';
+import type { ClusterConfig } from '@consensys/ocap-kernel';
 import { useCallback, useState } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';

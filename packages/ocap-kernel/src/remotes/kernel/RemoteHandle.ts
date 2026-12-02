@@ -4,8 +4,8 @@ import { makePromiseKit } from '@endo/promise-kit';
 import {
   isTerminalSendError,
   PeerRestartedError,
-} from '@metamask/kernel-errors';
-import { Logger } from '@metamask/logger';
+} from '@consensys/kernel-errors';
+import { Logger } from '@consensys/logger';
 
 import {
   performDropImports,

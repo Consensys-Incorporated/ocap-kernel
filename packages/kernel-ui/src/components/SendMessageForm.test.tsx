@@ -1,5 +1,5 @@
-import { stringify } from '@metamask/kernel-utils';
-import type { KRef } from '@metamask/ocap-kernel';
+import { stringify } from '@consensys/kernel-utils';
+import type { KRef } from '@consensys/ocap-kernel';
 import { setupOcapKernelMock } from '@ocap/repo-tools/test-utils';
 import {
   render,
@@ -28,7 +28,7 @@ vi.mock('../hooks/useRegistry.ts', () => ({
   useRegistry: vi.fn(),
 }));
 
-vi.mock('@metamask/kernel-utils', async (importOriginal) => ({
+vi.mock('@consensys/kernel-utils', async (importOriginal) => ({
   ...(await importOriginal()),
   stringify: vi.fn(),
 }));

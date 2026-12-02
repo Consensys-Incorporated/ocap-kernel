@@ -16,7 +16,7 @@ export default defineConfig((args) => {
         globalSetup: ['./src/local/global-setup.ts'],
         setupFiles: [
           fileURLToPath(
-            import.meta.resolve('@metamask/kernel-shims/endoify-node'),
+            import.meta.resolve('@consensys/kernel-shims/endoify-node'),
           ),
         ],
         include: ['./src/local/**/*.local.test.ts'],

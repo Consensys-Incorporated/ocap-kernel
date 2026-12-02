@@ -5,8 +5,8 @@ import type { Passable } from '@endo/pass-style';
 import type {
   ExpectedKernelErrorCode,
   FatalKernelErrorCode,
-} from '@metamask/kernel-errors';
-import { makeDefaultExo } from '@metamask/kernel-utils';
+} from '@consensys/kernel-errors';
+import { makeDefaultExo } from '@consensys/kernel-utils';
 
 import { insistKRef } from '../types.ts';
 import type { KRef } from '../types.ts';

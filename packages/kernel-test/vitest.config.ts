@@ -18,7 +18,7 @@ export default defineConfig((args) => {
         ],
         setupFiles: [
           fileURLToPath(
-            import.meta.resolve('@metamask/kernel-shims/endoify-node'),
+            import.meta.resolve('@consensys/kernel-shims/endoify-node'),
           ),
         ],
         testTimeout: 30_000,

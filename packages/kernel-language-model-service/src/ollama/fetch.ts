@@ -10,7 +10,7 @@
  * use the fetch function from global scope to make requests to other hosts.
  */
 
-import { makeGuardedFetch } from '@metamask/kernel-utils';
+import { makeGuardedFetch } from '@consensys/kernel-utils';
 
 /**
  * Creates a fetch function that only allows requests to the specified hosts.

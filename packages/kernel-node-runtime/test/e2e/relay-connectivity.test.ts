@@ -1,7 +1,7 @@
 import type { Libp2p } from '@libp2p/interface';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { startRelay } from '@metamask/kernel-utils/libp2p';
-import { Kernel } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { startRelay } from '@consensys/kernel-utils/libp2p';
+import { Kernel } from '@consensys/ocap-kernel';
 import { createConnection } from 'node:net';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 

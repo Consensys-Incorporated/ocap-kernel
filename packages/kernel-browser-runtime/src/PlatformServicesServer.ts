@@ -1,29 +1,29 @@
 import {
   VatAlreadyExistsError,
   VatNotFoundError,
-} from '@metamask/kernel-errors';
-import { RpcClient, RpcService } from '@metamask/kernel-rpc-methods';
-import { isJsonRpcMessage } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+} from '@consensys/kernel-errors';
+import { RpcClient, RpcService } from '@consensys/kernel-rpc-methods';
+import { isJsonRpcMessage } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import type {
   VatId,
   VatConfig,
   SendRemoteMessage,
   StopRemoteComms,
   RemoteCommsOptions,
-} from '@metamask/ocap-kernel';
-import { initTransport } from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
+import { initTransport } from '@consensys/ocap-kernel';
 import {
   kernelRemoteMethodSpecs,
   platformServicesHandlers,
-} from '@metamask/ocap-kernel/rpc';
+} from '@consensys/ocap-kernel/rpc';
 import { serializeError } from '@metamask/rpc-errors';
-import { PostMessageDuplexStream } from '@metamask/streams/browser';
+import { PostMessageDuplexStream } from '@consensys/streams/browser';
 import type {
   PostMessageEnvelope,
   PostMessageTarget,
-} from '@metamask/streams/browser';
+} from '@consensys/streams/browser';
 import { isJsonRpcRequest, isJsonRpcResponse } from '@metamask/utils';
 import type { JsonRpcRequest } from '@metamask/utils';
 

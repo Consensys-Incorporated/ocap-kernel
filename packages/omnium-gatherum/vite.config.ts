@@ -1,6 +1,6 @@
 /// <reference types="vitest" />
 
-import { bundleVats } from '@metamask/kernel-utils/vite-plugins';
+import { bundleVats } from '@consensys/kernel-utils/vite-plugins';
 import {
   getDefines,
   getPackageDevAliases,

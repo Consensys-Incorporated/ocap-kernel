@@ -1,7 +1,7 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
 
-import { SampleGenerationError } from '@metamask/kernel-errors';
-import type { Logger } from '@metamask/logger';
+import { SampleGenerationError } from '@consensys/kernel-errors';
+import type { Logger } from '@consensys/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { makeTestStream } from '../../test-utils.ts';

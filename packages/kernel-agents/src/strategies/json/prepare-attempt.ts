@@ -1,5 +1,5 @@
-import { mergeDisjointRecords } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import { mergeDisjointRecords } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 
 import { makeEvaluator } from './evaluator.ts';
 import { CapabilitySpecMessage, UserMessage } from './messages.ts';

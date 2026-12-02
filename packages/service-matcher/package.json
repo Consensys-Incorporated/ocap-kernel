@@ -41,10 +41,10 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-language-model-service": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/ocap-kernel": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
-    "@metamask/kernel-language-model-service": "workspace:^",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/ocap-kernel": "workspace:^",
     "@metamask/superstruct": "^3.4.1",
     "@ocap/service-discovery-types": "workspace:^"
   },

@@ -32,7 +32,7 @@ See [subcluster](#subcluster).
 
 ### exo
 
-A remotable object created with `makeDefaultExo()` from `@metamask/kernel-utils/exo`. Exos
+A remotable object created with `makeDefaultExo()` from `@consensys/kernel-utils/exo`. Exos
 are the standard way to create objects that can be passed between [vats](#vat), stored in
 [baggage](#baggage), and invoked via `E()`. Do not use `Far()` from `@endo/far`.
 

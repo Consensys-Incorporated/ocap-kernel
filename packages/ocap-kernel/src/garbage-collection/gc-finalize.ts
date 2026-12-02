@@ -1,5 +1,5 @@
-import { delay } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import { delay } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 
 type GCFunction = () => void;
 

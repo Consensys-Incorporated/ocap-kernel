@@ -1,4 +1,4 @@
-import type { DuplexStream } from '@metamask/streams';
+import type { DuplexStream } from '@consensys/streams';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { describe, it, expect, vi } from 'vitest';
 

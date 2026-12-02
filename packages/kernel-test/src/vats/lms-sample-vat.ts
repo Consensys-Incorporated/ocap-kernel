@@ -1,7 +1,7 @@
 import type { ERef } from '@endo/eventual-send';
-import { makeSampleClient } from '@metamask/kernel-language-model-service';
-import type { SampleService } from '@metamask/kernel-language-model-service';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeSampleClient } from '@consensys/kernel-language-model-service';
+import type { SampleService } from '@consensys/kernel-language-model-service';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 import { unwrapTestLogger } from '../test-powers.ts';
 import type { TestPowers } from '../test-powers.ts';

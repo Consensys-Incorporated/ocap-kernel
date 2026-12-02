@@ -1,13 +1,13 @@
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
 import {
   Logger,
   makeConsoleTransport,
   makeArrayTransport,
-} from '@metamask/logger';
-import type { LogEntry } from '@metamask/logger';
-import type { AllowedGlobalName, KRef, VatId } from '@metamask/ocap-kernel';
+} from '@consensys/logger';
+import type { LogEntry } from '@consensys/logger';
+import type { AllowedGlobalName, KRef, VatId } from '@consensys/ocap-kernel';
 import { getWorkerFile } from '@ocap/nodejs-test-workers';
 import { describe, expect, it } from 'vitest';
 
