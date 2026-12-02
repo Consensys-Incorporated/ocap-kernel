@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-rpc-methods` to `@consensys/kernel-rpc-methods` ([#TBD](https://github.com/Consensys-Incorporated/ocap-kernel/pull/TBD))
+- **BREAKING:** Rename package from `@metamask/kernel-rpc-methods` to `@consensys/kernel-rpc-methods` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - `RpcClient` result-validation errors now include the individual struct failures, not just the top-level message ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005))
   - A union's own message names only the union, so a reply from a peer built against an older schema was indistinguishable from an ordinary bad value; the failures name the branch and the key
 

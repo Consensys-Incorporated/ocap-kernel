@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-cli` to `@consensys/kernel-cli` ([#TBD](https://github.com/Consensys-Incorporated/ocap-kernel/pull/TBD))
+- **BREAKING:** Rename package from `@metamask/kernel-cli` to `@consensys/kernel-cli` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - `daemon start` fails at once, naming `daemon.log`, when the daemon exits during startup, rather than after a 30s timeout ([#1215](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1215))
 - **BREAKING:** The `ocap` binary is `dist/app.js`, formerly `dist/app.mjs` ([#1186](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1186))
 - **BREAKING:** `daemon start`, `daemon exec`, `daemon redeem-url`, and `daemon queueMessage` fail on Windows ([#1157](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1157))

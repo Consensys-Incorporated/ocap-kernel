@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-ui` to `@consensys/kernel-ui` ([#TBD](https://github.com/Consensys-Incorporated/ocap-kernel/pull/TBD))
+- **BREAKING:** Rename package from `@metamask/kernel-ui` to `@consensys/kernel-ui` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - List each object the kernel has issued an ocap URL for, with a button that issues another URL for it to show, instead of reading the URLs out of settled promises in c-lists ([#1229](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1229))
 
 ### Removed

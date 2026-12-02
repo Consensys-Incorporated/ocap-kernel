@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-errors` to `@consensys/kernel-errors` ([#TBD](https://github.com/Consensys-Incorporated/ocap-kernel/pull/TBD))
+- **BREAKING:** Rename package from `@metamask/kernel-errors` to `@consensys/kernel-errors` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 
 ### Removed
 

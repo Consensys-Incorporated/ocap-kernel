@@ -53,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/ocap-kernel` to `@consensys/ocap-kernel` ([#TBD](https://github.com/Consensys-Incorporated/ocap-kernel/pull/TBD))
+- **BREAKING:** Rename package from `@metamask/ocap-kernel` to `@consensys/ocap-kernel` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - **BREAKING:** `revoke`, `pinVatRoot`, `unpinVatRoot`, `reapVats`, `reapRemotes`, `collectGarbage` and `registerKernelServiceObject` return promises ([#1303](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1303))
 - **BREAKING:** `revoke`, `pinVatRoot`, `unpinVatRoot`, `reapVats`, `reapRemotes`, `collectGarbage`, `registerKernelServiceObject`, `initIdentity`, `initRemoteComms` and `issueOcapURL` are refused once `stop` has begun or the run loop has died ([#1303](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1303))
 - **BREAKING:** `clearStorage`, `reset` and `terminateAllVats` are refused once the run loop has died; restart the kernel instead, with `resetStorage` to clear its state ([#1105](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1105))

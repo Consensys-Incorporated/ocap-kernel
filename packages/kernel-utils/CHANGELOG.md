@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-utils` to `@consensys/kernel-utils` ([#TBD](https://github.com/Consensys-Incorporated/ocap-kernel/pull/TBD))
+- **BREAKING:** Rename package from `@metamask/kernel-utils` to `@consensys/kernel-utils` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - **BREAKING:** `bundleVat` and `bundleVats` need the optional peer dependency `@endo/evasive-transform` ([#1331](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1331))
 - `stringify` includes an `AggregateError`'s `errors`, each with its own `cause` chain ([#1094](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1094))
 

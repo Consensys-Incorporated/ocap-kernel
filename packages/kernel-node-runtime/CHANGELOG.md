@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-node-runtime` to `@consensys/kernel-node-runtime` ([#TBD](https://github.com/Consensys-Incorporated/ocap-kernel/pull/TBD))
+- **BREAKING:** Rename package from `@metamask/kernel-node-runtime` to `@consensys/kernel-node-runtime` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - **BREAKING:** `makeKernel` throws on Windows ([#1157](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1157))
 - `makeKernel` gives the kernel store a `kernel-store`-tagged sub-logger. The SQLite driver's only diagnostic is the database path, at `debug`, so a daemon has to be run at that level to see it ([#1086](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1086))
 - **BREAKING:** `startRpcSocketServer` and `startDaemon` no longer serve `executeDBQuery`, `clearState`, or `terminateAllVats` by default; pass `devMode: true` to restore them ([#1034](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1034))
