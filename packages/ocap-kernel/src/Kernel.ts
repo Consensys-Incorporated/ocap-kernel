@@ -326,7 +326,7 @@ export class Kernel {
     // Always provide the kernel facet, even when there are no system subcluster
     // configs. The run queue may contain messages targeting the kernel facet kref
     // from a previous incarnation's system subclusters. If the facet is not
-    // registered, invokeKernelService throws and crashes the kernel queue.
+    // registered, their results are rejected as unreachable.
     // Ideally, orphaned messages would be purged before the queue starts, but
     // the run queue has no selective removal capability.
     this.provideFacet();
@@ -750,16 +750,20 @@ export class Kernel {
   async clearStorage(): Promise<void> {
     await this.#kernelQueue.enqueueInbox('clearStorage', () => {
       this.#kernelStore.clear();
-      this.#abandonQueuedWork(
-        new Error('Kernel storage was cleared; queued work was abandoned'),
-      );
-      return { value: undefined };
+      return {
+        value: undefined,
+        afterCommit: async () =>
+          this.#abandonQueuedWork(
+            new Error('Kernel storage was cleared; queued work was abandoned'),
+          ),
+      };
     });
   }
 
   /**
-   * Reject everyone waiting on queued work and drop it, for a kernel wiping its
-   * store.
+   * Reject everyone waiting on queued work and drop it, for a kernel that has
+   * wiped its store. Called once the wipe commits: one that rolls back leaves
+   * the work for the next start, and its callers to hear the run loop died.
    *
    * @param abandoned - What to tell them.
    */
@@ -988,12 +992,13 @@ export class Kernel {
       await this.#vatManager.terminateAllVats();
       this.#subclusterManager.clearSystemSubclusters();
       this.#resetKernelState();
-      // Last, after every await, so a request made during the reset is
-      // abandoned with the rest.
-      this.#abandonQueuedWork(
-        new Error('Kernel was reset; queued work was abandoned'),
-      );
-      return { value: undefined };
+      return {
+        value: undefined,
+        afterCommit: async () =>
+          this.#abandonQueuedWork(
+            new Error('Kernel was reset; queued work was abandoned'),
+          ),
+      };
     });
   }
 

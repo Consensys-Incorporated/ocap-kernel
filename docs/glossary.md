@@ -48,7 +48,9 @@ An object registered with the [kernel](#kernel) that [vats](#vat) can invoke via
 Kernel services run in the kernel's own context (not in a vat) and are registered using
 `kernel.registerKernelServiceObject()`. Because service implementations do not participate
 in the kernel's reference management, they cannot return [exos](#exo). Services marked
-`systemOnly` can only be accessed by [system subclusters](#system-subcluster). See the
+`systemOnly` can only be accessed by [system subclusters](#system-subcluster). A service is
+called once the [crank](#crank) that delivers a message to it has committed, so at most
+once for each message. See the
 [KernelServiceManager](../packages/ocap-kernel/src/KernelServiceManager.ts).
 
 ### supervisor

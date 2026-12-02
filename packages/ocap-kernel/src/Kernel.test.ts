@@ -121,6 +121,7 @@ const mocks = vi.hoisted(() => {
           this.killRunLoop(error as Error);
           throw error;
         }
+        await outcome.afterCommit?.();
         if ('failure' in outcome) {
           throw outcome.failure;
         }

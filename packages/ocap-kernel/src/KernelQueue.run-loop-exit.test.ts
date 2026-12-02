@@ -2,7 +2,12 @@ import { delay } from '@metamask/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 import type { Kernel } from './Kernel.ts';
-import { explosion, setUpRealKernel, watch } from '../test/real-kernel.ts';
+import {
+  explosion,
+  failCommit,
+  setUpRealKernel,
+  watch,
+} from '../test/real-kernel.ts';
 import type { RealKernel as Harness } from '../test/real-kernel.ts';
 
 /*
@@ -98,6 +103,18 @@ describe('a queueMessage caller the vat has not answered', () => {
       async ({ kernel }: Harness): Promise<void> => kernel.clearStorage(),
       CLEARED,
     ],
+    // Told nothing the rollback took back, such as its vat's death.
+    ...(['reset', 'clearStorage'] as const).map(
+      (method) =>
+        [
+          `${method} fails to commit`,
+          async ({ kernel, kernelDatabase }: Harness): Promise<void> => {
+            failCommit(kernelDatabase);
+            await kernel[method]().catch(() => undefined);
+          },
+          DEAD_RESULT,
+        ] as const,
+    ),
   ] as const)('is rejected when %s', async (_title, exit, reason) => {
     expect(await waitThrough(exit)).toBe(reason);
   });

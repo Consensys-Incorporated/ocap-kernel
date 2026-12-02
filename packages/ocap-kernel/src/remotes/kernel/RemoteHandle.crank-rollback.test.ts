@@ -565,8 +565,6 @@ describe('RemoteHandle across a crank boundary', () => {
           params: ['notify', abort ? [resolution, resolution] : [resolution]],
         }),
       );
-      // Its crank's flush is where a resolution an abort left behind would
-      // reach the caller.
       remote.receiveFromPeer(fromPeer(2));
       const failures: unknown[] = [];
       const running = kernelQueue.run(async (item) => {

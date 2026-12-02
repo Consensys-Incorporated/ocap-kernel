@@ -1324,8 +1324,6 @@ export class RemoteHandle implements RemoteEndpointHandle {
             ];
           },
         );
-        // Buffered for the crank's flush, so a host caller hears nothing an
-        // abort takes back.
         this.#kernelQueue.resolvePromises(this.remoteId, kResolutions, false);
         break;
       }

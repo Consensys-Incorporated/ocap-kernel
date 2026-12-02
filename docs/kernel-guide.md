@@ -316,7 +316,7 @@ When a vat calls `E(service).method(args)`:
 
 1. The vat issues a **syscall** sending a message to the service's kref.
 2. The kernel's **router** recognizes the target as a kernel service (not a vat).
-3. The **KernelServiceManager** deserializes the message and calls the method on the service object directly.
+3. Once the crank that delivered the message has committed, the **KernelServiceManager** calls the method on the service object. A service is called at most once for each message: a crash between the commit and the call loses the call.
 4. The result (or error) is resolved as a kernel promise, which is delivered back to the vat as a notification.
 
 This is transparent to the vat — it just looks like a normal `E()` call.
