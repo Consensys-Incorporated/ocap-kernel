@@ -17,11 +17,12 @@ jobs:
     steps:
       # Skip the install so no dependency code runs while the token can push.
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@722102dfa1f1c745a2ae726e61a488831fed8394 # main
         with:
           is-high-risk-environment: true
           ref: ${{ github.head_ref }}
           skip-install: true
+          # The last step pushes with the job token.
           persist-credentials: true
 
       - name: Dedupe and push

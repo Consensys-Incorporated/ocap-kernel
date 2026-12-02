@@ -10,10 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check changelog
-        uses: MetaMask/github-tools/.github/actions/check-changelog@93edec1bb8b415968cef809d8607bdddcd639cc3 # v1
-        with:
-          base-branch: ${{ github.event.pull_request.base.ref }}
-          head-ref: ${{ github.head_ref }}
-          labels: ${{ toJSON(github.event.pull_request.labels) }}
-          pr-number: ${{ github.event.pull_request.number }}
-          repo: ${{ github.repository }}
+        uses: Consensys-Incorporated/github-actions/check-changelog@722102dfa1f1c745a2ae726e61a488831fed8394 # main
