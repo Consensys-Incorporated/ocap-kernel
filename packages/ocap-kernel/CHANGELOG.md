@@ -90,6 +90,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `queueMessage` caller is answered once the crank that settles its message has committed, and the callers `reset` and `clearStorage` abandon are told once the wipe has. A crank that rolled back used to leave its caller with an answer the store had dropped ([#1359](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1359))
+- A kernel service is called once the crank that delivers a message to it has committed, so a crank that rolls back no longer calls it again when the message is redelivered. A crash between the commit and the call loses the call ([#1359](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1359))
+- A kernel service that rejects with a reason that cannot be converted to a string rejects the caller's result, which used to stay unresolved ([#1359](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1359))
 - An IO connection is hosted on `accept()` and released on `close()`, each in a crank of its own. An abort of the crank open at the time used to hand the vat a connection the store no longer had, or leave a closed one pinned until the next start ([#1335](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1335))
 - `stop` closes the kernel's IO listeners, and so does a boot that fails. They used to stay open, taking peers nothing would answer ([#1335](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1335))
 - A `close()` of an IO connection or listener that finishes after a `reset` releases nothing. It used to release its old kref, which the fresh store may have given to another object ([#1335](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1335))
