@@ -741,15 +741,14 @@ export class KernelQueue {
     const [kpid, rejected, data] = resolution;
     const subscription = this.subscriptions.get(kpid);
     if (subscription) {
+      // Read before the delete, so a store fault leaves the subscription for
+      // the dead run loop to reject.
+      const held = !rejected && this.#kernelStore.isResultHeld(kpid);
       this.subscriptions.delete(kpid);
       if (rejected) {
         subscription.reject(data);
       } else {
-        subscription.resolve(
-          this.#kernelStore.isResultHeld(kpid)
-            ? harden({ ...data, kpid })
-            : data,
-        );
+        subscription.resolve(held ? harden({ ...data, kpid }) : data);
       }
     }
   }

@@ -326,7 +326,7 @@ export class Kernel {
     // Always provide the kernel facet, even when there are no system subcluster
     // configs. The run queue may contain messages targeting the kernel facet kref
     // from a previous incarnation's system subclusters. If the facet is not
-    // registered, invokeKernelService throws and crashes the kernel queue.
+    // registered, their results are rejected as unreachable.
     // Ideally, orphaned messages would be purged before the queue starts, but
     // the run queue has no selective removal capability.
     this.provideFacet();

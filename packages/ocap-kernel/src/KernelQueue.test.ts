@@ -2229,6 +2229,37 @@ describe('KernelQueue', () => {
       expect(reject).not.toHaveBeenCalled();
     });
 
+    it('tells the caller the run loop died when reading its hold fails', async () => {
+      const spies = { resolve: vi.fn(), reject: vi.fn() };
+      kernelQueue.subscriptions.set(asKRef('kp1'), spies);
+      (kernelStore.getKernelPromise as unknown as MockInstance).mockReturnValue(
+        { state: 'unresolved', decider: 'v1', subscribers: [] },
+      );
+      const fault = new Error('store fault');
+      // The crank reads it once too; the fault is for the read after the commit.
+      (kernelStore.isResultHeld as unknown as MockInstance)
+        .mockReturnValueOnce(false)
+        .mockImplementationOnce(() => {
+          throw fault;
+        });
+
+      await runACrankWhile(
+        () =>
+          kernelQueue.resolvePromises(
+            v1,
+            [[asKRef('kp1'), false, { body: '"answer"', slots: [] }]],
+            false,
+          ),
+        { diesOf: fault },
+      );
+
+      expect(spies.reject).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          message: expect.stringContaining('Kernel run loop died'),
+        }),
+      );
+    });
+
     it('calls resolve at once when no crank is open', () => {
       const resolve = vi.fn();
       kernelQueue.subscriptions.set(asKRef('kp1'), {
