@@ -38,7 +38,15 @@ describe('agent vat (e2e)', () => {
  * @param strategy - The strategy under test.
  */
 function runStrategy(strategy: AgentStrategy): void {
-  const run = async (parameters: {
+  // The json agent can only invoke capabilities, not run code, so it always
+  // gets the math ones to compute with.
+  const baseCapabilities =
+    strategy === 'json' ? ['count', 'add', 'multiply'] : [];
+
+  const run = async ({
+    capabilities = [],
+    ...parameters
+  }: {
     intent: string;
     capabilities?: string[];
     invocationBudget?: number;
@@ -56,6 +64,7 @@ function runStrategy(strategy: AgentStrategy): void {
       parameters: {
         model: LMS_CHAT_MODEL,
         maxTokens,
+        capabilities: [...new Set([...baseCapabilities, ...capabilities])],
         ...parameters,
       },
       chat,
