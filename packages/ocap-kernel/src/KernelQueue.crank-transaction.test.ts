@@ -75,7 +75,8 @@ describe('a crank that dies after recording a vat death', () => {
 
     return {
       kernelStore: kernelStore as unknown as ReturnType<typeof makeKernelStore>,
-      told: () => reject.mock.calls.map(([reason]) => reason.message),
+      told: () =>
+        reject.mock.calls.map(([reason]) => reason?.message ?? reason),
     };
   }
 
@@ -218,8 +219,8 @@ describe('a crank whose transaction SQLite rolls back mid-delivery', () => {
 });
 
 /**
- * The audit runs while the crank can still be rolled back, which means it runs
- * before the flush moves buffered items onto the run queue.
+ * The audit runs before the flush moves buffered items onto the run queue, so
+ * it has to count what the crank buffer holds.
  */
 describe('the reference count audit inside a crank', () => {
   it('accepts a delivery that buffered a send', async () => {

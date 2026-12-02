@@ -499,37 +499,66 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).not.toHaveBeenCalled();
     });
 
-    it('handles unknown method with result', async () => {
-      const testService = {
-        existingMethod: () => 'test',
-      };
+    it.each(['unknownMethod', 'name', 'length'])(
+      'rejects the result of a call to %s',
+      async (method) => {
+        const testService = {
+          existingMethod: () => 'test',
+        };
 
-      const registered = serviceManager.registerKernelServiceObject(
-        'testService',
-        testService,
-      );
+        const registered = serviceManager.registerKernelServiceObject(
+          'testService',
+          testService,
+        );
 
-      const message: KernelMessage = {
-        methargs: kser(['unknownMethod', []]),
-        result: asKRef('kp123'),
-      };
+        const message: KernelMessage = {
+          methargs: kser([method, []]),
+          result: asKRef('kp123'),
+        };
 
-      await serviceManager.invokeKernelService(registered.kref, message)?.();
-      await delay();
+        await serviceManager.invokeKernelService(registered.kref, message)?.();
+        await delay();
 
-      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
-        'kernel',
-        [
+        expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+          'kernel',
           [
-            'kp123',
-            true,
-            expect.objectContaining({
-              body: expect.stringContaining('unknownMethod'),
-            }),
+            [
+              'kp123',
+              true,
+              expect.objectContaining({
+                body: expect.stringContaining(method),
+              }),
+            ],
           ],
-        ],
-        false,
+          false,
+        );
+      },
+    );
+
+    it.each([
+      ['a method that is not a string', [42, []]],
+      ['arguments that are not an array', ['testMethod', 'nope']],
+    ])('rejects the result of a message with %s', (_what, methargs) => {
+      const { kref } = serviceManager.registerKernelServiceObject(
+        'testService',
+        { testMethod: () => 'test' },
       );
+
+      const afterCommit = serviceManager.invokeKernelService(kref, {
+        methargs: kser(methargs),
+        result: asKRef('kp123'),
+      });
+
+      expect(afterCommit).toBeUndefined();
+      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith('kernel', [
+        [
+          'kp123',
+          true,
+          expect.objectContaining({
+            body: expect.stringContaining('DELIVERY_FAILED'),
+          }),
+        ],
+      ]);
     });
 
     it('handles unknown method without result', async () => {

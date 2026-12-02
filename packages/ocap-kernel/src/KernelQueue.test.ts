@@ -72,7 +72,7 @@ describe('KernelQueue', () => {
       getGCActions: vi.fn().mockReturnValue([]),
       startCrank: vi.fn(),
       endCrank: vi.fn(),
-      // From the calls, so a test that replaces either still opens the crank.
+      // Counted from the calls, so a test that replaces either still opens the crank.
       isInCrank: vi.fn(
         () =>
           vi.mocked(kernelStore.startCrank).mock.calls.length >
@@ -1716,33 +1716,33 @@ describe('KernelQueue', () => {
   describe('abort with terminate', () => {
     const terminateInfo = { body: '"vat terminated"', slots: [] };
 
-    it.each([
-      {
-        what: 'rejects the JS subscription for the aborted send item once the crank commits',
+    it.each<[string, () => void, unknown]>([
+      [
+        'rejects the caller of the aborted send once the crank commits',
         // Thrown by the next crank, so that this one commits.
-        arrange: (): void => {
+        (): void => {
           (kernelStore.startCrank as unknown as MockInstance)
             .mockImplementationOnce(() => undefined)
             .mockImplementation(() => {
               throw new Error(KILL_RUN_LOOP);
             });
         },
-        told: terminateInfo,
-      },
-      {
-        what: 'tells the JS subscription the run loop died when the crank throws',
-        arrange: (): void => {
+        terminateInfo,
+      ],
+      [
+        'tells the caller the run loop died when the crank throws',
+        (): void => {
           (
             kernelStore.collectGarbage as unknown as MockInstance
           ).mockImplementation(() => {
             throw new Error(KILL_RUN_LOOP);
           });
         },
-        told: expect.objectContaining({
+        expect.objectContaining({
           message: expect.stringContaining('Kernel run loop died'),
         }),
-      },
-    ])('$what', async ({ arrange, told }) => {
+      ],
+    ])('%s', async (_what, arrange, told) => {
       const rejectSpy = vi.fn();
       kernelQueue.subscriptions.set(asKRef('kp99'), {
         resolve: vi.fn(),
@@ -2151,7 +2151,7 @@ describe('KernelQueue', () => {
     });
   });
 
-  describe('answering kernel subscribers', () => {
+  describe('answering kernel subscriptions', () => {
     it.each([
       { how: 'resolve', immediate: false },
       { how: 'reject', immediate: false },
@@ -2192,6 +2192,9 @@ describe('KernelQueue', () => {
 
         expect(answeredBeforeCommit).toBe(false);
         expect(spies[how]).toHaveBeenCalledExactlyOnceWith(value);
+        expect(
+          spies[how === 'resolve' ? 'reject' : 'resolve'],
+        ).not.toHaveBeenCalled();
       },
     );
 

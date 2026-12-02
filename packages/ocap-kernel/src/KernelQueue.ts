@@ -122,7 +122,7 @@ export class KernelQueue {
   /** Work from outside the run loop, each item taken in a crank of its own. */
   readonly #inbox: InboxItem[] = [];
 
-  /** The inbox item whose crank is open, answered once it commits. */
+  /** The inbox item being carried out, answered after its `afterCommit`. */
   #inboxInFlight: InboxItem | undefined;
 
   /** Set by `endRunLoop`, and resolved once the loop has ended. */
@@ -291,12 +291,12 @@ export class KernelQueue {
           await wakeUpPromise;
         }
       }
-      // Outside the `finally`, so a crank that threw never reaches it: the
-      // writes this reports on are not there to report. The subscribers come
-      // first, so an `afterCommit` that throws cannot leave them to hear that
-      // the run loop died. Guarded rather than `await afterCommit?.()`, which
+      // Outside the `finally`, so a crank that threw reaches neither: the
+      // writes they report on are not there to report. Subscriptions come
+      // first, so an `afterCommit` that throws cannot leave their callers to
+      // hear that the run loop died. Guarded rather than `await afterCommit?.()`, which
       // would yield a microtask on every crank.
-      this.#answerKernelSubscribers();
+      this.#answerKernelSubscriptions();
       if (afterCommit) {
         await afterCommit();
       }
@@ -327,7 +327,7 @@ export class KernelQueue {
    * the crank commits.
    * @returns A promise for the outcome's `value`, given once the crank commits.
    * It rejects with the outcome's `failure`; with what killed the run loop if
-   * its crank did; with the dead-loop error if the loop dies before taking it;
+   * its crank or its `afterCommit` did; with the dead-loop error if the loop dies before taking it;
    * with the error a `reset` or `clearStorage` discards it with; and at once if
    * the loop has died or stopped, or is ending.
    */
@@ -720,10 +720,10 @@ export class KernelQueue {
   }
 
   /**
-   * Answer the kernel subscribers of promises resolved in the crank that has
+   * Answer the kernel subscriptions of promises resolved in the crank that has
    * just committed.
    */
-  #answerKernelSubscribers(): void {
+  #answerKernelSubscriptions(): void {
     const resolutions = this.#resolvedWithKernelSubscription;
     this.#resolvedWithKernelSubscription = [];
     for (const resolution of resolutions) {
@@ -1181,8 +1181,9 @@ export class KernelQueue {
    * Process a set of promise resolutions coming from an endpoint.
    * Pass `immediate` false from inside a crank: notifications and messages
    * queued on each promise then wait for the crank buffer's flush, which an
-   * aborted crank skips. A kernel subscriber is answered once the open crank
-   * commits whatever `immediate` is, or at once if no crank is open.
+   * aborted crank skips. A kernel subscription is answered once the open
+   * crank commits, whatever `immediate` is, unless an abort undoes the
+   * resolution first; at once if no crank is open.
    *
    * @param endpointId - The endpoint doing the resolving, if there is one.
    * @param resolutions - One or more resolutions, to be processed as a group.

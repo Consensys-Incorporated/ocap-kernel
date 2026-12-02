@@ -181,7 +181,7 @@ describe('KernelRouter', () => {
         );
       });
 
-      it('hands a send to a kernel service, with its call for after the commit', async () => {
+      it("returns a kernel service's call as the crank's afterCommit", async () => {
         const afterCommit = async (): Promise<void> => undefined;
         mockInvokeKernelService.mockReturnValueOnce(afterCommit);
         (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(

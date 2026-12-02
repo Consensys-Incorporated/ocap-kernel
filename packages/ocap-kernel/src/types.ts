@@ -987,8 +987,8 @@ export type CrankResult = {
  * crank has committed. A `failure` is for the caller's own error, such as
  * naming a vat that does not exist; the work's writes stand unless `abort`
  * is set too, which rolls them back as a failed delivery's are. `terminate`
- * ends a vat in the crank, as a delivery's does; `afterCommit` runs before the
- * caller is told.
+ * ends a vat in the crank, as a delivery's does; `afterCommit` runs once the
+ * crank commits, after an abort too, and before the caller is told.
  */
 export type InboxOutcome<Value> = (
   | { value: Value; failure?: never; abort?: never }

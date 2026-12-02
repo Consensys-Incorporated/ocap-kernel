@@ -40,13 +40,10 @@ type KernelServiceManagerConstructorProps = {
  * @returns Its message.
  */
 const describe = (problem: unknown): string => {
-  if (problem instanceof Error) {
-    return problem.message;
-  }
   try {
-    return String(problem);
+    return String(problem instanceof Error ? problem.message : problem);
   } catch {
-    // An object with no prototype, say.
+    // An object with no prototype, say, or a revoked proxy.
     return 'a reason that cannot be printed';
   }
 };
@@ -266,9 +263,13 @@ export class KernelServiceManager {
 
   /**
    * Take delivery of a message to a kernel service. The service is called
-   * once the crank commits, so that a crank that rolls back, and delivers the
-   * message again, does not call it twice; a crash between the commit and the
-   * call loses the call. The result is not awaited: a service method may
+   * once the crank commits: a call made inside the crank would be made again
+   * when a crank that rolled back has its message redelivered. A crash between
+   * the commit and the call loses the call, and the message's result is never
+   * settled. Once the crank commits the kernel holds no reference to the
+   * message's arguments, so a service must use an object it was passed, or
+   * queue the use, before its first `await`. The result is not awaited: a
+   * service method may
    * itself wait for a crank, which could not start while the run loop waited
    * on it. The result promise is resolved in a crank of its own once the
    * method settles.
@@ -276,7 +277,8 @@ export class KernelServiceManager {
    * @param target - The target kref of the service.
    * @param message - The message to invoke the service with.
    * @returns The crank's `afterCommit`, which calls the service, or undefined
-   * if nothing is registered for `target`.
+   * if the message was refused in the crank: nothing is registered for
+   * `target`, or the method is not a string or the arguments not an array.
    */
   invokeKernelService(
     target: KRef,
@@ -305,9 +307,17 @@ export class KernelServiceManager {
       return undefined;
     }
     const { methargs, result } = message;
-    const [method, args] = kunser(methargs) as [string, unknown[]];
-    assert.typeof(method, 'string');
-    assert(Array.isArray(args));
+    let method: string;
+    let args: unknown[];
+    try {
+      [method, args] = kunser(methargs) as [string, unknown[]];
+      assert.typeof(method, 'string');
+      assert(Array.isArray(args));
+    } catch (problem) {
+      // The sender's doing, and a throw would kill the run loop at every start.
+      this.#failMessage(result, 'DELIVERY_FAILED', problem);
+      return undefined;
+    }
     const service = kernelService.service as Record<
       string,
       (...methodArgs: unknown[]) => unknown
@@ -315,9 +325,13 @@ export class KernelServiceManager {
 
     return async () => {
       // Use E() so this works for both local objects and remote presences
-      // (CapTP proxies whose methods aren't enumerable).
-      // oxlint-disable-next-line typescript/no-non-null-assertion
-      Promise.resolve(E(service)[method]!(...args))
+      // (CapTP proxies whose methods aren't enumerable). It can throw, for a
+      // method named `name` or `length` say; the executor turns that into a
+      // rejection, where a throw from here would kill the run loop.
+      new Promise((resolve) => {
+        // oxlint-disable-next-line typescript/no-non-null-assertion
+        resolve(E(service)[method]!(...args));
+      })
         .then(async (resultValue) =>
           result ? this.#settle([result, false, kser(resultValue)]) : undefined,
         )

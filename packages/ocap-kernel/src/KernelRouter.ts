@@ -82,7 +82,7 @@ export class KernelRouter {
 
   /**
    * Takes delivery of a message to a kernel service, returning the call to
-   * make once the crank commits.
+   * make once the crank commits, or undefined if it refused the message.
    */
   readonly #invokeKernelService: (
     target: KRef,
@@ -123,7 +123,7 @@ export class KernelRouter {
    * @param options.kernelStore - The kernel's store.
    * @param options.kernelQueue - The kernel's queue.
    * @param options.getEndpoint - A function that returns an endpoint handle for a given endpoint id.
-   * @param options.invokeKernelService - A function that takes delivery of a message to a kernel service, returning the call to make once the crank commits.
+   * @param options.invokeKernelService - A function that takes delivery of a message to a kernel service.
    * @param options.restartVat - A function that replaces a vat's worker.
    * @param options.terminateVat - A function that ends a vat.
    * @param options.applyIncarnationChange - A function that records a peer's incarnation change.
@@ -468,7 +468,7 @@ export class KernelRouter {
    *
    * @param target - The kernel reference of the target service object.
    * @param message - The message to deliver to the service.
-   * @returns The crank result: a delivery to the kernel, and the call to the service for once it commits.
+   * @returns The crank result, whose `afterCommit` calls the service.
    */
   #deliverKernelServiceMessage(
     target: KRef,
