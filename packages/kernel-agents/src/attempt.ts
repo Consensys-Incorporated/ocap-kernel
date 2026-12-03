@@ -1,9 +1,8 @@
 import { SampleGenerationError } from '@metamask/kernel-errors';
-import type { LanguageModel } from '@metamask/kernel-language-model-service';
 import type { Logger } from '@metamask/logger';
 
 import type { Message, MessageTypeBase } from './types/messages.ts';
-import type { PREP, Progress } from './types.ts';
+import type { PREP, Progress, Query, SampleResponse } from './types.ts';
 import { withRetries } from './utils.ts';
 
 export const doAttempt = async <
@@ -11,10 +10,18 @@ export const doAttempt = async <
   State extends Message<MessageTypeBase>[],
   Action extends Message<MessageTypeBase>,
   Observation extends Message<MessageTypeBase>,
+  Prompt = string,
+  Response extends object = SampleResponse,
 >(
-  [prompter, reader, evaluator, printer]: PREP<State, Action, Observation>,
+  [prompter, reader, evaluator, printer]: PREP<
+    State,
+    Action,
+    Observation,
+    Prompt,
+    Response
+  >,
   progress: Progress<Result, State>,
-  languageModel: LanguageModel<unknown, { response: string }>,
+  query: Query<Prompt, Response>,
   {
     maxSteps = 10,
     maxRetries = 3,
@@ -36,8 +43,8 @@ export const doAttempt = async <
         const { prompt, readerArgs } = prompter(history);
 
         // Act
-        const { stream, abort } = await languageModel.sample(prompt);
-        const action = await reader({ stream, abort, ...readerArgs });
+        const response = await query(prompt);
+        const action = await reader({ ...response, ...readerArgs });
 
         // Step
         const outcome = await evaluator(history, action);
