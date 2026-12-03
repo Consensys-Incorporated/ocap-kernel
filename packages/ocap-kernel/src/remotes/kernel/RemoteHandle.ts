@@ -35,7 +35,7 @@ const DELAYED_ACK_MS = 50;
 /** Maximum retransmission attempts before giving up. */
 const MAX_RETRIES = 3;
 
-/** Maximum number of pending messages awaiting ACK. */
+/** Unacknowledged messages at which a send or a URL redemption is refused. */
 const MAX_PENDING_MESSAGES = 200;
 
 type RemoteHandleConstructorProps = {

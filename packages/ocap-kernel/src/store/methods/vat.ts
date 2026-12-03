@@ -6,7 +6,6 @@ import { getObjectMethods } from './object.ts';
 import { getPromiseMethods } from './promise.ts';
 import { getReachableMethods } from './reachable.ts';
 import { getRemoteMethods } from './remote.ts';
-import { insistRRef, isRemoteId } from '../../types.ts';
 import type {
   EndpointId,
   KRef,
@@ -440,11 +439,6 @@ export function getVatMethods(ctx: StoreContext) {
     const { isPromise, context, direction } = parseRef(eref);
     assert(context === 'vat' || context === 'remote', `${eref} is not an ERef`);
     assert(direction === 'export', `${eref} is not an export reference`);
-    // A peer's refs arrive unchecked, and one stored as it came is thrown on
-    // when the kernel next names it to that peer.
-    if (isRemoteId(endpointId)) {
-      insistRRef(eref);
-    }
     let kref;
     if (isPromise) {
       kref = initKernelPromise()[0];

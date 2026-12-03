@@ -91,7 +91,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A notify, GC action or reap that cannot be handed to a remote, such as one too large to serialize, is logged and dropped instead of killing the run loop ([#1371](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1371))
-- A message from a peer that names a malformed reference, such as `ro+abc`, is discarded. The reference used to be stored, and to kill the run loop when the kernel next named it to the peer ([#1371](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1371))
+- A message from a peer that names a malformed reference, such as `ro+abc`, is discarded. The reference used to be stored, and to kill the run loop when the kernel next named it to the peer, and again at every start ([#1371](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1371))
 - A `queueMessage` caller is answered once the crank that settles its result has committed, and `reset` and `clearStorage` tell the callers they abandon once the wipe has. A crank that rolled back used to leave its caller with an answer the store had dropped ([#1359](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1359))
 - **BREAKING:** A kernel service is called once the crank that delivers a message to it has committed, so at most once for each message. A message redelivered after its crank rolled back used to call the service a second time ([#1359](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1359))
 - A message to a kernel service whose method is not a string, or whose arguments are not an array, rejects its result. It used to stop the kernel, and again at every start ([#1359](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1359))

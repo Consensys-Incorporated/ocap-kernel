@@ -1015,7 +1015,7 @@ describe('RemoteManager', () => {
       const remote = await remoteFor(remoteManager, 'new-peer');
       expect(remote).toBeDefined();
       await expect(remote.deliverInbound(message)).rejects.toThrow(
-        'ko1 is not an ERef',
+        'not a valid RRef',
       );
     });
 
