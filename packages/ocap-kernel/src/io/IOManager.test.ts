@@ -1,4 +1,3 @@
-import { delay } from '@metamask/kernel-utils';
 import { Logger } from '@metamask/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
@@ -8,6 +7,7 @@ import type { IOChannel, IOListener, IOListenerFactory } from './types.ts';
 import type { KernelQueue } from '../KernelQueue.ts';
 import type { KernelService } from '../KernelServiceManager.ts';
 import type { IOConfig, KRef } from '../types.ts';
+import { makeHeldKernelQueue } from '../../test/kernel-queue.ts';
 
 const makeChannel = (): IOChannel => ({
   read: vi.fn().mockResolvedValue('data'),
@@ -22,45 +22,6 @@ const makeListener = (): IOListener => ({
 
 /** The vat-facing shape of a listener service, for driving it in tests. */
 type ListenerFacet = { accept: () => Promise<unknown> };
-
-/**
- * A queue whose inbox holds each item until `drain` runs it, as the run loop
- * holds one until its crank.
- *
- * @returns The queue, its `enqueueInbox` mock, and a function that runs what
- * the inbox holds.
- */
-const makeKernelQueue = (): {
-  kernelQueue: KernelQueue;
-  enqueueInbox: Mock<KernelQueue['enqueueInbox']>;
-  drain: () => Promise<void>;
-} => {
-  const held: (() => Promise<void>)[] = [];
-  const enqueueInbox = vi.fn<KernelQueue['enqueueInbox']>(
-    async (_what, work) =>
-      new Promise((resolve, reject) => {
-        held.push(async () => {
-          const outcome = await work();
-          if ('failure' in outcome) {
-            reject(outcome.failure as Error);
-          } else {
-            resolve(outcome.value);
-          }
-        });
-      }),
-  );
-  return {
-    kernelQueue: { enqueueInbox } as unknown as KernelQueue,
-    enqueueInbox,
-    drain: async () => {
-      // A macrotask, so a service method reaches its inbox call first.
-      await delay(0);
-      for (const run of held.splice(0)) {
-        await run();
-      }
-    },
-  };
-};
 
 type IOManagerOptions = ConstructorParameters<typeof IOManager>[0];
 
@@ -86,7 +47,7 @@ describe('IOManager', () => {
   };
 
   beforeEach(() => {
-    ({ kernelQueue, enqueueInbox, drain } = makeKernelQueue());
+    ({ kernelQueue, enqueueInbox, drain } = makeHeldKernelQueue());
     listeners = [];
     registeredServices = new Map();
     nextAnonymousId = 0;

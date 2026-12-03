@@ -1,45 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { ObjectHost } from './ObjectHost.ts';
-import type { KernelQueue } from '../KernelQueue.ts';
 import type { KRef } from '../types.ts';
-
-type InboxWork = Parameters<KernelQueue['enqueueInbox']>[1];
-
-/**
- * A queue whose inbox holds each item until `drain` runs it, as the run loop
- * holds one until its crank.
- *
- * @returns The queue, its inbox spy, and a function that runs what it holds.
- */
-const makeKernelQueue = () => {
-  const held: (() => Promise<void>)[] = [];
-  const enqueueInbox = vi.fn(
-    async (_what: string, work: InboxWork) =>
-      new Promise((resolve, reject) => {
-        held.push(async () => {
-          const outcome = await work();
-          if ('failure' in outcome) {
-            reject(outcome.failure as Error);
-          } else {
-            resolve(outcome.value);
-          }
-        });
-      }),
-  );
-  return {
-    kernelQueue: { enqueueInbox } as unknown as KernelQueue,
-    enqueueInbox,
-    drain: async () => {
-      for (const run of held.splice(0)) {
-        await run();
-      }
-    },
-  };
-};
+import { makeHeldKernelQueue } from '../../test/kernel-queue.ts';
 
 const makeHost = () => {
-  const { kernelQueue, enqueueInbox, drain } = makeKernelQueue();
+  const { kernelQueue, enqueueInbox, drain } = makeHeldKernelQueue();
   let nextKref = 0;
   const registerAnonymous = vi.fn(() => {
     nextKref += 1;
