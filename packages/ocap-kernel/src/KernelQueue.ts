@@ -33,8 +33,8 @@ import { Fail } from './utils/assert.ts';
  * The most arrivals held for one remote at once, matching the window a peer
  * keeps unacknowledged (`MAX_PENDING_MESSAGES` in `RemoteHandle.ts`). A peer
  * goes past it only after giving up on a window this kernel still holds, or
- * with GC deliveries and `redeemURL` replies, which are exempt from that
- * window.
+ * with notifies, GC deliveries and `redeemURL` replies, which are exempt from
+ * that window.
  */
 const MAX_ARRIVALS_PER_REMOTE = 200;
 

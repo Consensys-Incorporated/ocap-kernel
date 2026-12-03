@@ -585,8 +585,10 @@ export class KernelRouter {
     // promise in the batch here, since the endpoint can never refer to a
     // settled promise by that eref again. Left alone for now because the
     // debug UI discovers exported ocap URLs by scanning these entries.
-    return await this.#deliverUnlessLost(endpointId, async () =>
-      endpoint.deliverNotify(resolutions),
+    return await this.#deliverOrDrop(
+      endpointId,
+      `notify of ${kpid}`,
+      async () => endpoint.deliverNotify(resolutions),
     );
   }
 
@@ -638,7 +640,7 @@ export class KernelRouter {
     const delivered = isRemoteId(endpointId)
       ? erefs.map((eref) => this.#kernelStore.invertRRef(eref as RRef))
       : erefs;
-    return await this.#deliverUnlessLost(endpointId, async () =>
+    return await this.#deliverOrDrop(endpointId, type, async () =>
       endpoint[GC_DELIVERY[type]](delivered),
     );
   }
@@ -708,9 +710,37 @@ export class KernelRouter {
     if (!endpoint) {
       return { didDelivery: endpointId };
     }
-    return await this.#deliverUnlessLost(endpointId, async () =>
+    return await this.#deliverOrDrop(endpointId, 'bringOutYourDead', async () =>
       endpoint.deliverBringOutYourDead(),
     );
+  }
+
+  /**
+   * Make a delivery that has nobody to report to, and drop one a remote's
+   * handle throws on.
+   *
+   * @param endpointId - The endpoint the delivery is addressed to.
+   * @param what - What is being delivered, for the log.
+   * @param deliver - Makes the delivery.
+   * @returns The crank outcome.
+   */
+  async #deliverOrDrop(
+    endpointId: EndpointId,
+    what: string,
+    deliver: () => Promise<CrankResult>,
+  ): Promise<CrankResult> {
+    try {
+      return await this.#deliverUnlessLost(endpointId, deliver);
+    } catch (error) {
+      if (!isRemoteId(endpointId) || isStoreFault(error)) {
+        throw error;
+      }
+      this.#logger?.error(
+        `Dropped ${what} for ${endpointId}, which could not be delivered:`,
+        error,
+      );
+      return harden({ didDelivery: endpointId });
+    }
   }
 
   /**

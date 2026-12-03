@@ -512,6 +512,12 @@ describe('vat store methods', () => {
         'is not an ERef',
       );
     });
+
+    it.each(['ro+abc', 'o+42'])('refuses %s from a remote', (eref) => {
+      expect(() =>
+        vatMethods.exportFromEndpoint('r1' as RemoteId, eref as ERef),
+      ).toThrow('not a valid RRef');
+    });
   });
 
   describe('isVatActive', () => {

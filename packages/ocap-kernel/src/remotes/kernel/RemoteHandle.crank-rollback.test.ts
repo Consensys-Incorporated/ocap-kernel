@@ -317,9 +317,11 @@ describe('RemoteHandle across a crank boundary', () => {
       for (let i = 0; i < CAPACITY; i += 1) {
         await remote.deliverNotify([]);
       }
-      await expect(remote.deliverNotify([])).rejects.toThrow(
-        `pending queue at capacity (${CAPACITY})`,
-      );
+      await expect(
+        remote.deliverMessage(asRRef('ro+1'), {
+          methargs: { body: '["m",[]]', slots: [] },
+        }),
+      ).rejects.toThrow(`pending queue at capacity (${CAPACITY})`);
       kernelStore.rollbackCrank('delivery');
       kernelStore.endCrank();
 
