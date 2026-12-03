@@ -33,6 +33,8 @@
     "test": "vitest run --config vitest.config.ts",
     "test:clean": "yarn test --no-cache --coverage.clean",
     "test:dev": "yarn test --mode development",
+    "test:e2e:local": "vitest run --config vitest.config.local.ts",
+    "test:e2e:local:llama-cpp": "LMS_PROVIDER=llama-cpp yarn test:e2e:local",
     "test:types": "tsc --project tsconfig.json",
     "test:verbose": "yarn test --reporter verbose",
     "test:watch": "vitest --config vitest.config.ts",
