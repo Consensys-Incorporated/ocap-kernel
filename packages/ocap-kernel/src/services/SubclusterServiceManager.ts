@@ -48,6 +48,16 @@ export type SubclusterServiceFactory = (options: {
   host: ObjectHostFacet;
 }) => SubclusterServiceInstance | Promise<SubclusterServiceInstance>;
 
+/**
+ * A per-subcluster service: its name, the factory for each subcluster's
+ * instance, and whether only system subclusters may name it.
+ */
+export type SubclusterServiceRegistration = {
+  name: string;
+  factory: SubclusterServiceFactory;
+  systemOnly?: boolean;
+};
+
 type Registration = {
   factory: SubclusterServiceFactory;
   systemOnly: boolean;
@@ -138,16 +148,17 @@ export class SubclusterServiceManager {
   /**
    * Register a per-subcluster service.
    *
-   * @param name - The name subclusters give in `services`.
-   * @param factory - Makes each subcluster's instance.
-   * @param options - Registration options.
-   * @param options.systemOnly - Whether only system subclusters may name it.
+   * @param registration - The registration.
+   * @param registration.name - The name subclusters give in `services`.
+   * @param registration.factory - Makes each subcluster's instance.
+   * @param registration.systemOnly - Whether only system subclusters may
+   * name it.
    */
-  register(
-    name: string,
-    factory: SubclusterServiceFactory,
-    { systemOnly = false }: { systemOnly?: boolean } = {},
-  ): void {
+  register({
+    name,
+    factory,
+    systemOnly = false,
+  }: SubclusterServiceRegistration): void {
     if (isScopedServiceName(name)) {
       throw new Error(`Service name "${name}" is reserved`);
     }
@@ -312,8 +323,4 @@ harden(SubclusterServiceManager);
  */
 export type KernelServiceRegistration =
   | { name: string; service: object }
-  | {
-      name: string;
-      perSubcluster: SubclusterServiceFactory;
-      systemOnly?: boolean;
-    };
+  | SubclusterServiceRegistration;

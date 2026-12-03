@@ -3,37 +3,16 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { SubclusterServiceManager } from './SubclusterServiceManager.ts';
 import type { SubclusterServiceFactory } from './SubclusterServiceManager.ts';
-import type { KernelQueue } from '../KernelQueue.ts';
 import type { KernelService } from '../KernelServiceManager.ts';
 import { markStoreFaults } from '../store/utils/store-fault.ts';
 import type { KRef } from '../types.ts';
 import { asKRef, asSubclusterId } from '../../test/branded.ts';
+import { makeImmediateKernelQueue } from '../../test/kernel-queue.ts';
 
 const s1 = asSubclusterId('s1');
 const s2 = asSubclusterId('s2');
 
 type Session = { open: () => Promise<KRef> };
-
-/**
- * A queue whose inbox runs each item at once, as before the run loop starts.
- *
- * @returns The queue.
- */
-const makeKernelQueue = (): KernelQueue =>
-  ({
-    enqueueInbox: vi.fn(
-      async (
-        _what: string,
-        work: Parameters<KernelQueue['enqueueInbox']>[1],
-      ) => {
-        const outcome = await work();
-        if ('failure' in outcome) {
-          throw outcome.failure;
-        }
-        return outcome.value;
-      },
-    ),
-  }) as unknown as KernelQueue;
 
 /**
  * @returns A manager over mocks that record what it does, in order, and the
@@ -50,7 +29,7 @@ const makeManager = () => {
   });
   const logError = vi.fn();
   const manager = new SubclusterServiceManager({
-    kernelQueue: makeKernelQueue(),
+    kernelQueue: makeImmediateKernelQueue(),
     registerService,
     unregisterService: (name: string) => {
       events.push(`unregister ${name}`);
@@ -104,7 +83,11 @@ describe('SubclusterServiceManager', () => {
 
   it('reports how a service is registered', () => {
     const { manager, events } = makeManager();
-    manager.register('lms', makeFactory('lms', events), { systemOnly: true });
+    manager.register({
+      name: 'lms',
+      factory: makeFactory('lms', events),
+      systemOnly: true,
+    });
 
     expect([manager.get('lms'), manager.get('other')]).toStrictEqual([
       { systemOnly: true },
@@ -114,24 +97,31 @@ describe('SubclusterServiceManager', () => {
 
   it('refuses a second registration under one name', () => {
     const { manager, events } = makeManager();
-    manager.register('lms', makeFactory('lms', events));
+    manager.register({ name: 'lms', factory: makeFactory('lms', events) });
 
-    expect(() => manager.register('lms', makeFactory('lms', events))).toThrow(
-      'Per-subcluster service "lms" is already registered',
-    );
+    expect(() =>
+      manager.register({ name: 'lms', factory: makeFactory('lms', events) }),
+    ).toThrow('Per-subcluster service "lms" is already registered');
   });
 
   it('refuses a name in a scoped namespace', () => {
     const { manager, events } = makeManager();
 
     expect(() =>
-      manager.register('svc:s2:lms', makeFactory('lms', events)),
+      manager.register({
+        name: 'svc:s2:lms',
+        factory: makeFactory('lms', events),
+      }),
     ).toThrow('Service name "svc:s2:lms" is reserved');
   });
 
   it('makes an instance of each per-subcluster service a subcluster names', async () => {
     const { manager, events, registerService } = makeManager();
-    manager.register('lms', makeFactory('lms', events), { systemOnly: true });
+    manager.register({
+      name: 'lms',
+      factory: makeFactory('lms', events),
+      systemOnly: true,
+    });
 
     await manager.create(s1, ['lms', 'shared']);
 
@@ -142,8 +132,8 @@ describe('SubclusterServiceManager', () => {
 
   it("destroys a subcluster's instances last made first, releasing what each hosted", async () => {
     const { manager, events, open } = makeManager();
-    manager.register('a', makeFactory('a', events));
-    manager.register('b', makeFactory('b', events));
+    manager.register({ name: 'a', factory: makeFactory('a', events) });
+    manager.register({ name: 'b', factory: makeFactory('b', events) });
     await manager.create(s1, ['a', 'b']);
     await manager.create(s2, ['a']);
     await open('svc:s1:a');
@@ -166,7 +156,7 @@ describe('SubclusterServiceManager', () => {
 
   it("destroys every subcluster's instances", async () => {
     const { manager, events, open } = makeManager();
-    manager.register('a', makeFactory('a', events));
+    manager.register({ name: 'a', factory: makeFactory('a', events) });
     await manager.create(s1, ['a']);
     await manager.create(s2, ['a']);
     await open('svc:s1:a');
@@ -187,8 +177,8 @@ describe('SubclusterServiceManager', () => {
 
   it('stops every instance once, writing nothing and refusing later hosting', async () => {
     const { manager, events, open } = makeManager();
-    manager.register('a', makeFactory('a', events));
-    manager.register('b', makeFactory('b', events));
+    manager.register({ name: 'a', factory: makeFactory('a', events) });
+    manager.register({ name: 'b', factory: makeFactory('b', events) });
     await manager.create(s1, ['a', 'b']);
     await manager.create(s2, ['a']);
     await open('svc:s1:a');
@@ -206,9 +196,12 @@ describe('SubclusterServiceManager', () => {
 
   it('destroys the instances already made when a factory fails', async () => {
     const { manager, events } = makeManager();
-    manager.register('a', makeFactory('a', events));
-    manager.register('b', async () => {
-      throw new Error('no model');
+    manager.register({ name: 'a', factory: makeFactory('a', events) });
+    manager.register({
+      name: 'b',
+      factory: async () => {
+        throw new Error('no model');
+      },
     });
 
     await expect(manager.create(s1, ['a', 'b'])).rejects.toThrow('no model');
@@ -223,7 +216,7 @@ describe('SubclusterServiceManager', () => {
 
   it('destroys an instance whose registration fails, without unregistering it', async () => {
     const { manager, events, registerService } = makeManager();
-    manager.register('a', makeFactory('a', events));
+    manager.register({ name: 'a', factory: makeFactory('a', events) });
     registerService.mockImplementationOnce(() => {
       throw new Error('taken');
     });
@@ -235,7 +228,7 @@ describe('SubclusterServiceManager', () => {
 
   it('refuses hosting once an instance is destroyed', async () => {
     const { manager, events, open } = makeManager();
-    manager.register('a', makeFactory('a', events));
+    manager.register({ name: 'a', factory: makeFactory('a', events) });
     await manager.create(s1, ['a']);
     const service = { open: async () => open('svc:s1:a') };
     await manager.destroy(s1);
@@ -247,9 +240,12 @@ describe('SubclusterServiceManager', () => {
 
   it('rejects hosting from inside the factory rather than waiting on the crank', async () => {
     const { manager } = makeManager();
-    manager.register('a', async ({ host }) => {
-      await host.host({}, 'too early');
-      return { service: {} };
+    manager.register({
+      name: 'a',
+      factory: async ({ host }) => {
+        await host.host({}, 'too early');
+        return { service: {} };
+      },
     });
 
     await expect(manager.create(s1, ['a'])).rejects.toThrow(
@@ -259,12 +255,15 @@ describe('SubclusterServiceManager', () => {
 
   it('logs a destroy that throws, and still releases what the instance hosted', async () => {
     const { manager, events, logError, open } = makeManager();
-    manager.register('a', ({ host }) => ({
-      service: { open: async () => host.host({}, 'session') },
-      destroy: () => {
-        throw new Error('stuck');
-      },
-    }));
+    manager.register({
+      name: 'a',
+      factory: ({ host }) => ({
+        service: { open: async () => host.host({}, 'session') },
+        destroy: () => {
+          throw new Error('stuck');
+        },
+      }),
+    });
     await manager.create(s1, ['a']);
     await open('svc:s1:a');
     events.length = 0;
@@ -288,12 +287,15 @@ describe('SubclusterServiceManager', () => {
         throw fault;
       },
     } as never);
-    manager.register('a', () => ({
-      service: {},
-      destroy: () => {
-        store.get('key');
-      },
-    }));
+    manager.register({
+      name: 'a',
+      factory: () => ({
+        service: {},
+        destroy: () => {
+          store.get('key');
+        },
+      }),
+    });
     await manager.create(s1, ['a']);
 
     await expect(manager.destroy(s1)).rejects.toThrow(fault);

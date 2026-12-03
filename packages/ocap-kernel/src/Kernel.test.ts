@@ -446,7 +446,7 @@ describe('Kernel', () => {
         const kernelServices = [
           {
             name: 'sessions',
-            perSubcluster: () => ({ service: {}, destroy }),
+            factory: () => ({ service: {}, destroy }),
           },
         ];
         const kernel1 = await Kernel.make(mockPlatformServices, db, {
@@ -1215,7 +1215,7 @@ describe('Kernel', () => {
           kernelServices: [
             {
               name: 'sessions',
-              perSubcluster: () => ({ service: {}, destroy }),
+              factory: () => ({ service: {}, destroy }),
             },
           ],
         },

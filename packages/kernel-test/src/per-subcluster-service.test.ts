@@ -88,9 +88,7 @@ const makeKernelWithSessions = async (
     {
       resetStorage,
       logger,
-      kernelServices: [
-        { name: 'sessions', perSubcluster: factory, systemOnly },
-      ],
+      kernelServices: [{ name: 'sessions', factory, systemOnly }],
       ...makeAuditedKernelOptions(),
     },
   );
@@ -228,7 +226,7 @@ describe('per-subcluster kernel services', () => {
           logger,
           kernelServices: [
             { name: 'sessions', service: makeDefaultExo('shared', {}) },
-            { name: 'sessions', perSubcluster: factory },
+            { name: 'sessions', factory },
           ],
         },
       ),

@@ -295,12 +295,8 @@ export class Kernel {
           `Kernel service "${registration.name}" is already registered`,
         );
       }
-      if ('perSubcluster' in registration) {
-        this.#subclusterServices.register(
-          registration.name,
-          registration.perSubcluster,
-          { systemOnly: registration.systemOnly ?? false },
-        );
+      if ('factory' in registration) {
+        this.#subclusterServices.register(registration);
       } else {
         this.#kernelServiceManager.registerKernelServiceObject(
           registration.name,
