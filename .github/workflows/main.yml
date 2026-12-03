@@ -20,7 +20,7 @@ jobs:
       - name: Check pull request merge queue status
         id: check-skip-merge-queue
         if: github.event_name == 'merge_group'
-        uses: Consensys-Incorporated/github-actions/check-skip-merge-queue@722102dfa1f1c745a2ae726e61a488831fed8394 # main
+        uses: Consensys-Incorporated/github-actions/check-skip-merge-queue@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
 
   detect-changes:
     name: Detect changes
@@ -148,7 +148,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@722102dfa1f1c745a2ae726e61a488831fed8394 # main
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
