@@ -25,7 +25,7 @@
     "lint:fix": "yarn constraints --fix && yarn lint:oxlint --fix && oxfmt && yarn lint:dependencies:fix",
     "lint:oxfmt": "oxfmt --check",
     "lint:oxlint": "oxlint",
-    "postinstall": "simple-git-hooks && yarn rebuild:native",
+    "postinstall": "simple-git-hooks && yarn rebuild:native && ./scripts/playwright-install.sh",
     "rebuild:native": "./scripts/rebuild-native.sh",
     "test": "vitest run",
     "test:dev": "yarn exec turbo run test:dev",
@@ -96,8 +96,7 @@
       "@consensys/kernel-cli>@consensys/kernel-node-runtime>@consensys/kernel-store>better-sqlite3": false,
       "@consensys/kernel-cli>@consensys/kernel-shims>@libp2p/webrtc>node-datachannel": false,
       "@vitest/coverage-v8>@vitest/browser>ws>bufferutil": false,
-      "@vitest/coverage-v8>@vitest/browser>ws>utf-8-validate": false,
-      "@consensys/kernel-cli>@consensys/logger>@consensys/streams#0.6.0": true
+      "@vitest/coverage-v8>@vitest/browser>ws>utf-8-validate": false
     }
   },
   "resolutions": {
