@@ -49,3 +49,19 @@ install scripts from the root `postinstall` instead.
 Squash-merge the release PR with a commit message that starts with `Release <version>`,
 e.g. the PR title `Release 8.0.0`. On `main`, publishing runs only for a commit whose
 message starts that way.
+
+## Publishing
+
+Publishing takes two approvals:
+
+1. **GitHub:** the `Publish to NPM` job waits on the `npm-publish` environment. Approve it
+   with **Review deployments** on the workflow run. A member of the required reviewer teams
+   other than whoever merged the release PR must approve it.
+2. **npm:** the job publishes each package as a [staged version](https://docs.npmjs.com/staged-publishing/),
+   which goes live only after a maintainer approves it with 2FA. On npmjs.com, open
+   **Staged Packages** in your account settings, select **Add to batch** on each version of
+   the release, and click **Approve (N)**. Alternatively, run `npm stage approve <stage-id>`
+   for each stage ID printed in the job's log.
+
+If the job fails partway, the packages before the failure are already staged. Fix the cause
+and rerun the release, then check which versions are staged before approving any.
