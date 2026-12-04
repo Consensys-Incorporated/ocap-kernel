@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `npm install` no longer fails when install scripts are enabled: `@consensys/streams` 0.7.0 drops the `postinstall` that ran a file `@metamask/streams` didn't ship ([#1376](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1376))
 - Fix transactions left open or silently lost after a SQLite failure in `makeSQLKernelDatabase`, from both `./sqlite/nodejs` and `./sqlite/wasm` ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005), [#1089](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1089), [#1092](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1092), [#1094](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1094))
   - A failed `COMMIT`, outermost `RELEASE`, or `SAVEPOINT`, a failed `rollbackSavepoint`, or a Node vat store update or `clear` whose own rollback fails now discards the transaction. Before, it stayed open and every later write joined it, reported success, then vanished on close or was committed by an unrelated savepoint's release
   - Once an abort fails, writes throw until the database is reopened
