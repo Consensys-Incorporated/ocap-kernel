@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Uncategorized
 
 - build(deps): bump glob from 14.0.3 to 14.0.6 in the npm_and_yarn group across 1 directory ([#1354](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1354))
@@ -69,5 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-cli@0.1.0...HEAD
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-cli@0.2.0...HEAD
+[0.2.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-cli@0.1.0...@consensys/kernel-cli@0.2.0
 [0.1.0]: https://github.com/Consensys-Incorporated/ocap-kernel/releases/tag/@consensys/kernel-cli@0.1.0

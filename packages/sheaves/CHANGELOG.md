@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0]
+
 ### Uncategorized
 
 - refactor!: rename published packages to the @consensys scope ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
@@ -31,4 +33,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `makeSection` accepts handlers with typed parameters ([#1195](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1195))
 - Build as ESM only, with `.js` and `.d.ts` entry points ([#1186](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1186))
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/sheaves@0.1.0...HEAD
+[0.1.0]: https://github.com/Consensys-Incorporated/ocap-kernel/releases/tag/@consensys/sheaves@0.1.0

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0]
+
 ### Uncategorized
 
 - ci: add Node 26 to test matrices ([#1271](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1271))
@@ -94,7 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/streams@0.6.0...HEAD
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/streams@0.7.0...HEAD
+[0.7.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/streams@0.6.0...@consensys/streams@0.7.0
 [0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/streams@0.5.0...@consensys/streams@0.6.0
 [0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/streams@0.4.0...@consensys/streams@0.5.0
 [0.4.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/streams@0.3.0...@consensys/streams@0.4.0

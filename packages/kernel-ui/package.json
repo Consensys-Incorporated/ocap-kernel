@@ -1,6 +1,6 @@
 {
   "name": "@consensys/kernel-ui",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Kernel control panel UI",
   "homepage": "https://github.com/Consensys-Incorporated/ocap-kernel/tree/main/packages/kernel-ui#readme",
   "bugs": {

@@ -1,6 +1,6 @@
 {
   "name": "@consensys/sheaves",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Capability routing via sheaf theory",
   "keywords": [
     "Consensys",
