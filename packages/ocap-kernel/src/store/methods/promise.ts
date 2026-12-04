@@ -281,7 +281,7 @@ export function getPromiseMethods(ctx: StoreContext) {
 
   /**
    * Given a promise that has just been resolved and the value it resolved to,
-   * find all promises reachable (recursively) from the new resolution value
+   * find all promises reachable (transitively) from the new resolution value
    * which are themselves already resolved. This will determine the set of
    * resolutions that subscribers to the original promise will need to be
    * notified of.
@@ -298,24 +298,28 @@ export function getPromiseMethods(ctx: StoreContext) {
    */
   function getKpidsToRetire(origKpid: KRef, origValue: CapData<KRef>): KRef[] {
     const seen = new Set<KRef>();
+    // An explicit stack, not recursion: a vat or a peer chooses how long a
+    // chain of settled promises is.
+    const pending: KRef[] = [];
     const scanPromise = (kpid: KRef, value: CapData<KRef>): void => {
       seen.add(kpid);
-      if (value) {
-        for (const slot of value.slots) {
-          if (isPromiseRef(slot)) {
-            if (!seen.has(slot)) {
-              const promise = getKernelPromise(slot);
-              if (promise.state !== 'unresolved') {
-                if (promise.value) {
-                  scanPromise(slot, promise.value);
-                }
-              }
-            }
-          }
+      // Reversed, so the walk is depth first in slot order: a notify lists
+      // its resolutions in the order of the result.
+      for (const slot of [...value.slots].reverse()) {
+        if (isPromiseRef(slot) && !seen.has(slot)) {
+          pending.push(slot);
         }
       }
     };
     scanPromise(origKpid, origValue);
+    for (let kpid = pending.pop(); kpid; kpid = pending.pop()) {
+      if (!seen.has(kpid)) {
+        const { state, value } = getKernelPromise(kpid);
+        if (state !== 'unresolved' && value) {
+          scanPromise(kpid, value);
+        }
+      }
+    }
     return Array.from(seen);
   }
 

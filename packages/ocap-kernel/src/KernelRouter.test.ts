@@ -421,19 +421,19 @@ describe('KernelRouter', () => {
         ).toStrictEqual([[target, 'deliver|send|target']]);
       });
 
-      it('splats message when promise resolves to a non-object', async () => {
-        // Setup a fulfilled promise that doesn't resolve to an object
+      it.each([
+        [
+          'a non-object',
+          { body: JSON.stringify({ value: 'not an object' }), slots: [] },
+        ],
+        ['another promise', kser(kslot(asKRef('kp7')))],
+        ['a value that cannot be read', { body: '#"$0"', slots: ['kp7'] }],
+      ])('splats message when promise resolves to %s', async (_name, value) => {
         const promiseId = asKRef('kp123');
 
         (
           kernelStore.getKernelPromise as unknown as MockInstance
-        ).mockReturnValueOnce({
-          state: 'fulfilled',
-          value: {
-            body: JSON.stringify({ value: 'not an object' }),
-            slots: [],
-          },
-        });
+        ).mockReturnValueOnce({ state: 'fulfilled', value });
 
         // Create a send message to the promise
         const message: KernelMessage = {
