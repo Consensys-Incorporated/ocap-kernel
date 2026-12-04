@@ -262,7 +262,15 @@ export class KernelRouter {
       switch (promise.state) {
         case 'fulfilled': {
           if (promise.value) {
-            const targetObject = extractSingleRef(promise.value);
+            let targetObject: KRef | null;
+            try {
+              targetObject = extractSingleRef(promise.value);
+            } catch (error) {
+              // Whoever fulfilled the promise wrote its value; thrown from
+              // here, this would stop the kernel.
+              this.#logger?.warn(`Cannot read the value of ${target}:`, error);
+              targetObject = null;
+            }
             // Not followed to another promise, as in SwingSet: queued there,
             // the send could wait on its own result, or sit on a settled
             // promise's queue, which nothing drains.

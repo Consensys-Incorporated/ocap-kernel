@@ -427,6 +427,7 @@ describe('KernelRouter', () => {
           { body: JSON.stringify({ value: 'not an object' }), slots: [] },
         ],
         ['another promise', kser(kslot(asKRef('kp7')))],
+        ['a value that cannot be read', { body: '#"$0"', slots: ['kp7'] }],
       ])('splats message when promise resolves to %s', async (_name, value) => {
         const promiseId = asKRef('kp123');
 
