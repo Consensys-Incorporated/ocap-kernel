@@ -1,6 +1,7 @@
 {
-  "name": "@metamask/service-discovery-types",
+  "name": "@ocap/service-discovery-types",
   "version": "0.0.0",
+  "private": true,
   "description": "Type definitions and runtime validators for the ocap service discovery model",
   "keywords": [
     "MetaMask",
@@ -29,8 +30,7 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/service-discovery-types",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/service-discovery-types",
+    "changelog:validate": "../../scripts/validate-changelog.sh @ocap/service-discovery-types",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -60,13 +60,5 @@
   "dependencies": {
     "@metamask/kernel-utils": "workspace:^",
     "@metamask/superstruct": "^3.4.1"
-  },
-  "license": "(MIT OR Apache-2.0)",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "sideEffects": false,
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
   }
 }
