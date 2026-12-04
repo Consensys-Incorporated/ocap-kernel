@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Remove the `postinstall` script, which ran a file the package doesn't ship and failed `npm install` when install scripts were enabled ([#1376](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1376))
 - `PostMessageDuplexStream` calls `onEnd` once per stream, and writes after the remote side ends return a done result instead of throwing when `onEnd` closes the transport ([#1137](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1137))
 
 ## [0.6.0]
