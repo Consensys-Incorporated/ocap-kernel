@@ -18,7 +18,13 @@ import * as reachableModule from './reachable.ts';
 import * as refCountModule from './refcount.ts';
 import { getTranslators } from './translators.ts';
 import * as vatModule from './vat.ts';
-import { asKRef, asVRef, asVatId } from '../../../test/branded.ts';
+import {
+  asKRef,
+  asRemoteId,
+  asRRef,
+  asVRef,
+  asVatId,
+} from '../../../test/branded.ts';
 
 describe('getTranslators', () => {
   const mockKrefToEref = vi.fn();
@@ -205,6 +211,60 @@ describe('getTranslators', () => {
     });
   });
 
+  describe('translateMessageEtoK', () => {
+    it.each([
+      {
+        result: 'another endpoint decides',
+        promise: { state: 'unresolved', decider: 'v2' },
+        why: 'decided by v2',
+      },
+      {
+        result: 'nobody decides',
+        promise: { state: 'unresolved' },
+        why: 'decided by nobody',
+      },
+      {
+        result: 'is settled',
+        promise: { state: 'fulfilled', decider: 'r1' },
+        why: 'fulfilled',
+      },
+    ])(
+      "refuses a remote's message whose result $result",
+      ({ promise, why }) => {
+        mockErefToKref.mockReturnValue('kp1');
+        mockGetKernelPromise.mockReturnValue(promise);
+
+        const { translateMessageEtoK } = getTranslators(mockCtx);
+        expect(() =>
+          translateMessageEtoK(asRemoteId('r1'), {
+            methargs: { body: 'test method', slots: [] },
+            result: asRRef('rp-1'),
+          }),
+        ).toThrow(`r1 cannot use rp-1 as a result: it is ${why}`);
+        expect(mockClearPromiseDecider).not.toHaveBeenCalled();
+      },
+    );
+
+    it("takes a remote's message whose result the remote has named before", () => {
+      mockErefToKref.mockReturnValue('kp1');
+      mockGetKernelPromise.mockReturnValue({
+        state: 'unresolved',
+        decider: 'r1',
+      });
+
+      const { translateMessageEtoK } = getTranslators(mockCtx);
+      expect(
+        translateMessageEtoK(asRemoteId('r1'), {
+          methargs: { body: 'test method', slots: [] },
+          result: asRRef('rp-1'),
+        }),
+      ).toStrictEqual({
+        methargs: { body: 'test method', slots: [] },
+        result: 'kp1',
+      });
+    });
+  });
+
   describe('translateSyscallVtoK', () => {
     const vatId = asVatId('v1');
 
@@ -215,6 +275,9 @@ describe('getTranslators', () => {
         }
         if (vr === 'o+2') {
           return 'ko2';
+        }
+        if (vr === 'o-1') {
+          return 'ko3';
         }
         if (vr === 'p-1') {
           return 'kp1';
@@ -237,7 +300,7 @@ describe('getTranslators', () => {
             body: 'test method',
             slots: ['o+2'],
           },
-          result: 'p-1',
+          result: 'p+3',
         },
       ] as VatSyscallObject;
       const expectedKso: VatSyscallObject = [
@@ -248,7 +311,7 @@ describe('getTranslators', () => {
             body: 'test method',
             slots: ['ko2'],
           },
-          result: 'kp1',
+          result: 'exported-p+3',
         },
       ] as VatSyscallObject;
       mockGetKernelPromise.mockReturnValue({
@@ -258,27 +321,10 @@ describe('getTranslators', () => {
       const { translateSyscallVtoK } = getTranslators(mockCtx);
       const result = translateSyscallVtoK(vatId, vso);
       expect(result).toStrictEqual(expectedKso);
-      expect(mockClearPromiseDecider).toHaveBeenCalledWith('kp1');
+      expect(mockClearPromiseDecider).toHaveBeenCalledWith('exported-p+3');
     });
 
-    it.each([
-      {
-        result: 'another vat decides',
-        promise: { state: 'unresolved', decider: 'v2' },
-        why: 'decided by v2',
-      },
-      {
-        result: 'nobody decides',
-        promise: { state: 'unresolved' },
-        why: 'decided by nobody',
-      },
-      {
-        result: 'is settled',
-        promise: { state: 'fulfilled', decider: 'v1' },
-        why: 'fulfilled',
-      },
-    ])('refuses a "send" whose result $result', ({ promise, why }) => {
-      mockGetKernelPromise.mockReturnValue(promise);
+    it('refuses a "send" whose result the vat has named before', () => {
       const vso = [
         'send',
         'o+1',
@@ -287,7 +333,7 @@ describe('getTranslators', () => {
 
       const { translateSyscallVtoK } = getTranslators(mockCtx);
       expect(() => translateSyscallVtoK(vatId, vso)).toThrow(
-        `v1 cannot use p-1 as a result: it is ${why}`,
+        'v1 cannot use p-1 as a result: it is not a new promise',
       );
       expect(mockClearPromiseDecider).not.toHaveBeenCalled();
     });
@@ -357,19 +403,33 @@ describe('getTranslators', () => {
     });
 
     it.each([
-      'dropImports',
-      'retireImports',
-      'retireExports',
-      'abandonExports',
-    ])('translates "%s" syscall', (op) => {
-      const vrefs: VRef[] = [asVRef('o+1'), asVRef('o+2')];
-      const krefs: KRef[] = [asKRef('ko1'), asKRef('ko2')];
-      const vso: VatSyscallObject = [op, vrefs] as VatSyscallObject;
-      const expectedKso: VatSyscallObject = [op, krefs] as VatSyscallObject;
+      ['dropImports', ['o-1'], ['ko3']],
+      ['retireImports', ['o-1'], ['ko3']],
+      ['retireExports', ['o+1', 'o+2'], ['ko1', 'ko2']],
+      ['abandonExports', ['o+1', 'o+2'], ['ko1', 'ko2']],
+    ])('translates "%s" syscall', (op, vrefs, krefs) => {
       const { translateSyscallVtoK } = getTranslators(mockCtx);
-      const result = translateSyscallVtoK(vatId, vso);
-      expect(result).toStrictEqual(expectedKso);
+      expect(
+        translateSyscallVtoK(vatId, [op, vrefs] as VatSyscallObject),
+      ).toStrictEqual([op, krefs]);
     });
+
+    it.each([
+      ['retireImports', 'o+9', 'import'],
+      ['dropImports', 'p-9', 'import'],
+      ['retireExports', 'o-9', 'export'],
+    ])(
+      'refuses "%s" for %s, which is not an object %s',
+      (op, vref, expected) => {
+        const { translateSyscallVtoK } = getTranslators(mockCtx);
+        expect(() =>
+          translateSyscallVtoK(vatId, [op, [vref]] as VatSyscallObject),
+        ).toThrow(
+          `vat v1 issued ${op} for ${vref}, which is not an object ${expected}`,
+        );
+        expect(mockExportFromEndpoint).not.toHaveBeenCalled();
+      },
+    );
 
     it.each([
       'callNow',

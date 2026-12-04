@@ -4,6 +4,7 @@ import type { CapData } from '@endo/marshal';
 import {
   coerceEndpointMessage,
   isRemoteId,
+  isVatId,
   insistERef,
   insistRRef,
 } from '../../types.ts';
@@ -20,6 +21,7 @@ import type {
   ERef,
 } from '../../types.ts';
 import type { StoreContext } from '../types.ts';
+import { parseRef } from '../utils/parse-ref.ts';
 import { getCListMethods } from './clist.ts';
 import { getPromiseMethods } from './promise.ts';
 import { getReachableMethods } from './reachable.ts';
@@ -204,7 +206,7 @@ export function getTranslators(ctx: StoreContext) {
    *
    * @returns a translated copy of `message` intelligible to the kernel.
    * @throws If the result is not an unresolved promise that `endpointId`
-   * decides.
+   * decides, or `endpointId` is a vat that has named it before.
    */
   function translateMessageEtoK(
     endpointId: EndpointId,
@@ -215,6 +217,14 @@ export function getTranslators(ctx: StoreContext) {
       throw TypeError(`message result must be a string`);
     }
     insistERef(message.result);
+    // SwingSet's rule for a vat; a peer may name a promise this kernel already
+    // knows. A send to a promise that waits on the send's own result is never
+    // delivered.
+    if (isVatId(endpointId) && erefToKref(endpointId, message.result)) {
+      throw Error(
+        `${endpointId} cannot use ${message.result} as a result: it is not a new promise`,
+      );
+    }
     const result = translateRefEtoK(endpointId, message.result);
     const { state, decider } = getKernelPromise(result);
     if (state !== 'unresolved' || decider !== endpointId) {
@@ -285,8 +295,17 @@ export function getTranslators(ctx: StoreContext) {
       case 'retireExports':
       case 'abandonExports': {
         const [op, vrefs] = vso;
+        const expected = op.endsWith('Imports') ? 'import' : 'export';
         const krefs = vrefs.map((ref) => {
           insistERef(ref);
+          const { isPromise, direction } = parseRef(ref);
+          // Retiring an export as an import deletes the c-list entry the next
+          // delivery to it is translated through.
+          if (isPromise || direction !== expected) {
+            throw Error(
+              `vat ${vatId} issued ${op} for ${ref}, which is not an object ${expected}`,
+            );
+          }
           return translateRefEtoK(vatId, ref);
         });
         return [op, krefs];
