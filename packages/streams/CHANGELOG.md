@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0]
+
 ### Added
 
 - Export `BaseReader` and `BaseWriter` for one-way streams over any transport ([#1138](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1138))
@@ -15,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING:** Rename package from `@metamask/streams` to `@consensys/streams` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - **BREAKING:** `NodePort` requires an `off` method, which `NodeWorkerDuplexStream` uses to remove its listener when the stream ends ([#1138](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1138))
+- Bump `@metamask/utils` from `^11.9.0` to `^12.0.0` ([#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
+- Bump `@endo/promise-kit` from `^1.1.13` to `^1.2.1` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- Bump `@metamask/superstruct` from `^3.2.1` to `^3.4.1` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
 - `split` accepts any number of predicates and narrows the type of each split ([#1138](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1138))
 - The `ChromeRuntimeDuplexStream` constructor throws if `localTarget` and `remoteTarget` are the same, as `make()` already did ([#1138](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1138))
 
@@ -74,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/streams@0.6.0...HEAD
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/streams@0.7.0...HEAD
+[0.7.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/streams@0.6.0...@consensys/streams@0.7.0
 [0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/streams@0.5.0...@metamask/streams@0.6.0
 [0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/streams@0.4.0...@metamask/streams@0.5.0
 [0.4.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/streams@0.3.0...@metamask/streams@0.4.0

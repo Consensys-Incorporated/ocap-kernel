@@ -1,6 +1,6 @@
 {
   "name": "@consensys/streams",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "SES-compatible streams, in the lineage of `@endo/stream`",
   "keywords": [
     "Consensys",

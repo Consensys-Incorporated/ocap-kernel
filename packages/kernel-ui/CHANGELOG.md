@@ -7,19 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0]
+
 ### Added
 
-- Show a banner when `getStatus` reports the kernel's run loop as failed; the vat and subcluster tables keep rendering their last known contents, so a dead kernel otherwise looks like a healthy idle one ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005))
-  - The banner's details section shows `runLoop.detail`, the whole cause chain: when a crank dies and its rollback then fails, the headline names the rollback and only the chain names what killed the kernel
+- Show a banner when `getStatus` reports the kernel's run loop as failed, with the cause chain in its details; the vat and subcluster tables otherwise keep rendering their last known contents, so a dead kernel looks like a healthy idle one ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005))
 
 ### Changed
 
 - **BREAKING:** Rename package from `@metamask/kernel-ui` to `@consensys/kernel-ui` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
 - List each object the kernel has issued an ocap URL for, with a button that issues another URL for it to show, instead of reading the URLs out of settled promises in c-lists ([#1229](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1229))
+- Bump `@metamask/design-system-react` from `^0.10.0` to `^0.48.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1123](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1123), [#1141](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1141), [#1202](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1202), [#1242](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1242))
+- Bump `@metamask/design-system-tailwind-preset` from `^0.6.1` to `^0.15.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1123](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1123), [#1202](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1202))
+- Bump `@metamask/design-tokens` from `^8.1.1` to `^12.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160), [#1202](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1202))
+- Bump `@metamask/utils` from `^11.9.0` to `^12.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
 
 ### Removed
 
 - **BREAKING:** Remove the CommonJS build; the package is ESM-only. Its entry points are `.js` and `.d.ts` files, formerly `.mjs`/`.cjs` and `.d.mts`/`.d.cts` ([#1186](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1186))
+
+### Fixed
+
+- `npm install` no longer fails when install scripts are enabled: `@consensys/streams` 0.7.0 drops the `postinstall` that ran a file `@metamask/streams` didn't ship ([#1376](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1376))
 
 ## [0.5.0]
 
@@ -76,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-ui@0.5.0...HEAD
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-ui@0.6.0...HEAD
+[0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-ui@0.5.0...@consensys/kernel-ui@0.6.0
 [0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-ui@0.4.0...@metamask/kernel-ui@0.5.0
 [0.4.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-ui@0.3.0...@metamask/kernel-ui@0.4.0
 [0.3.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-ui@0.2.0...@metamask/kernel-ui@0.3.0

@@ -7,14 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0]
+
 ### Added
 
-- Add `PeerRestartedError`, `IntentionalCloseError`, and `NetworkStoppedError` sentinel errors for the remote-comms transport ([#948](https://github.com/Consensys-Incorporated/ocap-kernel/pull/948))
+- Add `PeerRestartedError`, `IntentionalCloseError`, and `NetworkStoppedError` sentinel errors for the remote-comms transport ([#948](https://github.com/Consensys-Incorporated/ocap-kernel/pull/948), [#1104](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1104))
 - Add `isTerminalSendError` utility to discriminate retry-worthy from terminal `sendRemoteMessage` errors ([#948](https://github.com/Consensys-Incorporated/ocap-kernel/pull/948))
 
 ### Changed
 
 - **BREAKING:** Rename package from `@metamask/kernel-errors` to `@consensys/kernel-errors` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+- Bump `@libp2p/interface` from `3.1.1` to `3.3.0` ([#1116](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1116))
+- Bump `@metamask/superstruct` from `^3.2.1` to `^3.4.1` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- Bump `@metamask/utils` from `^11.9.0` to `^12.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
 
 ### Removed
 
@@ -69,7 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-errors@0.6.0...HEAD
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-errors@0.7.0...HEAD
+[0.7.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-errors@0.6.0...@consensys/kernel-errors@0.7.0
 [0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-errors@0.5.0...@metamask/kernel-errors@0.6.0
 [0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-errors@0.4.0...@metamask/kernel-errors@0.5.0
 [0.4.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-errors@0.3.0...@metamask/kernel-errors@0.4.0

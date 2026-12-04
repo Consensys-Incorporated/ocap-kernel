@@ -7,15 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0]
+
 ### Added
 
 - Add `isIframeWindow` for authenticating `message` events from vat iframes, whose origin is opaque, by their `source` window ([#1122](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1122))
 - Log a fatal message when the kernel's run loop dies, since the worker outlives the kernel and has no exit to take ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005))
+- Expose `releaseResult` through the re-exported `rpcHandlers` and `rpcMethodSpecs`, for releasing the hold the kernel keeps on a `queueMessage` result ([#1285](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1285))
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-browser-runtime` to `@consensys/kernel-browser-runtime` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
-- The kernel worker gives the kernel store a `kernel-store`-tagged sub-logger, and installs console forwarding before opening the database, so the driver's warning that OPFS is unavailable — and that the store is therefore in-memory — reaches the background console instead of dying in the worker ([#1086](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1086))
+- **BREAKING:** Rename package from `@metamask/kernel-browser-runtime` to `@consensys/kernel-browser-runtime`, and update imports of the `@metamask/`-scoped monorepo packages it re-exports from to `@consensys/` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+- **BREAKING:** Vats now run under SES 2: `Float16Array`, `Float32Array` and `Float64Array` are no longer reachable from vat code, and `TextEncoder`/`TextDecoder` must be dropped from `VatConfig.globals` (see `@consensys/ocap-kernel` 0.8.0) ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- The kernel worker gives the kernel store a `kernel-store`-tagged sub-logger, and installs console forwarding before opening the database, so the driver's warning that OPFS is unavailable, and that the store is therefore in-memory, reaches the background console instead of dying in the worker ([#1086](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1086))
+- Bump `@endo/captp` from `^4.4.8` to `4.5.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- Bump `@metamask/json-rpc-engine` from `^10.2.0` to `^11.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
+- Bump `@metamask/snaps-utils` from `^12.1.0` to `^12.6.1` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1164](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1164))
+- Bump `@metamask/superstruct` from `^3.2.1` to `^3.4.1` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- Bump `@metamask/utils` from `^11.9.0` to `^12.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
+- Bump `ses` from `^1.14.0` to `^2.3.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
 
 ### Removed
 
@@ -23,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `npm install` no longer fails when install scripts are enabled: `@consensys/streams` 0.7.0 drops the `postinstall` that ran a file `@metamask/streams` didn't ship ([#1376](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1376))
 - The platform services server forgets a vat worker that fails to terminate, so the vat's next worker is no longer refused as a duplicate ([#1149](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1149))
 - Process platform-services RPC request handlers in the background so a request handler that fires a reentrant outbound RPC (e.g. transport handshake calling back into the kernel) cannot deadlock waiting for its response ([#948](https://github.com/Consensys-Incorporated/ocap-kernel/pull/948))
 
@@ -106,7 +117,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.6.0...HEAD
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.7.0...HEAD
+[0.7.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.6.0...@consensys/kernel-browser-runtime@0.7.0
 [0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.5.0...@metamask/kernel-browser-runtime@0.6.0
 [0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.4.0...@metamask/kernel-browser-runtime@0.5.0
 [0.4.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.3.0...@metamask/kernel-browser-runtime@0.4.0

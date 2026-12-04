@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0]
+
 ### Changed
 
 - **BREAKING:** Rename package from `@metamask/logger` to `@consensys/logger` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+- Bump `@metamask/utils` from `^11.9.0` to `^12.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
 
 ### Removed
 
@@ -17,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `npm install` no longer fails when install scripts are enabled: `@consensys/streams` 0.7.0 drops the `postinstall` that ran a file `@metamask/streams` didn't ship ([#1376](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1376))
 - Stop freezing logged objects under lockdown; log entries carry a frozen copy of plain objects and arrays, and keep other objects by reference without hardening them ([#1262](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1262))
 
 ## [0.7.0]
@@ -66,7 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/logger@0.7.0...HEAD
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/logger@0.8.0...HEAD
+[0.8.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/logger@0.7.0...@consensys/logger@0.8.0
 [0.7.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/logger@0.6.0...@metamask/logger@0.7.0
 [0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/logger@0.5.0...@metamask/logger@0.6.0
 [0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/logger@0.4.0...@metamask/logger@0.5.0

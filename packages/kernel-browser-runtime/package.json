@@ -1,6 +1,6 @@
 {
   "name": "@consensys/kernel-browser-runtime",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Tools for running the Ocap Kernel in a web browser",
   "keywords": [
     "Consensys",

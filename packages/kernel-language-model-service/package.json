@@ -1,6 +1,6 @@
 {
   "name": "@consensys/kernel-language-model-service",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A place for implementations providing language model services to the ocap kernel",
   "homepage": "https://github.com/Consensys-Incorporated/ocap-kernel/tree/main/packages/kernel-language-model-service#readme",
   "bugs": {
