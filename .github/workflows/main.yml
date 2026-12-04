@@ -192,7 +192,7 @@ jobs:
       IS_RELEASE: ${{ steps.is-release.outputs.IS_RELEASE }}
     steps:
       - id: is-release
-        uses: MetaMask/action-is-release@3cd51b98fa98d1347d06f5961299b0172ee31ae8 # v2
+        uses: Consensys-Incorporated/github-actions/npm-is-release@4cadd74fbfe306089bf35584576c4171feb67874 # main
         with:
           commit-starts-with: 'Release [version],Release v[version],Release/[version],Release/v[version],Release `[version]`'
 
@@ -206,8 +206,6 @@ jobs:
       contents: write
       id-token: write
     uses: ./.github/workflows/publish-release.yml
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   all-jobs-complete:
     name: All jobs complete
