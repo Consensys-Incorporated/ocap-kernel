@@ -1,6 +1,6 @@
-import { makeFetch } from '@metamask/kernel-platforms';
-import type { HttpCapability } from '@metamask/kernel-platforms';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeFetch } from '@consensys/kernel-platforms';
+import type { HttpCapability } from '@consensys/kernel-platforms';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 import { unwrapTestLogger } from '../test-powers.ts';
 import type { TestPowers } from '../test-powers.ts';

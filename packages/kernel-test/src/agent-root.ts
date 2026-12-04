@@ -1,12 +1,12 @@
 import type { ERef } from '@endo/eventual-send';
-import { makeSampleLanguageModel } from '@metamask/kernel-language-model-service';
+import { makeSampleLanguageModel } from '@consensys/kernel-language-model-service';
 import type {
   ChatService,
   SampleService,
-} from '@metamask/kernel-language-model-service';
-import { ifDefined } from '@metamask/kernel-utils';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Logger } from '@metamask/logger';
+} from '@consensys/kernel-language-model-service';
+import { ifDefined } from '@consensys/kernel-utils';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Logger } from '@consensys/logger';
 import type { Agent, CapabilityRecord } from '@ocap/kernel-agents';
 import { exampleCapabilities } from '@ocap/kernel-agents/capabilities/examples';
 import mathCapabilities from '@ocap/kernel-agents/capabilities/math';

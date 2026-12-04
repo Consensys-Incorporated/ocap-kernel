@@ -1,4 +1,4 @@
-import { stringify } from '@metamask/kernel-utils';
+import { stringify } from '@consensys/kernel-utils';
 import { setupOcapKernelMock } from '@ocap/repo-tools/test-utils';
 import { render, screen, cleanup } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -20,7 +20,7 @@ vi.mock('../context/PanelContext.tsx', () => ({
   usePanelContext: vi.fn(),
 }));
 
-vi.mock('@metamask/kernel-utils', () => ({
+vi.mock('@consensys/kernel-utils', () => ({
   stringify: vi.fn(),
 }));
 

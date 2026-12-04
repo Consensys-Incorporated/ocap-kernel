@@ -1,5 +1,5 @@
 import type { CapData } from '@endo/marshal';
-import { VatNotFoundError } from '@metamask/kernel-errors';
+import { VatNotFoundError } from '@consensys/kernel-errors';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock, MockInstance } from 'vitest';
 

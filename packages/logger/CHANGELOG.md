@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** Rename package from `@metamask/logger` to `@consensys/logger` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+
 ### Removed
 
 - **BREAKING:** Remove the CommonJS build; the package is ESM-only. Its entry points are `.js` and `.d.ts` files, formerly `.mjs`/`.cjs` and `.d.mts`/`.d.cts` ([#1186](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1186))
@@ -25,36 +29,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add tagless console and file transports ([#828](https://github.com/MetaMask/ocap-kernel/pull/828))
+- Add tagless console and file transports ([#828](https://github.com/Consensys-Incorporated/ocap-kernel/pull/828))
 
 ### Changed
 
-- **BREAKING:** Drop Node 20 support ([#837](https://github.com/MetaMask/ocap-kernel/pull/837))
-- Make `Logger` obey log level settings ([#703](https://github.com/MetaMask/ocap-kernel/pull/703))
+- **BREAKING:** Drop Node 20 support ([#837](https://github.com/Consensys-Incorporated/ocap-kernel/pull/837))
+- Make `Logger` obey log level settings ([#703](https://github.com/Consensys-Incorporated/ocap-kernel/pull/703))
 
 ## [0.5.0]
 
 ### Changed
 
-- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/MetaMask/ocap-kernel/pull/601))
+- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/Consensys-Incorporated/ocap-kernel/pull/601))
 
 ## [0.4.0]
 
 ### Changed
 
-- Bump Endo and Agoric dependencies ([#590](https://github.com/MetaMask/ocap-kernel/pull/590))
+- Bump Endo and Agoric dependencies ([#590](https://github.com/Consensys-Incorporated/ocap-kernel/pull/590))
 
 ## [0.3.0]
 
 ### Added
 
-- Support streaming falsy values ([#542](https://github.com/MetaMask/ocap-kernel/pull/542))
+- Support streaming falsy values ([#542](https://github.com/Consensys-Incorporated/ocap-kernel/pull/542))
 
 ## [0.2.0]
 
 ### Changed
 
-- Include JSON-RPC notifications in `KernelMessage` type ([#528](https://github.com/MetaMask/ocap-kernel/pull/528))
+- Include JSON-RPC notifications in `KernelMessage` type ([#528](https://github.com/Consensys-Incorporated/ocap-kernel/pull/528))
 
 ## [0.1.0]
 

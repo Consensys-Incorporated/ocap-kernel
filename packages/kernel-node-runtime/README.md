@@ -1,14 +1,14 @@
-# `@metamask/kernel-node-runtime`
+# `@consensys/kernel-node-runtime`
 
 For running Ocap Kernel experiments in a Node.js environment.
 
 ## Installation
 
-`yarn add @metamask/kernel-node-runtime`
+`yarn add @consensys/kernel-node-runtime`
 
 or
 
-`npm install @metamask/kernel-node-runtime`
+`npm install @consensys/kernel-node-runtime`
 
 ## Contributing
 

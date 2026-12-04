@@ -1,10 +1,10 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import type {
   Baggage,
   OcapURLIssuerService,
   OcapURLRedemptionService,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import type { ServicePoint } from '@ocap/service-discovery-types';
 
 import { ECHO_SERVICE_DESCRIPTION, makeEchoService } from './service.ts';

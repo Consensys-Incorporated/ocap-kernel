@@ -1,5 +1,5 @@
 {
-  "name": "@metamask/kernel-ui",
+  "name": "@consensys/kernel-ui",
   "version": "0.5.0",
   "description": "Kernel control panel UI",
   "homepage": "https://github.com/Consensys-Incorporated/ocap-kernel/tree/main/packages/kernel-ui#readme",
@@ -7,7 +7,7 @@
     "url": "https://github.com/Consensys-Incorporated/ocap-kernel/issues"
   },
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -37,8 +37,8 @@
     "build:vite": "vite build --configLoader runner --config vite.config.ts",
     "dev": "vite build --configLoader runner --config vite.config.ts --mode development --watch",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-ui",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-ui",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-ui --version-before-package-rename 0.5.0 --tag-prefix-before-package-rename @metamask/kernel-ui@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-ui --version-before-package-rename 0.5.0 --tag-prefix-before-package-rename @metamask/kernel-ui@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -53,14 +53,14 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-browser-runtime": "workspace:^",
+    "@consensys/kernel-rpc-methods": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/logger": "workspace:^",
+    "@consensys/ocap-kernel": "workspace:^",
     "@metamask/design-system-react": "^0.48.0",
     "@metamask/design-system-tailwind-preset": "^0.15.0",
     "@metamask/design-tokens": "^12.0.0",
-    "@metamask/kernel-browser-runtime": "workspace:^",
-    "@metamask/kernel-rpc-methods": "workspace:^",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/logger": "workspace:^",
-    "@metamask/ocap-kernel": "workspace:^",
     "@metamask/utils": "^12.0.0",
     "tailwindcss": "^3.0.0"
   },

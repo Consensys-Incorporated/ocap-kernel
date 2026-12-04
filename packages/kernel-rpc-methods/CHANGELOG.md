@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `RpcClient` result-validation errors now include the individual struct failures, not just the top-level message ([#1005](https://github.com/MetaMask/ocap-kernel/pull/1005))
+- **BREAKING:** Rename package from `@metamask/kernel-rpc-methods` to `@consensys/kernel-rpc-methods` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+- `RpcClient` result-validation errors now include the individual struct failures, not just the top-level message ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005))
   - A union's own message names only the union, so a reply from a peer built against an older schema was indistinguishable from an ordinary bad value; the failures name the branch and the key
 
 ### Removed
@@ -26,25 +27,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Drop Node 20 support ([#837](https://github.com/MetaMask/ocap-kernel/pull/837))
+- **BREAKING:** Drop Node 20 support ([#837](https://github.com/Consensys-Incorporated/ocap-kernel/pull/837))
 
 ## [0.4.0]
 
 ### Changed
 
-- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/MetaMask/ocap-kernel/pull/601))
+- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/Consensys-Incorporated/ocap-kernel/pull/601))
 
 ## [0.3.0]
 
 ### Changed
 
-- Bump Endo and Agoric dependencies ([#590](https://github.com/MetaMask/ocap-kernel/pull/590))
+- Bump Endo and Agoric dependencies ([#590](https://github.com/Consensys-Incorporated/ocap-kernel/pull/590))
 
 ## [0.2.0]
 
 ### Changed
 
-- Support `Promise<void>` in addition to `void` for result types ([#528](https://github.com/MetaMask/ocap-kernel/pull/528))
+- Support `Promise<void>` in addition to `void` for result types ([#528](https://github.com/Consensys-Incorporated/ocap-kernel/pull/528))
 
 ## [0.1.0]
 

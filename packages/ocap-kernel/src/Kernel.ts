@@ -1,7 +1,7 @@
 import type { CapData } from '@endo/marshal';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { isCapData } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { isCapData } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';

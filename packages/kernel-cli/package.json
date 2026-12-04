@@ -1,9 +1,9 @@
 {
-  "name": "@metamask/kernel-cli",
+  "name": "@consensys/kernel-cli",
   "version": "0.1.0",
   "description": "Ocap Kernel cli",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -26,8 +26,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json && chmod +x dist/app.js",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-cli",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-cli",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-cli --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-cli@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-cli --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-cli@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -45,13 +45,13 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-language-model-service": "workspace:^",
+    "@consensys/kernel-node-runtime": "workspace:^",
+    "@consensys/kernel-shims": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/logger": "workspace:^",
     "@endo/evasive-transform": "^2.3.1",
     "@endo/promise-kit": "^1.2.1",
-    "@metamask/kernel-language-model-service": "workspace:^",
-    "@metamask/kernel-node-runtime": "workspace:^",
-    "@metamask/kernel-shims": "workspace:^",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/logger": "workspace:^",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/utils": "^12.0.0",
     "@types/node": "^22.13.1",

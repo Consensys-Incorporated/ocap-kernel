@@ -1,5 +1,5 @@
-import { makeOpenV1NodejsService } from '@metamask/kernel-language-model-service';
-import { makeOllamaNodejsKernelService } from '@metamask/kernel-language-model-service/ollama/nodejs';
+import { makeOpenV1NodejsService } from '@consensys/kernel-language-model-service';
+import { makeOllamaNodejsKernelService } from '@consensys/kernel-language-model-service/ollama/nodejs';
 import { fetchMock } from '@ocap/repo-tools/test-utils/fetch-mock';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

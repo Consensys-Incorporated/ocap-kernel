@@ -1,4 +1,7 @@
-import { SampleGenerationError, EvaluatorError } from '@metamask/kernel-errors';
+import {
+  SampleGenerationError,
+  EvaluatorError,
+} from '@consensys/kernel-errors';
 
 import type { EvaluationResult } from './prepare-evaluation.ts';
 import { ERROR } from './symbols.ts';

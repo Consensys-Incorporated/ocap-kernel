@@ -1,7 +1,7 @@
 import type { VatOneResolution } from '@agoric/swingset-liveslots';
 import type { CapData } from '@endo/marshal';
-import { VatNotFoundError } from '@metamask/kernel-errors';
-import { Logger } from '@metamask/logger';
+import { VatNotFoundError } from '@consensys/kernel-errors';
+import { Logger } from '@consensys/logger';
 
 import { KernelQueue } from './KernelQueue.ts';
 import { makeKernelError } from './liveslots/kernel-marshal.ts';

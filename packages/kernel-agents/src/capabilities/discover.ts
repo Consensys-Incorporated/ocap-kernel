@@ -1,10 +1,10 @@
 import { E } from '@endo/eventual-send';
-import { GET_DESCRIPTION, makeDiscoverableExo } from '@metamask/kernel-utils';
+import { GET_DESCRIPTION, makeDiscoverableExo } from '@consensys/kernel-utils';
 import type {
   DescribedInterface,
   DiscoverableExo,
   MethodSchema,
-} from '@metamask/kernel-utils';
+} from '@consensys/kernel-utils';
 
 import type { CapabilityRecord, CapabilitySpec } from '../types.ts';
 
@@ -37,7 +37,7 @@ const formatSignature = (name: string, schema: MethodSchema): string => {
  *
  * IMPORTANT: this relies on each `schema.args` having keys in the same order as
  * the method's parameters. Schemas authored with the `described*()` combinators
- * (`@metamask/kernel-utils`) satisfy this by construction, since their `args`
+ * (`@consensys/kernel-utils`) satisfy this by construction, since their `args`
  * record is built in declared positional order.
  *
  * @param description - The exo's method schemas, keyed by method name.
@@ -107,7 +107,7 @@ export const discover = async (
  *
  * Unlike {@link discover}, this never crosses an eventual-send boundary and
  * never reads `GET_DESCRIPTION`: the schemas are the ones just authored with the
- * `described*()` combinators (`@metamask/kernel-utils`), so there is no
+ * `described*()` combinators (`@consensys/kernel-utils`), so there is no
  * round-trip through the exo to recover what the caller already holds. The exo
  * is used purely as the in-realm enforcement membrane and is not surfaced —
  * internal capabilities are guarded closures, not passable exos. To expose a

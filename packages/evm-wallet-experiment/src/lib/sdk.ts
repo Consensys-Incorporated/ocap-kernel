@@ -68,7 +68,7 @@ export type { SmartAccountsEnvironment, SdkDelegation };
 let environmentOverrides: Record<number, SmartAccountsEnvironment> = {};
 
 // Lightweight log callback — set via setSdkLogger() from the coordinator vat
-// so we get visibility without importing @metamask/logger into a bundled module.
+// so we get visibility without importing @consensys/logger into a bundled module.
 type SdkLogFn = (
   level: string,
   message: string,

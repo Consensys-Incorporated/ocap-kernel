@@ -1,5 +1,5 @@
-import * as kernelErrors from '@metamask/kernel-errors';
-import * as kernelUtils from '@metamask/kernel-utils';
+import * as kernelErrors from '@consensys/kernel-errors';
+import * as kernelUtils from '@consensys/kernel-utils';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { makeReconnectionLifecycle } from './reconnection-lifecycle.ts';
@@ -8,9 +8,9 @@ import { ReconnectionManager } from './reconnection.ts';
 import type { Channel } from '../types.ts';
 
 // Mock kernel-utils for abortableDelay
-vi.mock('@metamask/kernel-utils', async () => {
+vi.mock('@consensys/kernel-utils', async () => {
   const actual = await vi.importActual<typeof kernelUtils>(
-    '@metamask/kernel-utils',
+    '@consensys/kernel-utils',
   );
   return {
     ...actual,
@@ -19,9 +19,9 @@ vi.mock('@metamask/kernel-utils', async () => {
 });
 
 // Mock kernel-errors for isRetryableNetworkError and getNetworkErrorCode
-vi.mock('@metamask/kernel-errors', async () => {
+vi.mock('@consensys/kernel-errors', async () => {
   const actual = await vi.importActual<typeof kernelErrors>(
-    '@metamask/kernel-errors',
+    '@consensys/kernel-errors',
   );
   return {
     ...actual,

@@ -6,14 +6,14 @@ import {
   getCapTPMessage,
   isConsoleForwardMessage,
   handleConsoleForwardMessage,
-} from '@metamask/kernel-browser-runtime';
-import type { CapTPMessage } from '@metamask/kernel-browser-runtime';
-import { delay, isJsonRpcMessage, stringify } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { KernelFacet, KRef } from '@metamask/ocap-kernel';
-import { insistKRef } from '@metamask/ocap-kernel';
-import { ChromeRuntimeDuplexStream } from '@metamask/streams/browser';
+} from '@consensys/kernel-browser-runtime';
+import type { CapTPMessage } from '@consensys/kernel-browser-runtime';
+import { delay, isJsonRpcMessage, stringify } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { KernelFacet, KRef } from '@consensys/ocap-kernel';
+import { insistKRef } from '@consensys/ocap-kernel';
+import { ChromeRuntimeDuplexStream } from '@consensys/streams/browser';
 
 import type { CapletManifest } from './controllers/index.ts';
 

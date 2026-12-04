@@ -1,4 +1,4 @@
-import { delay } from '@metamask/kernel-utils';
+import { delay } from '@consensys/kernel-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MessagePortDuplexStream } from './MessagePortStream.ts';

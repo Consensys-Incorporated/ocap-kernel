@@ -16,7 +16,7 @@
  * detection) that need to be designed before that change lands.
  *
  * Ranking is delegated to the `languageModelService` kernel service
- * (see `@metamask/kernel-language-model-service`), requested via the
+ * (see `@consensys/kernel-language-model-service`), requested via the
  * cluster config's `services` list. Ranking is stateless: every
  * `findServices` call sends the full current registry plus the query
  * in a single chat-completion request, so registrations never involve
@@ -29,13 +29,13 @@ import { E } from '@endo/eventual-send';
 import type {
   ChatParams,
   ChatResult,
-} from '@metamask/kernel-language-model-service';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+} from '@consensys/kernel-language-model-service';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import type {
   Baggage,
   OcapURLIssuerService,
   OcapURLRedemptionService,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { ServiceDescriptionStruct } from '@ocap/service-discovery-types';
 import type {
   ContactPoint,

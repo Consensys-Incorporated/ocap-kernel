@@ -6,13 +6,13 @@
 import {
   LANGUAGE_MODEL_SERVICE_NAME,
   makeKernelLanguageModelService,
-} from '@metamask/kernel-language-model-service';
-import type { KernelLanguageModelServiceOptions } from '@metamask/kernel-language-model-service';
-import { makeMockSample } from '@metamask/kernel-language-model-service/test-utils';
-import { ifDefined, waitUntilQuiescent } from '@metamask/kernel-utils';
-import type { LogEntry } from '@metamask/logger';
-import { kunser } from '@metamask/ocap-kernel';
-import type { Kernel, VatConfig } from '@metamask/ocap-kernel';
+} from '@consensys/kernel-language-model-service';
+import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
+import { makeMockSample } from '@consensys/kernel-language-model-service/test-utils';
+import { ifDefined, waitUntilQuiescent } from '@consensys/kernel-utils';
+import type { LogEntry } from '@consensys/logger';
+import { kunser } from '@consensys/ocap-kernel';
+import type { Kernel, VatConfig } from '@consensys/ocap-kernel';
 
 import { extractTestLogs } from './utils.ts';
 

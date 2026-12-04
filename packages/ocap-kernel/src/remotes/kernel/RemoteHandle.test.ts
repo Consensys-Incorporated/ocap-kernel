@@ -1,5 +1,5 @@
 import type { VatOneResolution } from '@agoric/swingset-liveslots';
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import { makeAbortSignalMock } from '@ocap/repo-tools/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 

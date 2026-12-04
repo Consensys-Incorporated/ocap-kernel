@@ -1,5 +1,5 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { makeEventualIterator, makeExoGenerator } from '@ocap/remote-iterables';
 
 import { unwrapTestLogger } from '../test-powers.ts';

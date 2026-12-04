@@ -43,7 +43,7 @@ An **exo** is a remotable object created with `makeDefaultExo()` (or the lower-l
 The kernel is instantiated by the host application via `Kernel.make()`:
 
 ```ts
-import { Kernel } from '@metamask/ocap-kernel';
+import { Kernel } from '@consensys/ocap-kernel';
 
 const kernel = await Kernel.make(platformServices, kernelDatabase, {
   logger,
@@ -74,8 +74,8 @@ const kernel = await Kernel.make(platformServices, kernelDatabase, {
 Every vat exports a `buildRootObject` function. This is the entry point for the vat's code.
 
 ```ts
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
 
 export function buildRootObject(
   vatPowers: unknown,
@@ -198,7 +198,7 @@ await kernel.launchSubcluster({
 });
 ```
 
-Vat code wraps the endowment as a `fetch` with `makeFetch(http)` from `@metamask/kernel-platforms`; see [attenuation by narrowing](./attenuation-by-narrowing.md#the-http-capability) for what it supports. Its requests are made with a `fetch` from the Snaps network factory that the vat cannot reach directly, so `VatSupervisor.terminate()` aborts them and cancels open body streams.
+Vat code wraps the endowment as a `fetch` with `makeFetch(http)` from `@consensys/kernel-platforms`; see [attenuation by narrowing](./attenuation-by-narrowing.md#the-http-capability) for what it supports. Its requests are made with a `fetch` from the Snaps network factory that the vat cannot reach directly, so `VatSupervisor.terminate()` aborts them and cancels open body streams.
 
 ### Restricting or replacing the allowed set
 
@@ -217,7 +217,7 @@ Omit the option to allow the full default set.
 **2. Supervisor-level factory via `VatSupervisor({ makeAllowedGlobals })`.** Replace the endowment factory entirely — useful for tests or host applications that need custom attenuations. The factory is invoked once per supervisor and must return `{ globals, teardown }`, where `teardown` releases any resources the custom endowments hold.
 
 ```ts
-import type { VatEndowments } from '@metamask/ocap-kernel';
+import type { VatEndowments } from '@consensys/ocap-kernel';
 
 const makeAllowedGlobals = (): VatEndowments =>
   harden({
@@ -244,7 +244,7 @@ A kernel service is a JavaScript object registered with the kernel. Vats interac
 ### Registering a service (host application side)
 
 ```ts
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 const myService = makeDefaultExo('myService', {
   async doSomething(arg: string): Promise<string> {
@@ -426,7 +426,7 @@ An **exo** is a remotable object — one that can be passed between vats, stored
 ### Creating an exo
 
 ```ts
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 const myObject = makeDefaultExo('MyObject', {
   greet(name: string): string {
@@ -596,8 +596,8 @@ type KernelStatus = {
 ### Host application side
 
 ```ts
-import { Kernel } from '@metamask/ocap-kernel';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { Kernel } from '@consensys/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 // 1. Create a kernel service
 const weatherService = makeDefaultExo('weatherService', {
@@ -663,8 +663,8 @@ try {
 
 ```ts
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
 
 type WeatherService = {
   getTemperature(city: string): Promise<number>;

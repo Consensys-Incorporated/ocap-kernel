@@ -31,7 +31,7 @@ export function getDefines(isDev: boolean): Defines {
  * sourcemap chain. These aliases force Vite to use the original TypeScript source from the
  * `src` directories instead, ensuring a complete and accurate sourcemap for debugging.
  *
- * A special alias for `@metamask/kernel-ui/styles.css` is included to resolve the
+ * A special alias for `@consensys/kernel-ui/styles.css` is included to resolve the
  * built stylesheet correctly from its `dist` folder.
  *
  * @param rootDir - The monorepo root directory.
@@ -44,20 +44,20 @@ export function getPackageDevAliases(
 ): { find: string; replacement: string }[] {
   const workspacePackages = Object.keys(deps)
     .filter(
-      (name) => name.startsWith('@metamask/') && deps[name] === 'workspace:^',
+      (name) => name.startsWith('@consensys/') && deps[name] === 'workspace:^',
     )
     .map((pkgName) => ({
       find: pkgName,
       replacement: path.resolve(
         rootDir,
-        `packages/${pkgName.replace('@metamask/', '')}/src`,
+        `packages/${pkgName.replace('@consensys/', '')}/src`,
       ),
     }));
 
   return [
     // Special alias for kernel-ui styles, which are in dist
     {
-      find: '@metamask/kernel-ui/styles.css',
+      find: '@consensys/kernel-ui/styles.css',
       replacement: path.resolve(rootDir, 'packages/kernel-ui/dist/styles.css'),
     },
     ...workspacePackages,

@@ -1,5 +1,5 @@
-import { EvaluatorError } from '@metamask/kernel-errors';
-import type { Logger } from '@metamask/logger';
+import { EvaluatorError } from '@consensys/kernel-errors';
+import type { Logger } from '@consensys/logger';
 import type { FunctionDeclaration, VariableDeclaration } from 'acorn';
 
 import { extractNamesFromDeclaration } from './parse/identifiers.ts';

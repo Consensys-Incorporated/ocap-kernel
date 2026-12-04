@@ -8,7 +8,7 @@ vi.mock('../context/PanelContext.tsx', () => ({
   usePanelContext: vi.fn(),
 }));
 
-vi.mock('@metamask/kernel-utils', () => ({
+vi.mock('@consensys/kernel-utils', () => ({
   stringify: JSON.stringify,
 }));
 

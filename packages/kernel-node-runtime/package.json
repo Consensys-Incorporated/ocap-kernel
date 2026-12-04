@@ -1,9 +1,9 @@
 {
-  "name": "@metamask/kernel-node-runtime",
+  "name": "@consensys/kernel-node-runtime",
   "version": "0.1.0",
   "description": "For running Ocap Kernel experiments in a Node.js environment",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -37,8 +37,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-node-runtime",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-node-runtime",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-node-runtime --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-node-runtime@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-node-runtime --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-node-runtime@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -56,19 +56,19 @@
   },
   "dependencies": {
     "@chainsafe/libp2p-quic": "^2.0.1",
+    "@consensys/kernel-platforms": "workspace:^",
+    "@consensys/kernel-rpc-methods": "workspace:^",
+    "@consensys/kernel-shims": "workspace:^",
+    "@consensys/kernel-store": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/logger": "workspace:^",
+    "@consensys/ocap-kernel": "workspace:^",
+    "@consensys/streams": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
     "@endo/promise-kit": "^1.2.1",
     "@libp2p/interface": "3.3.0",
     "@libp2p/tcp": "11.0.14",
     "@libp2p/webrtc": "6.0.15",
-    "@metamask/kernel-platforms": "workspace:^",
-    "@metamask/kernel-rpc-methods": "workspace:^",
-    "@metamask/kernel-shims": "workspace:^",
-    "@metamask/kernel-store": "workspace:^",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/logger": "workspace:^",
-    "@metamask/ocap-kernel": "workspace:^",
-    "@metamask/streams": "workspace:^",
     "ses": "^2.3.0"
   },
   "devDependencies": {

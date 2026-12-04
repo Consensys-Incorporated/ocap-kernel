@@ -5,11 +5,11 @@ import {
   VatAlreadyExistsError,
   VatDeletedError,
   VatNotFoundError,
-} from '@metamask/kernel-errors';
-import { stringify } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger, splitLoggerStream } from '@metamask/logger';
-import type { DuplexStream } from '@metamask/streams';
+} from '@consensys/kernel-errors';
+import { stringify } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger, splitLoggerStream } from '@consensys/logger';
+import type { DuplexStream } from '@consensys/streams';
 
 import type { KernelQueue } from '../KernelQueue.ts';
 import {

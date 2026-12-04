@@ -1,9 +1,9 @@
 {
-  "name": "@metamask/streams",
+  "name": "@consensys/streams",
   "version": "0.6.0",
   "description": "SES-compatible streams, in the lineage of `@endo/stream`",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -37,8 +37,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/streams",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/streams",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/streams --version-before-package-rename 0.6.0 --tag-prefix-before-package-rename @metamask/streams@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/streams --version-before-package-rename 0.6.0 --tag-prefix-before-package-rename @metamask/streams@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -54,9 +54,9 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-errors": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
     "@endo/promise-kit": "^1.2.1",
-    "@metamask/kernel-errors": "workspace:^",
-    "@metamask/kernel-utils": "workspace:^",
     "@metamask/superstruct": "^3.4.1",
     "@metamask/utils": "^12.0.0"
   },

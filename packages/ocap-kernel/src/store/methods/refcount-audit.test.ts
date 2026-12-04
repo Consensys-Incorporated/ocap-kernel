@@ -1,4 +1,4 @@
-import type { KernelDatabase, KVStore } from '@metamask/kernel-store';
+import type { KernelDatabase, KVStore } from '@consensys/kernel-store';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { asVatId, asVRef } from '../../../test/branded.ts';

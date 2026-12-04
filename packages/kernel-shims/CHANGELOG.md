@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Upgrade `ses` to 2.x, so `endoify` no longer makes `Float16Array`, `Float32Array`, and `Float64Array` available in compartments the caller creates ([#1112](https://github.com/MetaMask/ocap-kernel/pull/1112))
+- **BREAKING:** Rename package from `@metamask/kernel-shims` to `@consensys/kernel-shims` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+- **BREAKING:** Upgrade `ses` to 2.x, so `endoify` no longer makes `Float16Array`, `Float32Array`, and `Float64Array` available in compartments the caller creates ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
   - They remain on the start compartment, so only compartment code is affected, and they can still be endowed explicitly — at the cost of reopening the `NaN` bit-pattern side channel SES withholds them to close
   - `lockdown()` now repairs `DataView.prototype.setFloat*` to write only canonical `NaN`s, making `DataView` the safe alternative
 
@@ -17,35 +18,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Update libp2p webrtc peer dependency to v6 ([#900](https://github.com/MetaMask/ocap-kernel/pull/900))
+- Update libp2p webrtc peer dependency to v6 ([#900](https://github.com/Consensys-Incorporated/ocap-kernel/pull/900))
 
 ## [0.4.0]
 
 ### Added
 
-- Add `./endoify-node` export for Node.js-specific lockdown initialization ([#787](https://github.com/MetaMask/ocap-kernel/pull/787))
-- Add `./endoify-repair` export for `repairIntrinsics`-only lockdown ([#578](https://github.com/MetaMask/ocap-kernel/pull/578))
+- Add `./endoify-node` export for Node.js-specific lockdown initialization ([#787](https://github.com/Consensys-Incorporated/ocap-kernel/pull/787))
+- Add `./endoify-repair` export for `repairIntrinsics`-only lockdown ([#578](https://github.com/Consensys-Incorporated/ocap-kernel/pull/578))
 
 ### Changed
 
-- **BREAKING:** Drop Node 20 support ([#837](https://github.com/MetaMask/ocap-kernel/pull/837))
+- **BREAKING:** Drop Node 20 support ([#837](https://github.com/Consensys-Incorporated/ocap-kernel/pull/837))
 
 ## [0.3.0]
 
 ### Changed
 
-- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/MetaMask/ocap-kernel/pull/601))
-- Bump Endo and Agoric dependencies ([#590](https://github.com/MetaMask/ocap-kernel/pull/590), [#543](https://github.com/MetaMask/ocap-kernel/pull/543))
+- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/Consensys-Incorporated/ocap-kernel/pull/601))
+- Bump Endo and Agoric dependencies ([#590](https://github.com/Consensys-Incorporated/ocap-kernel/pull/590), [#543](https://github.com/Consensys-Incorporated/ocap-kernel/pull/543))
 
 ## [0.2.0]
 
 ### Added
 
-- Add eventual send shim ([#536](https://github.com/MetaMask/ocap-kernel/pull/536))
+- Add eventual send shim ([#536](https://github.com/Consensys-Incorporated/ocap-kernel/pull/536))
 
 ### Fixed
 
-- Enable `sideEffects` in `package.json` ([#522](https://github.com/MetaMask/ocap-kernel/pull/522))
+- Enable `sideEffects` in `package.json` ([#522](https://github.com/Consensys-Incorporated/ocap-kernel/pull/522))
   - This indicates to bundlers and other tools that imports from this package may cause side effects, as they all do.
 
 ## [0.1.0]

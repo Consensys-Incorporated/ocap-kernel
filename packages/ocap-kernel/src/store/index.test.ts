@@ -1,4 +1,4 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
+import type { KernelDatabase } from '@consensys/kernel-store';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { makeKernelStore } from './index.ts';

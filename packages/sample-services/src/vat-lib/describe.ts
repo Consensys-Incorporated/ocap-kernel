@@ -1,6 +1,6 @@
 import { E } from '@endo/eventual-send';
-import type { MethodSchema } from '@metamask/kernel-utils';
-import { GET_DESCRIPTION } from '@metamask/kernel-utils/discoverable';
+import type { MethodSchema } from '@consensys/kernel-utils';
+import { GET_DESCRIPTION } from '@consensys/kernel-utils/discoverable';
 import { methodsToRemotableSpec } from '@ocap/service-discovery-types';
 import type { RemotableSpec } from '@ocap/service-discovery-types';
 

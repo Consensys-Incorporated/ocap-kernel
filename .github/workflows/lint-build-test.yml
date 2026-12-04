@@ -169,16 +169,16 @@ jobs:
         node-version: [24.x]
         package:
           [
-            '@metamask/kernel-cli',
-            '@metamask/kernel-node-runtime',
+            '@consensys/kernel-cli',
+            '@consensys/kernel-node-runtime',
             '@ocap/extension',
             '@ocap/omnium-gatherum',
             '@ocap/evm-wallet-experiment',
           ]
         include:
-          - package: '@metamask/kernel-cli'
+          - package: '@consensys/kernel-cli'
             directory: kernel-cli
-          - package: '@metamask/kernel-node-runtime'
+          - package: '@consensys/kernel-node-runtime'
             directory: kernel-node-runtime
           - package: '@ocap/extension'
             directory: extension

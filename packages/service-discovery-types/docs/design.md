@@ -49,7 +49,7 @@ querying it.
 
 ## 2. `MethodSchema` → `ObjectSpec` / `RemotableSpec` mapping
 
-`@metamask/kernel-utils` defines `MethodSchema` and `JsonSchema` (see
+`@consensys/kernel-utils` defines `MethodSchema` and `JsonSchema` (see
 `packages/kernel-utils/src/schema.ts`). `makeDiscoverableExo` uses these to
 attach a schema to an exo, queryable via the `GET_DESCRIPTION` sigil.
 
@@ -117,7 +117,7 @@ const description: ServiceDescription = {
 
 That is: the existing discoverable-exo schema is wrapped as a single
 `remotable`-typed property of a top-level `ObjectSpec`. No changes to
-`@metamask/kernel-utils` are required.
+`@consensys/kernel-utils` are required.
 
 ### On `apiSpec: ObjectSpec` vs `RemotableSpec`
 

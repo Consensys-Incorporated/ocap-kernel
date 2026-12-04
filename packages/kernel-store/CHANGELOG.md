@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Bump `better-sqlite3` from `^12.4.1` to `^13.0.3`, which requires Node 22 or later — the same floor this package already declares ([#1113](https://github.com/MetaMask/ocap-kernel/pull/1113))
+- **BREAKING:** Rename package from `@metamask/kernel-store` to `@consensys/kernel-store` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+- **BREAKING:** Bump `better-sqlite3` from `^12.4.1` to `^13.0.3`, which requires Node 22 or later — the same floor this package already declares ([#1113](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1113))
   - On Node 24.20.0, 12.x aborts the process during teardown: `Statement::~Statement` reaches `RemoveEnvironmentCleanupHook` after the environment is gone, and Node asserts. The tests it kills have already passed, so it surfaces as a worker dying rather than as a failure anyone can read
   - Nothing in this package's driver changes. The 13.x major touches none of `prepare`, `run`, `get`, `all`, `iterate`, `pluck`, `transaction`, `exec`, or `close`
 
@@ -29,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A read or write that fails in the wasm driver no longer makes every later call to the same operation throw `SQLITE_MISUSE` ([#1089](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1089))
 - A COMMIT that fails in the wasm driver no longer keeps a read lock on the database after the transaction rolls back, which made `DROP TABLE` and `VACUUM` fail until the next commit ([#1092](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1092))
 - Neither SQLite driver logs the contents of the store any more: the Node driver opens the database without `verbose`, and the wasm driver no longer logs kv keys and values. Both wrote vat state in plain text to whatever logger the embedder supplied ([#1086](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1086))
-- `rollbackSavepoint` discards the enclosing transaction when `ROLLBACK TO` itself fails, instead of leaving the savepoint on its stack and the transaction open ([#1005](https://github.com/MetaMask/ocap-kernel/pull/1005))
+- `rollbackSavepoint` discards the enclosing transaction when `ROLLBACK TO` itself fails, instead of leaving the savepoint on its stack and the transaction open ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005))
   - Nothing would ever commit or abort that transaction, so every later write on the connection silently joined it, reported success, and vanished on close. Discarding it also discards the work of every savepoint below the one being rolled back
   - The rollback failure is still what gets thrown, even if aborting the transaction fails too
 
@@ -37,37 +38,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING:** Remove `store.kv` property and adopt branded string types for kernel identifiers ([#917](https://github.com/MetaMask/ocap-kernel/pull/917))
+- **BREAKING:** Remove `store.kv` property and adopt branded string types for kernel identifiers ([#917](https://github.com/Consensys-Incorporated/ocap-kernel/pull/917))
 
 ## [0.5.0]
 
 ### Added
 
-- Support absolute database paths ([#821](https://github.com/MetaMask/ocap-kernel/pull/821))
-- Add `close()` method to `KernelDatabase` ([#692](https://github.com/MetaMask/ocap-kernel/pull/692))
+- Support absolute database paths ([#821](https://github.com/Consensys-Incorporated/ocap-kernel/pull/821))
+- Add `close()` method to `KernelDatabase` ([#692](https://github.com/Consensys-Incorporated/ocap-kernel/pull/692))
 
 ### Changed
 
-- **BREAKING:** Drop Node 20 support ([#837](https://github.com/MetaMask/ocap-kernel/pull/837))
+- **BREAKING:** Drop Node 20 support ([#837](https://github.com/Consensys-Incorporated/ocap-kernel/pull/837))
 
 ## [0.4.0]
 
 ### Changed
 
-- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/MetaMask/ocap-kernel/pull/601))
+- Dual-license package under MIT and/or Apache 2.0 ([#601](https://github.com/Consensys-Incorporated/ocap-kernel/pull/601))
 
 ## [0.3.0]
 
 ### Changed
 
-- Bump Endo and Agoric dependencies ([#590](https://github.com/MetaMask/ocap-kernel/pull/590), [#543](https://github.com/MetaMask/ocap-kernel/pull/543))
-- Use `@metamask/logger` ([#559](https://github.com/MetaMask/ocap-kernel/pull/559))
+- Bump Endo and Agoric dependencies ([#590](https://github.com/Consensys-Incorporated/ocap-kernel/pull/590), [#543](https://github.com/Consensys-Incorporated/ocap-kernel/pull/543))
+- Use `@metamask/logger` ([#559](https://github.com/Consensys-Incorporated/ocap-kernel/pull/559))
 
 ## [0.2.0]
 
 ### Added
 
-- Make export paths compatible with Browserify ([#533](https://github.com/MetaMask/ocap-kernel/pull/533))
+- Make export paths compatible with Browserify ([#533](https://github.com/Consensys-Incorporated/ocap-kernel/pull/533))
 
 ## [0.1.0]
 

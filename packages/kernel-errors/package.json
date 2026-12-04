@@ -1,9 +1,9 @@
 {
-  "name": "@metamask/kernel-errors",
+  "name": "@consensys/kernel-errors",
   "version": "0.6.0",
   "description": "Ocap Kernel errors",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -33,8 +33,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-errors",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-errors",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-errors --version-before-package-rename 0.6.0 --tag-prefix-before-package-rename @metamask/kernel-errors@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-errors --version-before-package-rename 0.6.0 --tag-prefix-before-package-rename @metamask/kernel-errors@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",

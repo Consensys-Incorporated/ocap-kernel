@@ -195,8 +195,8 @@ Use this when:
 yarn ocap daemon stop
 
 # Pull / rebuild the packages whose code actually changed, e.g.:
-yarn workspace @metamask/kernel-utils build
-yarn workspace @metamask/kernel-cli build
+yarn workspace @consensys/kernel-utils build
+yarn workspace @consensys/kernel-cli build
 
 # Restart, reusing existing state and reconnecting to the relay.
 yarn ocap daemon start --local-relay

@@ -1,5 +1,5 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {

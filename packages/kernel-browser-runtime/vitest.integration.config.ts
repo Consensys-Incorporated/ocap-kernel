@@ -21,7 +21,7 @@ export default defineConfig((args) => {
           // Use endoify-node which imports @libp2p/webrtc before lockdown
           // (webrtc imports reflect-metadata which modifies globalThis.Reflect)
           fileURLToPath(
-            import.meta.resolve('@metamask/kernel-shims/endoify-node'),
+            import.meta.resolve('@consensys/kernel-shims/endoify-node'),
           ),
         ],
       },
