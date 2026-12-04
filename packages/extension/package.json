@@ -26,7 +26,6 @@
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
     "lint:oxfmt": "oxfmt --check .",
     "lint:oxlint": "oxlint .",
-    "postinstall": "../../scripts/playwright-install.sh",
     "start": "./scripts/start.sh",
     "test": "vitest run --config vitest.config.ts",
     "test:build": "tsx ./test/build/build-tests.ts",
