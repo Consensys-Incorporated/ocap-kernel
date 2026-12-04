@@ -9,37 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.0]
 
-### Uncategorized
-
-- feat(ocap-kernel): hold a queueMessage result for its caller until released ([#1285](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1285))
-- chore: replace depcheck with knip ([#1268](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1268))
-- chore(deps): update dependency @metamask/auto-changelog to v7 ([#1243](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1243))
-- fix(deps): bump @arethetypeswrong/cli to ^0.18.5 to pull in fflate 0.8.3 ([#1238](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1238))
-- build(deps): bump the npm_and_yarn group across 1 directory with 7 updates ([#1223](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1223))
-- chore: convert and prune lint-disable directives for oxlint ([#1196](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1196))
-- test: type-check test files in CI ([#1195](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1195))
-- build: bump TypeScript to 7 ([#1194](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1194))
-- chore: Replace `eslint` and `prettier` with `oxc` ([#1192](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1192))
-- chore: remove baseUrl from tsconfigs ([#1190](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1190))
-- fix(deps): update npm dependencies (major) ([#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
-- fix(deps): update npm dependencies ([#1164](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1164))
-- refactor(streams): build duplex streams from a single transport shape ([#1138](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1138))
-- Revert "fix(deps): update npm dependencies (major) (#1128)" ([#1136](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1136))
-- fix(deps): update npm dependencies (major) ([#1128](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1128))
-- fix(deps): update npm dependencies ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
-- chore: repoint repository references and fix npm publish permissions ([#1041](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1041))
-- chore(ci): delete dead preview workflow, relax coverage and Slack requirements ([#1040](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1040))
-- chore: migrate from Vite v7 to v8 (Rolldown/Oxc) ([#919](https://github.com/Consensys-Incorporated/ocap-kernel/pull/919))
-
 ### Added
 
 - Add `isIframeWindow` for authenticating `message` events from vat iframes, whose origin is opaque, by their `source` window ([#1122](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1122))
 - Log a fatal message when the kernel's run loop dies, since the worker outlives the kernel and has no exit to take ([#1005](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1005))
+- Expose `releaseResult` through the re-exported `rpcHandlers` and `rpcMethodSpecs`, for releasing the hold the kernel keeps on a `queueMessage` result ([#1285](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1285))
 
 ### Changed
 
-- **BREAKING:** Rename package from `@metamask/kernel-browser-runtime` to `@consensys/kernel-browser-runtime` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
-- The kernel worker gives the kernel store a `kernel-store`-tagged sub-logger, and installs console forwarding before opening the database, so the driver's warning that OPFS is unavailable — and that the store is therefore in-memory — reaches the background console instead of dying in the worker ([#1086](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1086))
+- **BREAKING:** Rename package from `@metamask/kernel-browser-runtime` to `@consensys/kernel-browser-runtime`, and update imports of the `@metamask/`-scoped monorepo packages it re-exports from to `@consensys/` ([#1363](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1363))
+- **BREAKING:** Vats now run under SES 2: `Float16Array`, `Float32Array` and `Float64Array` are no longer reachable from vat code, and `TextEncoder`/`TextDecoder` must be dropped from `VatConfig.globals` (see `@consensys/ocap-kernel` 0.8.0) ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- The kernel worker gives the kernel store a `kernel-store`-tagged sub-logger, and installs console forwarding before opening the database, so the driver's warning that OPFS is unavailable, and that the store is therefore in-memory, reaches the background console instead of dying in the worker ([#1086](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1086))
+- Bump `@endo/captp` from `^4.4.8` to `4.5.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- Bump `@metamask/json-rpc-engine` from `^10.2.0` to `^11.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
+- Bump `@metamask/snaps-utils` from `^12.1.0` to `^12.6.1` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1164](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1164))
+- Bump `@metamask/superstruct` from `^3.2.1` to `^3.4.1` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- Bump `@metamask/utils` from `^11.9.0` to `^12.0.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112), [#1160](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1160))
+- Bump `ses` from `^1.14.0` to `^2.3.0` ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
 
 ### Removed
 
@@ -131,10 +117,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release.
 
 [Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.7.0...HEAD
-[0.7.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.6.0...@consensys/kernel-browser-runtime@0.7.0
-[0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.5.0...@consensys/kernel-browser-runtime@0.6.0
-[0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.4.0...@consensys/kernel-browser-runtime@0.5.0
-[0.4.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.3.0...@consensys/kernel-browser-runtime@0.4.0
-[0.3.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.2.0...@consensys/kernel-browser-runtime@0.3.0
-[0.2.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-browser-runtime@0.1.0...@consensys/kernel-browser-runtime@0.2.0
-[0.1.0]: https://github.com/Consensys-Incorporated/ocap-kernel/releases/tag/@consensys/kernel-browser-runtime@0.1.0
+[0.7.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.6.0...@consensys/kernel-browser-runtime@0.7.0
+[0.6.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.5.0...@metamask/kernel-browser-runtime@0.6.0
+[0.5.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.4.0...@metamask/kernel-browser-runtime@0.5.0
+[0.4.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.3.0...@metamask/kernel-browser-runtime@0.4.0
+[0.3.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.2.0...@metamask/kernel-browser-runtime@0.3.0
+[0.2.0]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-browser-runtime@0.1.0...@metamask/kernel-browser-runtime@0.2.0
+[0.1.0]: https://github.com/Consensys-Incorporated/ocap-kernel/releases/tag/@metamask/kernel-browser-runtime@0.1.0
