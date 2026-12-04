@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Uncategorized
+
+- feat(ocap-kernel): take every host call through the inbox ([#1303](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1303))
+- fix(ocap-kernel): ignore the end of a replaced channel instead of redialing a live peer ([#1274](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1274))
+- chore: replace depcheck with knip ([#1268](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1268))
+- chore(deps): update dependency @metamask/auto-changelog to v7 ([#1243](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1243))
+- fix(deps): bump @arethetypeswrong/cli to ^0.18.5 to pull in fflate 0.8.3 ([#1238](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1238))
+- build(deps): bump the npm_and_yarn group across 1 directory with 7 updates ([#1223](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1223))
+- feat(ocap-kernel): carry out a peer incarnation change on the run loop ([#1104](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1104))
+- chore: convert and prune lint-disable directives for oxlint ([#1196](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1196))
+- test: type-check test files in CI ([#1195](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1195))
+- build: bump TypeScript to 7 ([#1194](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1194))
+- chore: Replace `eslint` and `prettier` with `oxc` ([#1192](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1192))
+- chore: remove baseUrl from tsconfigs ([#1190](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1190))
+- fix(ocap-kernel): handshake once per channel shared by concurrent dials ([#1188](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1188))
+- fix(deps): update npm dependencies (major) ([#1128](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1128))
+- chore(deps): fix Dependabot alerts ([#1116](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1116))
+- fix(deps): update npm dependencies ([#1112](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1112))
+- chore: repoint repository references and fix npm publish permissions ([#1041](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1041))
+- chore(ci): delete dead preview workflow, relax coverage and Slack requirements ([#1040](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1040))
+- test(kernel): two-kernel revocation test ([#1028](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1028))
+- fix(ocap-kernel): regenerate incarnationId on resetStorage=true ([#950](https://github.com/Consensys-Incorporated/ocap-kernel/pull/950))
+- fix(ocap-kernel): peer-incarnation restart detection across receiver state loss ([#948](https://github.com/Consensys-Incorporated/ocap-kernel/pull/948))
+- feat(ocap-kernel): integrate Snaps attenuated endowment factories ([#937](https://github.com/Consensys-Incorporated/ocap-kernel/pull/937))
+- fix(ocap-kernel): deserialize CapData rejections in queueMessage RPC handler ([#928](https://github.com/Consensys-Incorporated/ocap-kernel/pull/928))
+- test(kernel-node-runtime): Fix flaky remote-comms E2E tests ([#927](https://github.com/Consensys-Incorporated/ocap-kernel/pull/927))
+- chore: migrate from Vite v7 to v8 (Rolldown/Oxc) ([#919](https://github.com/Consensys-Incorporated/ocap-kernel/pull/919))
+
 ### Added
 
 - `makeKernel` takes `kernelServices`, kernel services registered before the run loop starts ([#1215](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1215))
@@ -45,5 +73,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@metamask/kernel-node-runtime@0.1.0...HEAD
-[0.1.0]: https://github.com/Consensys-Incorporated/ocap-kernel/releases/tag/@metamask/kernel-node-runtime@0.1.0
+[Unreleased]: https://github.com/Consensys-Incorporated/ocap-kernel/compare/@consensys/kernel-node-runtime@0.1.0...HEAD
+[0.1.0]: https://github.com/Consensys-Incorporated/ocap-kernel/releases/tag/@consensys/kernel-node-runtime@0.1.0
