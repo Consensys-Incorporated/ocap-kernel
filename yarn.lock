@@ -2988,23 +2988,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@metamask/service-discovery-types@workspace:^, @metamask/service-discovery-types@workspace:packages/service-discovery-types":
-  version: 0.0.0-use.local
-  resolution: "@metamask/service-discovery-types@workspace:packages/service-discovery-types"
-  dependencies:
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@ocap/repo-tools": "workspace:^"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
 "@metamask/sheaves@workspace:packages/sheaves":
   version: 0.0.0-use.local
   resolution: "@metamask/sheaves@workspace:packages/sheaves"
@@ -3810,7 +3793,24 @@ __metadata:
     "@metamask/auto-changelog": "npm:^7.0.1"
     "@metamask/kernel-utils": "workspace:^"
     "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/service-discovery-types": "workspace:^"
+    "@ocap/repo-tools": "workspace:^"
+    "@ocap/service-discovery-types": "workspace:^"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@ocap/service-discovery-types@workspace:^, @ocap/service-discovery-types@workspace:packages/service-discovery-types":
+  version: 0.0.0-use.local
+  resolution: "@ocap/service-discovery-types@workspace:packages/service-discovery-types"
+  dependencies:
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/kernel-utils": "workspace:^"
+    "@metamask/superstruct": "npm:^3.4.1"
     "@ocap/repo-tools": "workspace:^"
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
@@ -3830,9 +3830,9 @@ __metadata:
     "@metamask/kernel-language-model-service": "workspace:^"
     "@metamask/kernel-utils": "workspace:^"
     "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/service-discovery-types": "workspace:^"
     "@metamask/superstruct": "npm:^3.4.1"
     "@ocap/repo-tools": "workspace:^"
+    "@ocap/service-discovery-types": "workspace:^"
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"

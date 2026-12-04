@@ -5,7 +5,7 @@ import type {
 import type {
   ContactPoint,
   ServiceDescription,
-} from '@metamask/service-discovery-types';
+} from '@ocap/service-discovery-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildRootObject } from './index.ts';

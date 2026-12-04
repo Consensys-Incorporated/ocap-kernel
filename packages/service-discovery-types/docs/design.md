@@ -89,7 +89,7 @@ this:
 import {
   methodsToRemotableSpec,
   type ServiceDescription,
-} from '@metamask/service-discovery-types';
+} from '@ocap/service-discovery-types';
 
 const methods = await E(serviceExo)[GET_DESCRIPTION](); // existing API
 const apiSpec: ObjectSpec = {

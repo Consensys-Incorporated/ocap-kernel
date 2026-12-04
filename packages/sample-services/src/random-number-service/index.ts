@@ -5,7 +5,7 @@ import type {
   OcapURLIssuerService,
   OcapURLRedemptionService,
 } from '@metamask/ocap-kernel';
-import type { ServicePoint } from '@metamask/service-discovery-types';
+import type { ServicePoint } from '@ocap/service-discovery-types';
 
 import {
   makeRandomNumberService,

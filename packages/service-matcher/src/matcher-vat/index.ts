@@ -1,6 +1,6 @@
 /**
  * Matcher vat: implements the `ServiceMatcher` interface from
- * `@metamask/service-discovery-types`.
+ * `@ocap/service-discovery-types`.
  *
  * The matcher's public facet is a **durable** singleton: its kref is
  * stored in baggage via `defineDurableKind` so that on vat
@@ -36,7 +36,7 @@ import type {
   OcapURLIssuerService,
   OcapURLRedemptionService,
 } from '@metamask/ocap-kernel';
-import { ServiceDescriptionStruct } from '@metamask/service-discovery-types';
+import { ServiceDescriptionStruct } from '@ocap/service-discovery-types';
 import type {
   ContactPoint,
   ObjectSpec,
@@ -45,7 +45,7 @@ import type {
   ServiceMatch,
   ServiceMatcher,
   ServiceQuery,
-} from '@metamask/service-discovery-types';
+} from '@ocap/service-discovery-types';
 import { validate } from '@metamask/superstruct';
 
 import type { MatchEntry, ServiceDigest } from './ranker.ts';

@@ -3,7 +3,7 @@ import type { OcapURLRedemptionService } from '@metamask/ocap-kernel';
 import type {
   ContactPoint,
   ServiceMatcher,
-} from '@metamask/service-discovery-types';
+} from '@ocap/service-discovery-types';
 
 /**
  * A single service ready to register with a matcher.

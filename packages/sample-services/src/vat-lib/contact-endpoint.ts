@@ -6,7 +6,7 @@ import type {
   ServiceContactInfo,
   ServiceDescription,
   ServicePoint,
-} from '@metamask/service-discovery-types';
+} from '@ocap/service-discovery-types';
 
 /**
  * Build a ContactPoint exo for a service with the Public access model.

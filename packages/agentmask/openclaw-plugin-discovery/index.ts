@@ -223,7 +223,7 @@ const entry: PluginEntry = {
   name: 'Service Discovery',
   description:
     'Find and consume services via a service matcher plus the contact ' +
-    'protocol defined in @metamask/service-discovery-types.',
+    'protocol defined in @ocap/service-discovery-types.',
   configSchema,
   register,
 };

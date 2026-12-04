@@ -45,8 +45,8 @@
     "@metamask/kernel-language-model-service": "workspace:^",
     "@metamask/kernel-utils": "workspace:^",
     "@metamask/ocap-kernel": "workspace:^",
-    "@metamask/service-discovery-types": "workspace:^",
-    "@metamask/superstruct": "^3.4.1"
+    "@metamask/superstruct": "^3.4.1",
+    "@ocap/service-discovery-types": "workspace:^"
   },
   "devDependencies": {
     "@metamask/auto-changelog": "^7.0.1",
