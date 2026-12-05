@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Settled promises are no longer kept in vat c-lists forever, so they and the objects they resolved to are now collected ([#1310](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1310))
+  - Remotes keep their c-list entries for settled promises
+
 ## [0.8.0]
 
 ### Added
