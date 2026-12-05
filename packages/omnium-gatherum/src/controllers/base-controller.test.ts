@@ -1,5 +1,5 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Logger } from '@metamask/logger';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Logger } from '@consensys/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { Controller } from './base-controller.ts';

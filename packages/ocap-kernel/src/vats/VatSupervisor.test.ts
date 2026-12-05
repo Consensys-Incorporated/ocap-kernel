@@ -1,7 +1,7 @@
-import type { PlatformFactory } from '@metamask/kernel-platforms';
-import { delay, isJsonRpcMessage } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import type { PlatformFactory } from '@consensys/kernel-platforms';
+import { delay, isJsonRpcMessage } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { rpcErrors } from '@metamask/rpc-errors';
 import { TestDuplexStream } from '@ocap/repo-tools/test-utils/streams';
 import { describe, it, expect, vi } from 'vitest';

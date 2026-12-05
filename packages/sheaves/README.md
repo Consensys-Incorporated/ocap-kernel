@@ -14,11 +14,11 @@ equivalence assumption.
 ## Install
 
 ```sh
-yarn add @metamask/sheaves
+yarn add @consensys/sheaves
 ```
 
 ```sh
-npm install @metamask/sheaves
+npm install @consensys/sheaves
 ```
 
 ## Concepts

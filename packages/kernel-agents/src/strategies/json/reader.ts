@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 
 import { AssistantMessage } from './messages.ts';
 import type { AssistantMessageJson } from './messages.ts';

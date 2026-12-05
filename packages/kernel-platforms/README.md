@@ -1,14 +1,14 @@
-# `@metamask/kernel-platforms`
+# `@consensys/kernel-platforms`
 
 Specifications and implementations of platform capabilities
 
 ## Installation
 
-`yarn add @metamask/kernel-platforms`
+`yarn add @consensys/kernel-platforms`
 
 or
 
-`npm install @metamask/kernel-platforms`
+`npm install @consensys/kernel-platforms`
 
 ## Contributing
 

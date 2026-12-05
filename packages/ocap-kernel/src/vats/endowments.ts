@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import { buildCommonEndowments } from '@metamask/snaps-execution-environments/endowments';
 import type { NotifyFunction } from '@metamask/snaps-execution-environments/endowments';
 import {
@@ -60,7 +60,7 @@ const ALLOWED_GLOBAL_NAMES = [
   'SubtleCrypto',
 
   // Hardened constructors from the Snaps network factory, for `makeFetch`
-  // from `@metamask/kernel-platforms`. Its `fetch` is not among them: a vat
+  // from `@consensys/kernel-platforms`. Its `fetch` is not among them: a vat
   // reaches the network only through the `http` platform capability.
   'Request',
   'Headers',

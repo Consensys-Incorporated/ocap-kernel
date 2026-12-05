@@ -1,13 +1,13 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import { Kernel, kunser, makeKernelStore } from '@metamask/ocap-kernel';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { Kernel, kunser, makeKernelStore } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
   KRef,
   KernelStore,
   VatId,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { expect, beforeEach, describe, it } from 'vitest';
 
 import {

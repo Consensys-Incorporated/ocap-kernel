@@ -1,5 +1,8 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
-import { EvaluatorError, SampleGenerationError } from '@metamask/kernel-errors';
+import {
+  EvaluatorError,
+  SampleGenerationError,
+} from '@consensys/kernel-errors';
 import { describe, it, expect } from 'vitest';
 
 import { processEvaluationError, stripStackTrace } from './evaluator-error.ts';

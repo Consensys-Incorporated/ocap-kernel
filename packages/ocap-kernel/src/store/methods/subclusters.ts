@@ -1,5 +1,5 @@
 import { Fail } from '@endo/errors';
-import { SubclusterNotFoundError } from '@metamask/kernel-errors';
+import { SubclusterNotFoundError } from '@consensys/kernel-errors';
 
 import type {
   ClusterConfig,

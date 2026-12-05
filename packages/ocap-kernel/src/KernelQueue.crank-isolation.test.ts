@@ -1,10 +1,10 @@
 import type { CapData } from '@endo/marshal';
 import { makePromiseKit } from '@endo/promise-kit';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { delay } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { DuplexStream } from '@metamask/streams';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { delay } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { DuplexStream } from '@consensys/streams';
 import { describe, it, expect, vi } from 'vitest';
 
 import { IOManager } from './io/IOManager.ts';
@@ -615,10 +615,10 @@ describe('a writer acting while a crank aborts', () => {
       work: async () => promise,
     });
     kernelStore.setPromiseDecider(kpid, 'kernel');
-    serviceManager.invokeKernelService(kref, {
+    await serviceManager.invokeKernelService(kref, {
       methargs: kser(['work', []]),
       result: kpid,
-    });
+    })?.();
     const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
     const delivered = await abortACrankWhile(harness, async () => {
       resolve('done');

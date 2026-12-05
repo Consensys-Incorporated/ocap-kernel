@@ -560,6 +560,448 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@consensys/kernel-browser-runtime@workspace:^, @consensys/kernel-browser-runtime@workspace:packages/kernel-browser-runtime":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-browser-runtime@workspace:packages/kernel-browser-runtime"
+  dependencies:
+    "@consensys/kernel-errors": "workspace:^"
+    "@consensys/kernel-platforms": "workspace:^"
+    "@consensys/kernel-rpc-methods": "workspace:^"
+    "@consensys/kernel-store": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
+    "@consensys/streams": "workspace:^"
+    "@endo/captp": "npm:4.5.0"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/json-rpc-engine": "npm:^11.0.0"
+    "@metamask/rpc-errors": "npm:^7.0.3"
+    "@metamask/snaps-utils": "npm:^12.6.1"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    nanoid: "npm:^5.1.5"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    tsx: "npm:^4.20.6"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vite-plugin-checker: "npm:^0.12.0"
+    vite-plugin-static-copy: "npm:^4.0.1"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-cli@workspace:^, @consensys/kernel-cli@workspace:packages/kernel-cli":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-cli@workspace:packages/kernel-cli"
+  dependencies:
+    "@consensys/kernel-language-model-service": "workspace:^"
+    "@consensys/kernel-node-runtime": "workspace:^"
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@endo/evasive-transform": "npm:^2.3.1"
+    "@endo/promise-kit": "npm:^1.2.1"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    "@types/node": "npm:^22.13.1"
+    "@types/serve-handler": "npm:^6"
+    "@types/yargs": "npm:^17.0.33"
+    acorn: "npm:^8.15.0"
+    chokidar: "npm:^4.0.1"
+    glob: "npm:^14.0.6"
+    jsdom: "npm:^29.0.2"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    serve-handler: "npm:^6.1.6"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+    yargs: "npm:^17.7.2"
+  bin:
+    ocap: ./dist/app.js
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-errors@workspace:^, @consensys/kernel-errors@workspace:packages/kernel-errors":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-errors@workspace:packages/kernel-errors"
+  dependencies:
+    "@libp2p/interface": "npm:3.3.0"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    jsdom: "npm:^29.0.2"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-language-model-service@workspace:^, @consensys/kernel-language-model-service@workspace:packages/kernel-language-model-service":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-language-model-service@workspace:packages/kernel-language-model-service"
+  dependencies:
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/streams": "workspace:^"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@ocap/repo-tools": "workspace:^"
+    "@types/chrome": "npm:^0.0.313"
+    ollama: "npm:^0.5.16"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-node-runtime@workspace:^, @consensys/kernel-node-runtime@workspace:packages/kernel-node-runtime":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-node-runtime@workspace:packages/kernel-node-runtime"
+  dependencies:
+    "@chainsafe/libp2p-quic": "npm:^2.0.1"
+    "@consensys/kernel-platforms": "workspace:^"
+    "@consensys/kernel-rpc-methods": "workspace:^"
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-store": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
+    "@consensys/streams": "workspace:^"
+    "@endo/captp": "npm:4.5.0"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/promise-kit": "npm:^1.2.1"
+    "@libp2p/interface": "npm:3.3.0"
+    "@libp2p/tcp": "npm:11.0.14"
+    "@libp2p/webrtc": "npm:6.0.15"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@ocap/repo-tools": "workspace:^"
+    "@types/node": "npm:^22.13.1"
+    node-gyp: "npm:^11.2.0"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-platforms@workspace:^, @consensys/kernel-platforms@workspace:packages/kernel-platforms":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-platforms@workspace:packages/kernel-platforms"
+  dependencies:
+    "@consensys/kernel-utils": "workspace:^"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/exo": "npm:^1.7.0"
+    "@endo/patterns": "npm:^1.9.1"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    "@types/node": "npm:^22.13.1"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-rpc-methods@workspace:^, @consensys/kernel-rpc-methods@workspace:packages/kernel-rpc-methods":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-rpc-methods@workspace:packages/kernel-rpc-methods"
+  dependencies:
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@endo/promise-kit": "npm:^1.2.1"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/rpc-errors": "npm:^7.0.3"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-shims@workspace:^, @consensys/kernel-shims@workspace:packages/kernel-shims":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-shims@workspace:packages/kernel-shims"
+  dependencies:
+    "@endo/bundle-source": "npm:^4.3.2"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/lockdown": "npm:^1.0.19"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@ocap/repo-tools": "workspace:^"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  peerDependencies:
+    "@libp2p/webrtc": 6.0.15
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-store@workspace:^, @consensys/kernel-store@workspace:packages/kernel-store":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-store@workspace:packages/kernel-store"
+  dependencies:
+    "@consensys/logger": "workspace:^"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@ocap/repo-tools": "workspace:^"
+    "@sqlite.org/sqlite-wasm": "npm:^3.49.1-build3"
+    "@types/better-sqlite3": "npm:^7.6.12"
+    better-sqlite3: "npm:^13.0.3"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-ui@workspace:^, @consensys/kernel-ui@workspace:packages/kernel-ui":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-ui@workspace:packages/kernel-ui"
+  dependencies:
+    "@consensys/kernel-browser-runtime": "workspace:^"
+    "@consensys/kernel-rpc-methods": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/design-system-react": "npm:^0.48.0"
+    "@metamask/design-system-tailwind-preset": "npm:^0.15.0"
+    "@metamask/design-tokens": "npm:^12.0.0"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    "@testing-library/dom": "npm:^10.4.0"
+    "@testing-library/jest-dom": "npm:^6.6.3"
+    "@testing-library/react": "npm:^16.3.0"
+    "@testing-library/user-event": "npm:^14.6.1"
+    "@types/chrome": "npm:^0.0.313"
+    "@types/react": "npm:^18.3.18"
+    "@types/react-dom": "npm:^18.3.5"
+    "@vitejs/plugin-react": "npm:^5.1.2"
+    autoprefixer: "npm:^10.4.21"
+    jsdom: "npm:^29.0.2"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    postcss: "npm:^8.5.6"
+    rimraf: "npm:^6.0.1"
+    sass: "npm:^1.89.2"
+    tailwindcss: "npm:^3.0.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  peerDependencies:
+    react: ^18.3.1
+    react-dom: ^18.3.1
+  languageName: unknown
+  linkType: soft
+
+"@consensys/kernel-utils@workspace:^, @consensys/kernel-utils@workspace:packages/kernel-utils":
+  version: 0.0.0-use.local
+  resolution: "@consensys/kernel-utils@workspace:packages/kernel-utils"
+  dependencies:
+    "@chainsafe/libp2p-noise": "npm:^17.0.0"
+    "@chainsafe/libp2p-yamux": "npm:8.0.1"
+    "@consensys/kernel-errors": "workspace:^"
+    "@endo/errors": "npm:^1.3.1"
+    "@endo/evasive-transform": "npm:^2.3.1"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/exo": "npm:^1.7.0"
+    "@endo/pass-style": "npm:^1.8.2"
+    "@endo/patterns": "npm:^1.9.1"
+    "@endo/promise-kit": "npm:^1.2.1"
+    "@libp2p/autonat": "npm:3.0.14"
+    "@libp2p/circuit-relay-v2": "npm:4.1.7"
+    "@libp2p/crypto": "npm:5.1.23"
+    "@libp2p/identify": "npm:4.0.14"
+    "@libp2p/interface": "npm:3.3.0"
+    "@libp2p/ping": "npm:3.0.14"
+    "@libp2p/tcp": "npm:11.0.14"
+    "@libp2p/websockets": "npm:10.1.7"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@multiformats/multiaddr": "npm:^13.0.1"
+    "@ocap/repo-tools": "workspace:^"
+    "@types/setimmediate": "npm:^1.0.4"
+    jsdom: "npm:^29.0.2"
+    libp2p: "npm:3.1.7"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    setimmediate: "npm:^1.0.5"
+    typescript: "npm:~7.0.2"
+    vitest: "npm:^4.1.3"
+  peerDependencies:
+    "@endo/evasive-transform": ^2.3.1
+    acorn: ^8.15.0
+    rolldown: ^1.0.0-rc.0
+    vite: ^8.0.6
+  peerDependenciesMeta:
+    "@endo/evasive-transform":
+      optional: true
+    acorn:
+      optional: true
+    rolldown:
+      optional: true
+    vite:
+      optional: true
+  languageName: unknown
+  linkType: soft
+
+"@consensys/logger@workspace:^, @consensys/logger@workspace:packages/logger":
+  version: 0.0.0-use.local
+  resolution: "@consensys/logger@workspace:packages/logger"
+  dependencies:
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/streams": "workspace:^"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/ocap-kernel@workspace:^, @consensys/ocap-kernel@workspace:packages/ocap-kernel":
+  version: 0.0.0-use.local
+  resolution: "@consensys/ocap-kernel@workspace:packages/ocap-kernel"
+  dependencies:
+    "@agoric/swingset-liveslots": "npm:0.11.0"
+    "@chainsafe/libp2p-noise": "npm:^17.0.0"
+    "@chainsafe/libp2p-yamux": "npm:8.0.1"
+    "@consensys/kernel-errors": "workspace:^"
+    "@consensys/kernel-platforms": "workspace:^"
+    "@consensys/kernel-rpc-methods": "workspace:^"
+    "@consensys/kernel-store": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/streams": "workspace:^"
+    "@endo/errors": "npm:^1.3.1"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/marshal": "npm:^1.10.0"
+    "@endo/pass-style": "npm:^1.8.2"
+    "@endo/promise-kit": "npm:^1.2.1"
+    "@libp2p/bootstrap": "npm:12.0.15"
+    "@libp2p/circuit-relay-v2": "npm:4.1.7"
+    "@libp2p/crypto": "npm:5.1.23"
+    "@libp2p/identify": "npm:4.0.14"
+    "@libp2p/interface": "npm:3.3.0"
+    "@libp2p/peer-id": "npm:6.0.5"
+    "@libp2p/ping": "npm:3.0.14"
+    "@libp2p/utils": "npm:7.0.14"
+    "@libp2p/webrtc": "npm:6.0.15"
+    "@libp2p/websockets": "npm:10.1.7"
+    "@libp2p/webtransport": "npm:6.0.16"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/rpc-errors": "npm:^7.0.3"
+    "@metamask/snaps-execution-environments": "npm:^11.3.2"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@multiformats/multiaddr": "npm:^13.0.1"
+    "@ocap/repo-tools": "workspace:^"
+    "@scure/bip39": "npm:^2.0.1"
+    libp2p: "npm:3.1.7"
+    multiformats: "npm:^13.3.6"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    uint8arrays: "npm:^5.1.0"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/sheaves@workspace:packages/sheaves":
+  version: 0.0.0-use.local
+  resolution: "@consensys/sheaves@workspace:packages/sheaves"
+  dependencies:
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/exo": "npm:^1.7.0"
+    "@endo/patterns": "npm:^1.9.1"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@ocap/repo-tools": "workspace:^"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@consensys/streams@workspace:^, @consensys/streams@workspace:packages/streams":
+  version: 0.0.0-use.local
+  resolution: "@consensys/streams@workspace:packages/streams"
+  dependencies:
+    "@consensys/kernel-errors": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@endo/promise-kit": "npm:^1.2.1"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/superstruct": "npm:^3.4.1"
+    "@metamask/utils": "npm:^12.0.0"
+    "@ocap/repo-tools": "workspace:^"
+    "@types/chrome": "npm:^0.0.313"
+    "@vitest/browser-playwright": "npm:^4.1.3"
+    cookie: "npm:^1.0.2"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    playwright: "npm:^1.64.1"
+    rimraf: "npm:^6.0.1"
+    ses: "npm:^2.3.0"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
 "@csstools/color-helpers@npm:^6.0.2":
   version: 6.0.2
   resolution: "@csstools/color-helpers@npm:6.0.2"
@@ -769,7 +1211,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@endo/evasive-transform@npm:^2.3.0":
+"@endo/evasive-transform@npm:^2.3.0, @endo/evasive-transform@npm:^2.3.1":
   version: 2.3.1
   resolution: "@endo/evasive-transform@npm:2.3.1"
   dependencies:
@@ -1525,10 +1967,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.0.3":
-  version: 1.0.3
-  resolution: "@isaacs/nonrecursive-glob-match@npm:1.0.3"
-  checksum: 10/b163380c2a4eab632b180c3dace65443e3064ebb58e228b5eab5630ceafd4581356aa63eb624d5634876c729e0797c45462ef2ef3ef35df0bb1bddbda6380447
+"@isaacs/nonrecursive-glob-match@npm:^1.1.0":
+  version: 1.1.0
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.0"
+  checksum: 10/ef0e63803b1621f67242e0947bbc316998fc67aabe902be2b7139a818f5350ebfd3a878d535615862acbf6fb0d7de30fdc258c64b910d58c97c7a486dad40dfd
   languageName: node
   linkType: hard
 
@@ -2341,331 +2783,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@metamask/kernel-browser-runtime@workspace:^, @metamask/kernel-browser-runtime@workspace:packages/kernel-browser-runtime":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-browser-runtime@workspace:packages/kernel-browser-runtime"
-  dependencies:
-    "@endo/captp": "npm:4.5.0"
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/json-rpc-engine": "npm:^11.0.0"
-    "@metamask/kernel-errors": "workspace:^"
-    "@metamask/kernel-platforms": "workspace:^"
-    "@metamask/kernel-rpc-methods": "workspace:^"
-    "@metamask/kernel-store": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/rpc-errors": "npm:^7.0.3"
-    "@metamask/snaps-utils": "npm:^12.6.1"
-    "@metamask/streams": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    nanoid: "npm:^5.1.5"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    tsx: "npm:^4.20.6"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vite-plugin-checker: "npm:^0.12.0"
-    vite-plugin-static-copy: "npm:^4.0.1"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-cli@workspace:^, @metamask/kernel-cli@workspace:packages/kernel-cli":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-cli@workspace:packages/kernel-cli"
-  dependencies:
-    "@endo/evasive-transform": "npm:^2.3.0"
-    "@endo/promise-kit": "npm:^1.2.1"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-language-model-service": "workspace:^"
-    "@metamask/kernel-node-runtime": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    "@types/node": "npm:^22.13.1"
-    "@types/serve-handler": "npm:^6"
-    "@types/yargs": "npm:^17.0.33"
-    acorn: "npm:^8.15.0"
-    chokidar: "npm:^4.0.1"
-    glob: "npm:^14.0.3"
-    jsdom: "npm:^29.0.2"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    serve-handler: "npm:^6.1.6"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-    yargs: "npm:^17.7.2"
-  bin:
-    ocap: ./dist/app.js
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-errors@workspace:^, @metamask/kernel-errors@workspace:packages/kernel-errors":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-errors@workspace:packages/kernel-errors"
-  dependencies:
-    "@libp2p/interface": "npm:3.3.0"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    jsdom: "npm:^29.0.2"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-language-model-service@workspace:^, @metamask/kernel-language-model-service@workspace:packages/kernel-language-model-service":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-language-model-service@workspace:packages/kernel-language-model-service"
-  dependencies:
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/streams": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@ocap/repo-tools": "workspace:^"
-    "@types/chrome": "npm:^0.0.313"
-    ollama: "npm:^0.5.16"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-node-runtime@workspace:^, @metamask/kernel-node-runtime@workspace:packages/kernel-node-runtime":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-node-runtime@workspace:packages/kernel-node-runtime"
-  dependencies:
-    "@chainsafe/libp2p-quic": "npm:^2.0.1"
-    "@endo/captp": "npm:4.5.0"
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/promise-kit": "npm:^1.2.1"
-    "@libp2p/interface": "npm:3.3.0"
-    "@libp2p/tcp": "npm:11.0.14"
-    "@libp2p/webrtc": "npm:6.0.15"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-platforms": "workspace:^"
-    "@metamask/kernel-rpc-methods": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-store": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/streams": "workspace:^"
-    "@ocap/repo-tools": "workspace:^"
-    "@types/node": "npm:^22.13.1"
-    node-gyp: "npm:^11.2.0"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-platforms@workspace:^, @metamask/kernel-platforms@workspace:packages/kernel-platforms":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-platforms@workspace:packages/kernel-platforms"
-  dependencies:
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/exo": "npm:^1.7.0"
-    "@endo/patterns": "npm:^1.9.1"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    "@types/node": "npm:^22.13.1"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-rpc-methods@workspace:^, @metamask/kernel-rpc-methods@workspace:packages/kernel-rpc-methods":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-rpc-methods@workspace:packages/kernel-rpc-methods"
-  dependencies:
-    "@endo/promise-kit": "npm:^1.2.1"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/rpc-errors": "npm:^7.0.3"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-shims@workspace:^, @metamask/kernel-shims@workspace:packages/kernel-shims":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-shims@workspace:packages/kernel-shims"
-  dependencies:
-    "@endo/bundle-source": "npm:^4.3.2"
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/lockdown": "npm:^1.0.19"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@ocap/repo-tools": "workspace:^"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  peerDependencies:
-    "@libp2p/webrtc": 6.0.15
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-store@workspace:^, @metamask/kernel-store@workspace:packages/kernel-store":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-store@workspace:packages/kernel-store"
-  dependencies:
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/logger": "workspace:^"
-    "@ocap/repo-tools": "workspace:^"
-    "@sqlite.org/sqlite-wasm": "npm:^3.49.1-build3"
-    "@types/better-sqlite3": "npm:^7.6.12"
-    better-sqlite3: "npm:^13.0.3"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-ui@workspace:^, @metamask/kernel-ui@workspace:packages/kernel-ui":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-ui@workspace:packages/kernel-ui"
-  dependencies:
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/design-system-react": "npm:^0.48.0"
-    "@metamask/design-system-tailwind-preset": "npm:^0.15.0"
-    "@metamask/design-tokens": "npm:^12.0.0"
-    "@metamask/kernel-browser-runtime": "workspace:^"
-    "@metamask/kernel-rpc-methods": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    "@testing-library/dom": "npm:^10.4.0"
-    "@testing-library/jest-dom": "npm:^6.6.3"
-    "@testing-library/react": "npm:^16.3.0"
-    "@testing-library/user-event": "npm:^14.6.1"
-    "@types/chrome": "npm:^0.0.313"
-    "@types/react": "npm:^18.3.18"
-    "@types/react-dom": "npm:^18.3.5"
-    "@vitejs/plugin-react": "npm:^5.1.2"
-    autoprefixer: "npm:^10.4.21"
-    jsdom: "npm:^29.0.2"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    postcss: "npm:^8.5.6"
-    rimraf: "npm:^6.0.1"
-    sass: "npm:^1.89.2"
-    tailwindcss: "npm:^3.0.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  peerDependencies:
-    react: ^18.3.1
-    react-dom: ^18.3.1
-  languageName: unknown
-  linkType: soft
-
-"@metamask/kernel-utils@workspace:^, @metamask/kernel-utils@workspace:packages/kernel-utils":
-  version: 0.0.0-use.local
-  resolution: "@metamask/kernel-utils@workspace:packages/kernel-utils"
-  dependencies:
-    "@chainsafe/libp2p-noise": "npm:^17.0.0"
-    "@chainsafe/libp2p-yamux": "npm:8.0.1"
-    "@endo/errors": "npm:^1.3.1"
-    "@endo/evasive-transform": "npm:^2.3.0"
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/exo": "npm:^1.7.0"
-    "@endo/pass-style": "npm:^1.8.2"
-    "@endo/patterns": "npm:^1.9.1"
-    "@endo/promise-kit": "npm:^1.2.1"
-    "@libp2p/autonat": "npm:3.0.14"
-    "@libp2p/circuit-relay-v2": "npm:4.1.7"
-    "@libp2p/crypto": "npm:5.1.23"
-    "@libp2p/identify": "npm:4.0.14"
-    "@libp2p/interface": "npm:3.3.0"
-    "@libp2p/ping": "npm:3.0.14"
-    "@libp2p/tcp": "npm:11.0.14"
-    "@libp2p/websockets": "npm:10.1.7"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-errors": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@multiformats/multiaddr": "npm:^13.0.1"
-    "@ocap/repo-tools": "workspace:^"
-    "@types/setimmediate": "npm:^1.0.4"
-    jsdom: "npm:^29.0.2"
-    libp2p: "npm:3.1.7"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    setimmediate: "npm:^1.0.5"
-    typescript: "npm:~7.0.2"
-    vitest: "npm:^4.1.3"
-  peerDependencies:
-    "@endo/evasive-transform": ^2.3.0
-    acorn: ^8.15.0
-    rolldown: ^1.0.0-rc.0
-    vite: ^8.0.6
-  peerDependenciesMeta:
-    "@endo/evasive-transform":
-      optional: true
-    acorn:
-      optional: true
-    rolldown:
-      optional: true
-    vite:
-      optional: true
-  languageName: unknown
-  linkType: soft
-
 "@metamask/key-tree@npm:^10.1.1":
   version: 10.1.1
   resolution: "@metamask/key-tree@npm:10.1.1"
@@ -2678,26 +2795,6 @@ __metadata:
   checksum: 10/29b2db7f2626414f6147e6a25aae16b1a012485aa394fb6ad2b3f26519455dae7e6e6fdd502f279e1924251b7058a853982297f37761372ed034db5f150fc720
   languageName: node
   linkType: hard
-
-"@metamask/logger@workspace:^, @metamask/logger@workspace:packages/logger":
-  version: 0.0.0-use.local
-  resolution: "@metamask/logger@workspace:packages/logger"
-  dependencies:
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/streams": "workspace:^"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
 
 "@metamask/messenger@npm:^1.0.0, @metamask/messenger@npm:^1.1.1, @metamask/messenger@npm:^1.2.0":
   version: 1.2.0
@@ -2754,57 +2851,6 @@ __metadata:
   checksum: 10/e119f695e89eb20c3174f8ac6d74587498d85cff92c37e83e167cb758b3d3147d5b5e1a997d6198d430ebcf2cede6265bf5d4513fe96dbb2d82bbc6167752caa
   languageName: node
   linkType: hard
-
-"@metamask/ocap-kernel@workspace:^, @metamask/ocap-kernel@workspace:packages/ocap-kernel":
-  version: 0.0.0-use.local
-  resolution: "@metamask/ocap-kernel@workspace:packages/ocap-kernel"
-  dependencies:
-    "@agoric/swingset-liveslots": "npm:0.11.0"
-    "@chainsafe/libp2p-noise": "npm:^17.0.0"
-    "@chainsafe/libp2p-yamux": "npm:8.0.1"
-    "@endo/errors": "npm:^1.3.1"
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/marshal": "npm:^1.10.0"
-    "@endo/pass-style": "npm:^1.8.2"
-    "@endo/promise-kit": "npm:^1.2.1"
-    "@libp2p/bootstrap": "npm:12.0.15"
-    "@libp2p/circuit-relay-v2": "npm:4.1.7"
-    "@libp2p/crypto": "npm:5.1.23"
-    "@libp2p/identify": "npm:4.0.14"
-    "@libp2p/interface": "npm:3.3.0"
-    "@libp2p/peer-id": "npm:6.0.5"
-    "@libp2p/ping": "npm:3.0.14"
-    "@libp2p/utils": "npm:7.0.14"
-    "@libp2p/webrtc": "npm:6.0.15"
-    "@libp2p/websockets": "npm:10.1.7"
-    "@libp2p/webtransport": "npm:6.0.16"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-errors": "workspace:^"
-    "@metamask/kernel-platforms": "workspace:^"
-    "@metamask/kernel-rpc-methods": "workspace:^"
-    "@metamask/kernel-store": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/rpc-errors": "npm:^7.0.3"
-    "@metamask/snaps-execution-environments": "npm:^11.3.2"
-    "@metamask/streams": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@multiformats/multiaddr": "npm:^13.0.1"
-    "@ocap/repo-tools": "workspace:^"
-    "@scure/bip39": "npm:^2.0.1"
-    libp2p: "npm:3.1.7"
-    multiformats: "npm:^13.3.6"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    uint8arrays: "npm:^5.1.0"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
 
 "@metamask/onboarding@npm:^1.0.1":
   version: 1.0.1
@@ -2988,44 +3034,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@metamask/service-discovery-types@workspace:^, @metamask/service-discovery-types@workspace:packages/service-discovery-types":
-  version: 0.0.0-use.local
-  resolution: "@metamask/service-discovery-types@workspace:packages/service-discovery-types"
-  dependencies:
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@ocap/repo-tools": "workspace:^"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
-"@metamask/sheaves@workspace:packages/sheaves":
-  version: 0.0.0-use.local
-  resolution: "@metamask/sheaves@workspace:packages/sheaves"
-  dependencies:
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/exo": "npm:^1.7.0"
-    "@endo/patterns": "npm:^1.9.1"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@ocap/repo-tools": "workspace:^"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
 "@metamask/slip44@npm:^4.5.0":
   version: 4.5.0
   resolution: "@metamask/slip44@npm:4.5.0"
@@ -3126,31 +3134,6 @@ __metadata:
   checksum: 10/16e60e90667976f4ccbaa1f654e10f404e210037cfcf5f8eb8e02fd877a7d32c9e95ceaae34679d9fc42de5ee62d929068c3e7f192ceeb4359c0a62d1dc34f87
   languageName: node
   linkType: hard
-
-"@metamask/streams@workspace:^, @metamask/streams@workspace:packages/streams":
-  version: 0.0.0-use.local
-  resolution: "@metamask/streams@workspace:packages/streams"
-  dependencies:
-    "@endo/promise-kit": "npm:^1.2.1"
-    "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-errors": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/superstruct": "npm:^3.4.1"
-    "@metamask/utils": "npm:^12.0.0"
-    "@ocap/repo-tools": "workspace:^"
-    "@types/chrome": "npm:^0.0.313"
-    "@vitest/browser-playwright": "npm:^4.1.3"
-    cookie: "npm:^1.0.2"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    playwright: "npm:^1.64.1"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
 
 "@metamask/superstruct@npm:^3.0.0, @metamask/superstruct@npm:^3.1.0, @metamask/superstruct@npm:^3.2.1, @metamask/superstruct@npm:^3.3.0, @metamask/superstruct@npm:^3.4.1":
   version: 3.4.1
@@ -3505,17 +3488,17 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/evm-wallet-experiment@workspace:packages/evm-wallet-experiment"
   dependencies:
+    "@consensys/kernel-cli": "workspace:^"
+    "@consensys/kernel-node-runtime": "workspace:^"
+    "@consensys/kernel-platforms": "workspace:^"
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-store": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@endo/patterns": "npm:^1.9.1"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-cli": "workspace:^"
-    "@metamask/kernel-node-runtime": "workspace:^"
-    "@metamask/kernel-platforms": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-store": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
     "@metamask/sdk": "npm:^0.34.0"
     "@metamask/smart-accounts-kit": "npm:^2.0.0"
     "@metamask/superstruct": "npm:^3.4.1"
@@ -3537,15 +3520,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/extension@workspace:packages/extension"
   dependencies:
+    "@consensys/kernel-browser-runtime": "workspace:^"
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-ui": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
+    "@consensys/streams": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-browser-runtime": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-ui": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/streams": "workspace:^"
     "@ocap/kernel-test": "workspace:^"
     "@ocap/repo-tools": "workspace:^"
     "@playwright/test": "npm:^1.64.1"
@@ -3575,12 +3558,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/kernel-agents@workspace:packages/kernel-agents"
   dependencies:
+    "@consensys/kernel-errors": "workspace:^"
+    "@consensys/kernel-language-model-service": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-errors": "workspace:^"
-    "@metamask/kernel-language-model-service": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
     "@ocap/repo-tools": "workspace:^"
     "@types/node": "npm:^22.13.1"
     acorn: "npm:^8.15.0"
@@ -3595,37 +3578,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@ocap/kernel-test-local@workspace:packages/kernel-test-local":
-  version: 0.0.0-use.local
-  resolution: "@ocap/kernel-test-local@workspace:packages/kernel-test-local"
-  dependencies:
-    "@endo/eventual-send": "npm:^1.5.0"
-    "@metamask/kernel-cli": "workspace:^"
-    "@metamask/kernel-language-model-service": "workspace:^"
-    "@metamask/kernel-node-runtime": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-store": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@ocap/kernel-agents": "workspace:^"
-    "@ocap/repo-tools": "workspace:^"
-    "@types/node": "npm:^22.13.1"
-    oxfmt: "npm:0.74.0"
-    oxlint: "npm:1.89.0"
-    rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
-    typescript: "npm:~7.0.2"
-    vite: "npm:^8.3.3"
-    vitest: "npm:^4.1.3"
-  languageName: unknown
-  linkType: soft
-
 "@ocap/kernel-test@workspace:^, @ocap/kernel-test@workspace:packages/kernel-test":
   version: 0.0.0-use.local
   resolution: "@ocap/kernel-test@workspace:packages/kernel-test"
   dependencies:
     "@agoric/store": "npm:0.10.0"
+    "@consensys/kernel-cli": "workspace:^"
+    "@consensys/kernel-language-model-service": "workspace:^"
+    "@consensys/kernel-node-runtime": "workspace:^"
+    "@consensys/kernel-platforms": "workspace:^"
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-store": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@endo/exo": "npm:^1.7.0"
     "@endo/marshal": "npm:^1.10.0"
@@ -3633,15 +3599,7 @@ __metadata:
     "@endo/promise-kit": "npm:^1.2.1"
     "@libp2p/crypto": "npm:5.1.23"
     "@libp2p/peer-id": "npm:6.0.5"
-    "@metamask/kernel-cli": "workspace:^"
-    "@metamask/kernel-language-model-service": "workspace:^"
-    "@metamask/kernel-node-runtime": "workspace:^"
-    "@metamask/kernel-platforms": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-store": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
+    "@ocap/kernel-agents": "workspace:^"
     "@ocap/nodejs-test-workers": "workspace:^"
     "@ocap/remote-iterables": "workspace:^"
     "@ocap/repo-tools": "workspace:^"
@@ -3675,11 +3633,11 @@ __metadata:
   resolution: "@ocap/monorepo@workspace:."
   dependencies:
     "@agoric/internal": "npm:0.4.0"
+    "@consensys/kernel-cli": "workspace:^"
     "@lavamoat/allow-scripts": "npm:^5.1.0"
     "@lavamoat/preinstall-always-fail": "npm:^3.0.1"
     "@metamask/auto-changelog": "npm:^7.0.1"
     "@metamask/create-release-branch": "npm:^4.2.3"
-    "@metamask/kernel-cli": "workspace:^"
     "@ocap/lint-config": "workspace:^"
     "@types/lodash": "npm:^4.17.16"
     "@types/node": "npm:^22.13.1"
@@ -3708,11 +3666,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/nodejs-test-workers@workspace:packages/nodejs-test-workers"
   dependencies:
+    "@consensys/kernel-node-runtime": "workspace:^"
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-node-runtime": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
     "@ocap/repo-tools": "workspace:^"
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
@@ -3727,11 +3685,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/ocap-jsonrpc-vat@workspace:packages/ocap-jsonrpc-vat"
   dependencies:
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@endo/pass-style": "npm:^1.8.2"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
     "@ocap/repo-tools": "workspace:^"
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
@@ -3746,17 +3704,17 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/omnium-gatherum@workspace:packages/omnium-gatherum"
   dependencies:
+    "@consensys/kernel-browser-runtime": "workspace:^"
+    "@consensys/kernel-shims": "workspace:^"
+    "@consensys/kernel-ui": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
+    "@consensys/streams": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@endo/exo": "npm:^1.7.0"
     "@endo/promise-kit": "npm:^1.2.1"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-browser-runtime": "workspace:^"
-    "@metamask/kernel-shims": "workspace:^"
-    "@metamask/kernel-ui": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/logger": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/streams": "workspace:^"
     "@metamask/superstruct": "npm:^3.4.1"
     "@metamask/utils": "npm:^12.0.0"
     "@ocap/repo-tools": "workspace:^"
@@ -3831,11 +3789,28 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/sample-services@workspace:packages/sample-services"
   dependencies:
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/service-discovery-types": "workspace:^"
+    "@ocap/repo-tools": "workspace:^"
+    "@ocap/service-discovery-types": "workspace:^"
+    oxfmt: "npm:0.74.0"
+    oxlint: "npm:1.89.0"
+    rimraf: "npm:^6.0.1"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.3.3"
+    vitest: "npm:^4.1.3"
+  languageName: unknown
+  linkType: soft
+
+"@ocap/service-discovery-types@workspace:^, @ocap/service-discovery-types@workspace:packages/service-discovery-types":
+  version: 0.0.0-use.local
+  resolution: "@ocap/service-discovery-types@workspace:packages/service-discovery-types"
+  dependencies:
+    "@consensys/kernel-utils": "workspace:^"
+    "@metamask/auto-changelog": "npm:^7.0.1"
+    "@metamask/superstruct": "npm:^3.4.1"
     "@ocap/repo-tools": "workspace:^"
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
@@ -3850,14 +3825,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/service-matcher@workspace:packages/service-matcher"
   dependencies:
+    "@consensys/kernel-language-model-service": "workspace:^"
+    "@consensys/kernel-utils": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@metamask/auto-changelog": "npm:^7.0.1"
-    "@metamask/kernel-language-model-service": "workspace:^"
-    "@metamask/kernel-utils": "workspace:^"
-    "@metamask/ocap-kernel": "workspace:^"
-    "@metamask/service-discovery-types": "workspace:^"
     "@metamask/superstruct": "npm:^3.4.1"
     "@ocap/repo-tools": "workspace:^"
+    "@ocap/service-discovery-types": "workspace:^"
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
@@ -6789,13 +6764,13 @@ __metadata:
   linkType: hard
 
 "cross-spawn@npm:^7.0.3":
-  version: 7.0.6
-  resolution: "cross-spawn@npm:7.0.6"
+  version: 7.1.1
+  resolution: "cross-spawn@npm:7.1.1"
   dependencies:
     path-key: "npm:^3.1.0"
     shebang-command: "npm:^2.0.0"
     which: "npm:^2.0.1"
-  checksum: 10/0d52657d7ae36eb130999dffff1168ec348687b48dd38e2ff59992ed916c88d328cf1d07ff4a4a10bc78de5e1c23f04b306d569e42f7a2293915c081e4dfee86
+  checksum: 10/99b45856209acd701278123356c748f42ff3e3d1ba6a55b1333a46b99a4d328c1658d8570e7de4c5d5e50e350ee42bd248da478645b1d1d020092d63ee53da96
   languageName: node
   linkType: hard
 
@@ -7667,29 +7642,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-xml-builder@npm:^1.3.1":
-  version: 1.3.1
-  resolution: "fast-xml-builder@npm:1.3.1"
+"fast-xml-builder@npm:^1.3.2":
+  version: 1.3.2
+  resolution: "fast-xml-builder@npm:1.3.2"
   dependencies:
     path-expression-matcher: "npm:^1.6.2"
     xml-naming: "npm:^0.3.0"
-  checksum: 10/6e2774b07a089c325dbf9d193325a1bf78592e7f3877dfdb643f4898d89a154aa17054cea7270b8b3cc4a7a1145988b0d8a5a974c7086f0e28a6af22a536f55f
+  checksum: 10/147cba62efaf1ef66598c2abb2cf816d44159fe2e24a4655a9c5e9e52ff972947d860eb24222bdb1470bf50c97f7671f67eab8d6310cc6e23201b6e021dfe731
   languageName: node
   linkType: hard
 
 "fast-xml-parser@npm:^5.5.6":
-  version: 5.12.0
-  resolution: "fast-xml-parser@npm:5.12.0"
+  version: 5.12.1
+  resolution: "fast-xml-parser@npm:5.12.1"
   dependencies:
     "@nodable/entities": "npm:^3.1.0"
-    fast-xml-builder: "npm:^1.3.1"
+    fast-xml-builder: "npm:^1.3.2"
     is-unsafe: "npm:^2.0.3"
     path-expression-matcher: "npm:^1.6.2"
     strnum: "npm:^2.5.1"
     xml-naming: "npm:^0.3.0"
   bin:
     fxparser: src/cli/cli.js
-  checksum: 10/86b16fd9f4458350e95b5fcfe0bfe2b76a6c508dcc5fdeda128ecf8ed41f419a7e33acaf2718f2fd7b694392d7e204d242a0fd871368efbfb24f96b457e556d5
+  checksum: 10/eda4e8f1874bf58b0f6f8bde03551d45ee3ecffae0abd38e0fb523a7410ca228dbff074bcbe7e1892635cf96875165c74c491dfe9cf59fe8db6cb7d4cb505a33
   languageName: node
   linkType: hard
 
@@ -7970,14 +7945,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob@npm:^14.0.3":
-  version: 14.0.3
-  resolution: "glob@npm:14.0.3"
+"glob@npm:^14.0.3, glob@npm:^14.0.6":
+  version: 14.0.6
+  resolution: "glob@npm:14.0.6"
   dependencies:
-    minimatch: "npm:^11.0.2"
+    minimatch: "npm:^11.0.5"
     minipass: "npm:^7.1.3"
     path-scurry: "npm:^3.0.0"
-  checksum: 10/d993e6e40db60fe7963f3a097dcae17d48465c521eec1f984f13bad94e8648db0ebc9006f8a2f7a97796f71e7be4c637da22c224a7a9eb53458f76278de0fa53
+  checksum: 10/6674454c61d4146ce33c9bfa7980273c16f14893538805ca4c38ca4de7fc1823f01ea4db10da8db4e2d18391fa58c9ad6b72b59b0598ac60b8bce746429e84ea
   languageName: node
   linkType: hard
 
@@ -9467,13 +9442,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.2":
-  version: 11.0.3
-  resolution: "minimatch@npm:11.0.3"
+"minimatch@npm:^11.0.5":
+  version: 11.0.10
+  resolution: "minimatch@npm:11.0.10"
   dependencies:
-    "@isaacs/nonrecursive-glob-match": "npm:^1.0.3"
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.0"
     brace-expansion: "npm:^5.0.12"
-  checksum: 10/663fad479705ae33d015880bef6a43da2673091f212194933240f7453622ac1f1d84e21a09a6165a4d2892fe4a6e160fd2d2182ca33bf48a10fe01de16c85719
+  checksum: 10/1729832b0d6d1b0b66949f994d69d129d12c90f695bab5470a6cd9127f9ee5bd88ed85b7dc00774c66c5926491eeaa4000f11b28ecf754ecffbb24cab0c0c81b
   languageName: node
   linkType: hard
 
@@ -12043,15 +12018,15 @@ __metadata:
   linkType: hard
 
 "tar@npm:^7.4.3, tar@npm:^7.5.4":
-  version: 7.5.22
-  resolution: "tar@npm:7.5.22"
+  version: 7.5.24
+  resolution: "tar@npm:7.5.24"
   dependencies:
     "@isaacs/fs-minipass": "npm:^4.0.0"
     chownr: "npm:^3.0.0"
     minipass: "npm:^7.1.2"
     minizlib: "npm:^3.1.0"
     yallist: "npm:^5.0.0"
-  checksum: 10/129606384b3c895f422aaca48bf316357be6dc7aa35c1066c3f06c28acfff0be5b356e1b0a0be7c53a7a8945534ac06cec6d8e296d170d8a09c8bff67b29300e
+  checksum: 10/9156541c8e99f5bc491aa7fbf5fa778095c774353cc610c9caa65845b3b911000aa3d781a10e649dd57869b6a93270504cac26ec81e58b05b5b2ea828dd8d1db
   languageName: node
   linkType: hard
 
@@ -13163,9 +13138,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.21.0":
-  version: 8.21.0
-  resolution: "ws@npm:8.21.0"
+"ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.1":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -13174,22 +13149,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10/088411956432c8f876158409d5a285cb9ad1382f593391f51d3a599bd0a5b277f876609ebd00fc3596321c4a4c9064d6fffe1ebad960e8ea7fd9ae25324f35c2
-  languageName: node
-  linkType: hard
-
-"ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:~8.21.0":
-  version: 8.21.3
-  resolution: "ws@npm:8.21.3"
-  peerDependencies:
-    bufferutil: ^4.0.1
-    utf-8-validate: ">=5.0.2"
-  peerDependenciesMeta:
-    bufferutil:
-      optional: true
-    utf-8-validate:
-      optional: true
-  checksum: 10/8856922c26fd2d106931c16310d9a0bc2d6d37ed8771352bfa0d2a36df0ab5cb1f6528c6db8213f3333cf4ce93925e56f13604df0454cb0d4289fef922bebcdd
+  checksum: 10/298cbfe36403a85d5bba2fc1dbf389c32d30b206450bfebd27ae3d2b3f137d5d67c35615e8cc027391ce7238669f0883bce32c8489c7c2f7fe724c38023d66c2
   languageName: node
   linkType: hard
 

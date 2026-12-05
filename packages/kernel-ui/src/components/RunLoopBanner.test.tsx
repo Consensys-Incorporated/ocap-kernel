@@ -1,4 +1,4 @@
-import type { KernelStatus } from '@metamask/ocap-kernel';
+import type { KernelStatus } from '@consensys/ocap-kernel';
 import { render, screen, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 

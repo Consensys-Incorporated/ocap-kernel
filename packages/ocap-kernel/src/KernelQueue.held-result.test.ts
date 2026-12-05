@@ -1,6 +1,6 @@
 import type { CapData } from '@endo/marshal';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import type { Logger } from '@metamask/logger';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import type { Logger } from '@consensys/logger';
 import { describe, it, expect, vi } from 'vitest';
 
 import { KernelQueue } from './KernelQueue.ts';

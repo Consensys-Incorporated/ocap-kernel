@@ -1,14 +1,14 @@
-# `@metamask/ocap-kernel`
+# `@consensys/ocap-kernel`
 
 Ocap Kernel core components.
 
 ## Installation
 
-`yarn add @metamask/ocap-kernel`
+`yarn add @consensys/ocap-kernel`
 
 or
 
-`npm install @metamask/ocap-kernel`
+`npm install @consensys/ocap-kernel`
 
 ## Contributing
 

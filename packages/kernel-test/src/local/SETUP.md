@@ -1,4 +1,4 @@
-## Setup Local Tests
+## Setup Local Language Model Tests
 
 ### Install Ollama
 
@@ -40,12 +40,13 @@ ollama pull flint:latest
 LMS_MODEL='flint:latest' yarn test:e2e:local
 ```
 
-### Validate Test Framework Setup
+### Run the Tests
 
-Verify the configured test framework can access the resources above.
+From the repository root or `packages/kernel-test`:
 
 ```bash
-yarn test:e2e:local -t suite
+yarn test:e2e:local
 ```
 
-All suite tests should pass, with all other tests skipped.
+Before any test starts, the run checks that the server answers and has the
+model, and stops with an error saying which is missing if not.

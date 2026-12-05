@@ -1,5 +1,5 @@
-import { mergeDisjointRecords } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import { mergeDisjointRecords } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 
 import { extractCapabilitySchemas } from '../../capabilities/capability.ts';
 import { makeEnd } from '../../capabilities/end.ts';

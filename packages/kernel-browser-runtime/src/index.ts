@@ -1,5 +1,5 @@
-export { rpcHandlers, rpcMethodSpecs } from '@metamask/ocap-kernel/rpc';
-export type { KernelControlMethod } from '@metamask/ocap-kernel/rpc';
+export { rpcHandlers, rpcMethodSpecs } from '@consensys/ocap-kernel/rpc';
+export type { KernelControlMethod } from '@consensys/ocap-kernel/rpc';
 export {
   connectToKernel,
   receiveInternalConnections,

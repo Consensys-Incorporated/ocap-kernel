@@ -1,6 +1,6 @@
-import { startRelay } from '@metamask/kernel-utils/libp2p';
-import { getLibp2pRelayHome } from '@metamask/kernel-utils/nodejs';
-import type { Logger } from '@metamask/logger';
+import { startRelay } from '@consensys/kernel-utils/libp2p';
+import { getLibp2pRelayHome } from '@consensys/kernel-utils/nodejs';
+import type { Logger } from '@consensys/logger';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 
 import { isProcessAlive, readPidFile, sendSignal, waitFor } from '../utils.ts';

@@ -3,8 +3,8 @@ import type {
   VatSyscallResult,
 } from '@agoric/swingset-liveslots';
 import type { CapData } from '@endo/marshal';
-import type { FatalKernelErrorCode } from '@metamask/kernel-errors';
-import { Logger } from '@metamask/logger';
+import type { FatalKernelErrorCode } from '@consensys/kernel-errors';
+import { Logger } from '@consensys/logger';
 
 import {
   performDropImports,

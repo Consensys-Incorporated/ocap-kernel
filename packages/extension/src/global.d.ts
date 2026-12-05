@@ -1,4 +1,4 @@
-import type { KernelFacet } from '@metamask/ocap-kernel';
+import type { KernelFacet } from '@consensys/ocap-kernel';
 
 // Type declarations for kernel dev console API.
 declare global {

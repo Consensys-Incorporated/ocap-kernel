@@ -1,7 +1,7 @@
 import type {
   MethodSpecRecord,
   HandlerRecord,
-} from '@metamask/kernel-rpc-methods';
+} from '@consensys/kernel-rpc-methods';
 
 import { vatSyscallSpec, vatSyscallHandler } from './vat-syscall.ts';
 

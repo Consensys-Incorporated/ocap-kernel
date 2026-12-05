@@ -1,4 +1,4 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
+import type { KernelDatabase } from '@consensys/kernel-store';
 import { expect, describe, it, vi, beforeEach } from 'vitest';
 
 import { getCrankMethods } from './crank.ts';

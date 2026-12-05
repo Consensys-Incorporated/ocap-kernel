@@ -7,7 +7,7 @@ Development workflows:
 - This is a Node.js monorepo managed with Yarn workspaces
 - Always use `yarn` to execute installed packages, e.g. `yarn vitest ...`; only use npx
   for packages that aren't already installed
-- Published packages are prefixed with `@metamask/`, private packages with `@ocap/`
+- Published packages are prefixed with `@consensys/`, private packages with `@ocap/`
 - Use `yarn` and `yarn workspace` to run package scripts:
   - `lint:fix` for linting
   - `test:dev:quiet` for unit tests, add `--coverage=true` to include coverage
@@ -31,7 +31,7 @@ General conventions:
 
 Object capability (ocap) patterns:
 
-- Production code must run under "lockdown" from `@endo/lockdown` / `ses` via the local `@metamask/kernel-shims` package
+- Production code must run under "lockdown" from `@endo/lockdown` / `ses` via the local `@consensys/kernel-shims` package
   — Many `@endo/*` packages fail silently or throw in non-locked-down environments
   - Lockdown must be the first thing that runs in the given JavaScript realm for it to work
   - Use "development" mode (per-package) only for local debugging; it disables lockdown and

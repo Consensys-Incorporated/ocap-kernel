@@ -1,7 +1,7 @@
-import '@metamask/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify-node';
 
-import { Logger } from '@metamask/logger';
-import type { VatId } from '@metamask/ocap-kernel';
+import { Logger } from '@consensys/logger';
+import type { VatId } from '@consensys/ocap-kernel';
 
 import { makeNodeJsVatSupervisor } from './make-supervisor.ts';
 

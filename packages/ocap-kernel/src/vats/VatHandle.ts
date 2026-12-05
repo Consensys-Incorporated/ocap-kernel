@@ -2,17 +2,17 @@ import type {
   VatOneResolution,
   VatSyscallObject,
 } from '@agoric/swingset-liveslots';
-import { VatDeletedError, StreamReadError } from '@metamask/kernel-errors';
-import { RpcClient, RpcService } from '@metamask/kernel-rpc-methods';
+import { VatDeletedError, StreamReadError } from '@consensys/kernel-errors';
+import { RpcClient, RpcService } from '@consensys/kernel-rpc-methods';
 import type {
   ExtractParams,
   ExtractResult,
-} from '@metamask/kernel-rpc-methods';
-import type { VatStore } from '@metamask/kernel-store';
-import { stringify } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { DuplexStream } from '@metamask/streams';
+} from '@consensys/kernel-rpc-methods';
+import type { VatStore } from '@consensys/kernel-store';
+import { stringify } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { DuplexStream } from '@consensys/streams';
 import { isJsonRpcNotification, isJsonRpcResponse } from '@metamask/utils';
 import type { JsonRpcNotification, JsonRpcResponse } from '@metamask/utils';
 

@@ -1,8 +1,8 @@
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import { makeKernelStore } from '@metamask/ocap-kernel';
-import type { KRef, VatId } from '@metamask/ocap-kernel';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { makeKernelStore } from '@consensys/ocap-kernel';
+import type { KRef, VatId } from '@consensys/ocap-kernel';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 
 import {

@@ -1,5 +1,5 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 

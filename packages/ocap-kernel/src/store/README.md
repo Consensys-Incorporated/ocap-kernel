@@ -1,7 +1,7 @@
 # Kernel Store
 
 The kernel store (`makeKernelStore` in `index.ts`) wraps the raw
-`KernelDatabase` from `@metamask/kernel-store` and exposes typed methods for
+`KernelDatabase` from `@consensys/kernel-store` and exposes typed methods for
 all kernel-state access. The raw `kv` store is not exposed through
 `KernelStore` — production code reads and writes go through typed methods to
 preserve branded type safety. (Test code may access `database.kernelKVStore`
@@ -19,14 +19,14 @@ maintains its integrity. Ad hoc runtime type assertions on individual reads do n
 meaningfully improve safety: if the persistence layer silently corrupts data,
 spot-checking a subset of reads cannot provide a reliable guarantee.
 
-Today, `@metamask/kernel-store` is backed by SQLite (`better-sqlite3` /
+Today, `@consensys/kernel-store` is backed by SQLite (`better-sqlite3` /
 `@sqlite.org/sqlite-wasm`). The only integrity mechanism currently in place is
 SQLite's ACID transaction support (including savepoints for crank rollback).
 There is no WAL configuration, no checksums, no `PRAGMA integrity_check`, and
 no schema-level validation beyond primary key constraints.
 
 More work is needed to provide real data integrity guarantees. That work belongs
-in the database and storage layers (`@metamask/kernel-store` and its backing
+in the database and storage layers (`@consensys/kernel-store` and its backing
 store), not in the application-layer read path. Possible directions include
 configuring WAL mode, periodic integrity checks, application-level checksums,
 and stricter schema constraints.

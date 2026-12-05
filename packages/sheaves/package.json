@@ -1,9 +1,9 @@
 {
-  "name": "@metamask/sheaves",
-  "version": "0.0.0",
+  "name": "@consensys/sheaves",
+  "version": "0.1.0",
   "description": "Capability routing via sheaf theory",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -33,8 +33,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/sheaves",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/sheaves",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/sheaves",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/sheaves",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -49,14 +49,14 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-utils": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
     "@endo/exo": "^1.7.0",
-    "@endo/patterns": "^1.9.1",
-    "@metamask/kernel-utils": "workspace:^"
+    "@endo/patterns": "^1.9.1"
   },
   "devDependencies": {
+    "@consensys/kernel-shims": "workspace:^",
     "@metamask/auto-changelog": "^7.0.1",
-    "@metamask/kernel-shims": "workspace:^",
     "@ocap/repo-tools": "workspace:^",
     "oxfmt": "0.74.0",
     "oxlint": "1.89.0",
