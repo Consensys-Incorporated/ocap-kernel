@@ -1,4 +1,4 @@
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 

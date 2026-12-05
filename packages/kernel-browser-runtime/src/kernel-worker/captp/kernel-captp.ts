@@ -1,5 +1,5 @@
 import { makeCapTP } from '@endo/captp';
-import type { Kernel } from '@metamask/ocap-kernel';
+import type { Kernel } from '@consensys/ocap-kernel';
 
 import type { CapTPMessage } from '../../types.ts';
 

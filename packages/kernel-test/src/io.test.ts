@@ -1,6 +1,6 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import type { Kernel, KRef } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import type { Kernel, KRef } from '@consensys/ocap-kernel';
 import * as net from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -73,7 +73,7 @@ async function makeIoKernel(
   const { logger } = makeTestLogger();
 
   const { NodejsPlatformServices, makeIOListenerFactory } =
-    await import('@metamask/kernel-node-runtime');
+    await import('@consensys/kernel-node-runtime');
   const kernel = await makeTrackedKernel(
     new NodejsPlatformServices({
       logger: logger.subLogger({ tags: ['platform'] }),

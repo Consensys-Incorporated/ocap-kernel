@@ -1,13 +1,13 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { Logger } from '@metamask/logger';
-import { Kernel } from '@metamask/ocap-kernel';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { Logger } from '@consensys/logger';
+import { Kernel } from '@consensys/ocap-kernel';
 import type {
   IOListenerFactory,
   KernelServiceRegistration,
   OnRunLoopFailure,
   SystemSubclusterConfig,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 import { NodejsPlatformServices } from './PlatformServices.ts';
 import { makeIOListenerFactory } from '../io/index.ts';

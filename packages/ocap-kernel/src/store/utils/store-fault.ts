@@ -1,4 +1,4 @@
-import type { KVStore, VatStore } from '@metamask/kernel-store';
+import type { KVStore, VatStore } from '@consensys/kernel-store';
 
 const storeFaults = new WeakSet<object>();
 

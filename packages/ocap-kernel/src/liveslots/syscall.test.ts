@@ -4,8 +4,8 @@ import type {
   VatOneResolution,
 } from '@agoric/swingset-liveslots';
 import type { CapData } from '@endo/marshal';
-import type { KVStore } from '@metamask/kernel-store';
-import type { Logger } from '@metamask/logger';
+import type { KVStore } from '@consensys/kernel-store';
+import type { Logger } from '@consensys/logger';
 import { describe, it, expect, vi } from 'vitest';
 
 import { makeSupervisorSyscall } from './syscall.ts';

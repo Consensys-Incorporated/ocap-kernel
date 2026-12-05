@@ -12,7 +12,7 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           cache-node-modules: true
           is-high-risk-environment: false
@@ -27,7 +27,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -49,7 +49,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -71,7 +71,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -93,7 +93,7 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -124,7 +124,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -146,7 +146,7 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -169,16 +169,16 @@ jobs:
         node-version: [24.x]
         package:
           [
-            '@metamask/kernel-cli',
-            '@metamask/kernel-node-runtime',
+            '@consensys/kernel-cli',
+            '@consensys/kernel-node-runtime',
             '@ocap/extension',
             '@ocap/omnium-gatherum',
             '@ocap/evm-wallet-experiment',
           ]
         include:
-          - package: '@metamask/kernel-cli'
+          - package: '@consensys/kernel-cli'
             directory: kernel-cli
-          - package: '@metamask/kernel-node-runtime'
+          - package: '@consensys/kernel-node-runtime'
             directory: kernel-node-runtime
           - package: '@ocap/extension'
             directory: extension
@@ -188,7 +188,7 @@ jobs:
             directory: evm-wallet-experiment
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}

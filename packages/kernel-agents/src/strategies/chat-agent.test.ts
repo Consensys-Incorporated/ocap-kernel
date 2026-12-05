@@ -1,9 +1,9 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
 
-import { S } from '@metamask/kernel-utils';
-import type { ChatMessage } from '@metamask/kernel-language-model-service';
-import { makeMockChat } from '@metamask/kernel-language-model-service/test-utils';
-import type { MockChatTurn } from '@metamask/kernel-language-model-service/test-utils';
+import { S } from '@consensys/kernel-utils';
+import type { ChatMessage } from '@consensys/kernel-language-model-service';
+import { makeMockChat } from '@consensys/kernel-language-model-service/test-utils';
+import type { MockChatTurn } from '@consensys/kernel-language-model-service/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeChatAgent } from './chat-agent.ts';

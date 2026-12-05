@@ -2,23 +2,37 @@ name: Publish Release
 
 on:
   workflow_call:
-    secrets:
-      NPM_TOKEN:
-        required: true
 
+# npm-publish-release and npm-publish each require that nothing from the
+# repository (install, build, scripts) runs earlier in their job, so the build
+# has a job of its own and the publish jobs restore its output.
 jobs:
   publish-release:
+    name: Create GitHub release
+    # After the build, so that a failed build stops the release before it
+    # creates anything.
+    needs: build
     permissions:
       contents: write
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          is-high-risk-environment: true
-      - uses: MetaMask/action-publish-release@79646c60bec1535eae86a452f48b250ad095495e # v3
+          persist-credentials: false
+      - uses: Consensys-Incorporated/github-actions/npm-publish-release@4cadd74fbfe306089bf35584576c4171feb67874 # main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    name: Build
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout and setup environment
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@4cadd74fbfe306089bf35584576c4171feb67874 # main
+        with:
+          is-high-risk-environment: true
       - run: yarn build
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -26,37 +40,55 @@ jobs:
           name: publish-release-artifacts-${{ github.sha }}
           include-hidden-files: true
           retention-days: 4
-          path: |
-            ./packages/**/dist
-            ./node_modules/.yarn-state.yml
+          path: ./packages/**/dist
 
   publish-npm-dry-run:
     name: Dry run publish to NPM
     # Deliberately no `id-token`: this job runs before the `npm-publish`
     # approval gate, and an OIDC token is exchangeable at npm for a publish
-    # credential. Without one the action packs instead of publishing.
+    # credential.
     permissions:
       contents: read
     runs-on: ubuntu-latest
     needs: publish-release
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@4cadd74fbfe306089bf35584576c4171feb67874 # main
         with:
           is-high-risk-environment: true
           ref: ${{ github.sha }}
+          skip-install: true
       - name: Restore build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: publish-release-artifacts-${{ github.sha }}
+          # The upload keeps paths from the first wildcard on.
+          path: packages
+      # Without its build output, a package would be packed and published
+      # with only its manifest and docs.
+      - name: Require build output
+        run: |
+          for manifest in packages/*/package.json; do
+            if [[ "$(jq -r '.private // false' "$manifest")" == true ]]; then
+              continue
+            fi
+            dist="$(dirname "$manifest")/dist"
+            if [[ -z "$(ls -A "$dist" 2>/dev/null)" ]]; then
+              echo "::error::$dist is missing or empty."
+              exit 1
+            fi
+          done
       - name: Dry run publish to NPM
-        uses: MetaMask/action-npm-publish@640617dc160b8787a825ee363da76a168b3b99cb # v7
+        uses: Consensys-Incorporated/github-actions/npm-publish@4cadd74fbfe306089bf35584576c4171feb67874 # main
+        with:
+          dry-run: true
 
   publish-npm:
     name: Publish to NPM
     environment: npm-publish
-    # For packages that already exist on npm, `action-npm-publish` unsets the
-    # auth token and publishes via OIDC, degrading to `yarn pack` without one.
+    # `npm-publish` publishes only with OIDC, so each package must already be
+    # on npm, with a trusted publisher naming main.yml (the calling workflow)
+    # and this environment.
     permissions:
       contents: read
       id-token: write
@@ -64,15 +96,29 @@ jobs:
     needs: publish-npm-dry-run
     steps:
       - name: Checkout and setup environment
-        uses: MetaMask/action-checkout-and-setup@097d47e741dfa9c09ee779a020b8851875e72904 # v3
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@4cadd74fbfe306089bf35584576c4171feb67874 # main
         with:
           is-high-risk-environment: true
           ref: ${{ github.sha }}
+          skip-install: true
       - name: Restore build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: publish-release-artifacts-${{ github.sha }}
+          path: packages
+      - name: Require build output
+        run: |
+          for manifest in packages/*/package.json; do
+            if [[ "$(jq -r '.private // false' "$manifest")" == true ]]; then
+              continue
+            fi
+            dist="$(dirname "$manifest")/dist"
+            if [[ -z "$(ls -A "$dist" 2>/dev/null)" ]]; then
+              echo "::error::$dist is missing or empty."
+              exit 1
+            fi
+          done
       - name: Publish to NPM
-        uses: MetaMask/action-npm-publish@640617dc160b8787a825ee363da76a168b3b99cb # v7
+        uses: Consensys-Incorporated/github-actions/npm-publish@4cadd74fbfe306089bf35584576c4171feb67874 # main
         with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
+          dry-run: false

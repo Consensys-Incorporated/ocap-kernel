@@ -1,4 +1,4 @@
-import { assertSupportedPlatform } from '@metamask/kernel-node-runtime/daemon';
+import { assertSupportedPlatform } from '@consensys/kernel-node-runtime/daemon';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';

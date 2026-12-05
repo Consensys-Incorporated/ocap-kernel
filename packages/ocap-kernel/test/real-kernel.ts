@@ -1,6 +1,7 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { TestDuplexStream } from '@ocap/repo-tools/test-utils/streams';
 import { expect, vi } from 'vitest';
 
@@ -56,6 +57,28 @@ export function watch(promise: Promise<unknown>): () => string {
 }
 
 /**
+ * Fail a crank's commit as the driver does when the disk is full: the
+ * transaction is discarded and the release throws.
+ *
+ * @param kernelDatabase - The kernel's database.
+ * @param when - Picks the commit to fail, asked at each one; every commit by
+ * default.
+ */
+export function failCommit(
+  kernelDatabase: KernelDatabase,
+  when: () => boolean = () => true,
+): void {
+  const release = kernelDatabase.releaseSavepoint.bind(kernelDatabase);
+  vi.spyOn(kernelDatabase, 'releaseSavepoint').mockImplementation((name) => {
+    if (when()) {
+      kernelDatabase.rollbackSavepoint(name);
+      throw new Error('SQLITE_FULL');
+    }
+    release(name);
+  });
+}
+
+/**
  * A kernel over a real store, running two vats whose handles are faked:
  * `waiter` (v1), the bootstrap vat, and `doomed` (v2). A vat answers
  * `bootstrap` and `answer`, sends `answer` to its argument for `relay`, is
@@ -65,11 +88,17 @@ export function watch(promise: Promise<unknown>): () => string {
  *
  * @param options - Options bag.
  * @param options.dbFilename - Where the store lives.
+ * @param options.kernelServices - Kernel services to register before the run
+ * loop starts.
  * @returns The kernel and what a test drives or watches it through.
  */
 export async function setUpRealKernel({
   dbFilename = ':memory:',
-}: { dbFilename?: string } = {}) {
+  kernelServices = [],
+}: {
+  dbFilename?: string;
+  kernelServices?: { name: string; service: object }[];
+} = {}) {
   const received: string[] = [];
   const terminated: string[] = [];
   let onTerminate: ((vatId: VatId) => void) | undefined;
@@ -154,6 +183,7 @@ export async function setUpRealKernel({
   const kernel = await Kernel.make(platformServices, kernelDatabase, {
     logger,
     onRunLoopFailure,
+    kernelServices,
   });
   const launch = async (): Promise<Record<string, KRef>> => {
     const { vatRootKrefs } = await kernel.launchSubcluster({

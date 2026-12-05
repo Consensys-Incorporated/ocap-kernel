@@ -1,4 +1,4 @@
-import type { ClusterConfig, VatConfig } from '@metamask/ocap-kernel';
+import type { ClusterConfig, VatConfig } from '@consensys/ocap-kernel';
 
 /**
  * Options for creating a wallet cluster configuration.

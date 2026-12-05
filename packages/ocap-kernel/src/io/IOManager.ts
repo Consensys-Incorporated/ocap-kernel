@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 
 import { makeIOListenerService } from './io-service.ts';
 import type { IOListener, IOListenerFactory } from './types.ts';

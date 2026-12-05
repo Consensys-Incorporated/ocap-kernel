@@ -1,6 +1,6 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage, OcapURLIssuerService } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage, OcapURLIssuerService } from '@consensys/ocap-kernel';
 
 /**
  * Vat providing Monotony As A Service (MaaS). It just keeps relentlessly counting up. It's very boring.

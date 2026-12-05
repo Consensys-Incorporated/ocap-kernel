@@ -1,5 +1,5 @@
 import type { VatOneResolution } from '@agoric/swingset-liveslots';
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import { makeAbortSignalMock } from '@ocap/repo-tools/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -322,6 +322,7 @@ describe('RemoteHandle', () => {
   });
 
   it.each([
+    'deliverNotify',
     'deliverDropExports',
     'deliverRetireExports',
     'deliverRetireImports',
@@ -330,11 +331,13 @@ describe('RemoteHandle', () => {
     for (let i = 0; i < 200; i += 1) {
       await remote.deliverNotify([]);
     }
-    await expect(remote.deliverNotify([])).rejects.toThrow(
-      'pending queue at capacity',
-    );
+    await expect(
+      remote.deliverMessage(asRRef('ro+1'), {
+        methargs: { body: '["m",[]]', slots: [] },
+      } as EndpointMessage),
+    ).rejects.toThrow('pending queue at capacity');
 
-    expect(await remote[method]([asRRef('ro+4')])).toStrictEqual({
+    expect(await remote[method]([])).toStrictEqual({
       didDelivery: remote.remoteId,
       afterCommit: expect.any(Function),
     });

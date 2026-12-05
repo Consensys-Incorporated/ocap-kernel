@@ -1,5 +1,5 @@
-import type { KVStore } from '@metamask/kernel-store';
-import type { Logger } from '@metamask/logger';
+import type { KVStore } from '@consensys/kernel-store';
+import type { Logger } from '@consensys/logger';
 import { object, string, number, boolean, refine } from '@metamask/superstruct';
 
 import type { KRef, RunQueueItemNotify, RunQueueItemSend } from '../types.ts';

@@ -1,5 +1,5 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
-import type { Kernel } from '@metamask/ocap-kernel';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import type { Kernel } from '@consensys/ocap-kernel';
 
 import { startRpcSocketServer } from './rpc-socket-server.ts';
 

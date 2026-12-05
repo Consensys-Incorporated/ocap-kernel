@@ -1,16 +1,16 @@
 import { unlink } from 'node:fs/promises';
 
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { makeDefaultExo, waitUntilQuiescent } from '@metamask/kernel-utils';
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import { kslot, kunser } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { makeDefaultExo, waitUntilQuiescent } from '@consensys/kernel-utils';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import { kslot, kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
   Kernel,
   KRef,
   ObjectHostFacet,
   SubclusterServiceFactory,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {

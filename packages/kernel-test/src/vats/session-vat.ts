@@ -1,6 +1,6 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
 
 type Session = { read: () => string; close: () => void };
 type Sessions = { open: () => Session };

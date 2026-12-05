@@ -1,4 +1,4 @@
-import type { ClusterConfig } from '@metamask/ocap-kernel';
+import type { ClusterConfig } from '@consensys/ocap-kernel';
 import { useCallback } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';

@@ -25,14 +25,14 @@ abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon 
 
 ### Utility Functions
 
-The following functions are exported from `@metamask/ocap-kernel`:
+The following functions are exported from `@consensys/ocap-kernel`:
 
 #### `generateMnemonic(strength?: 128 | 256): string`
 
 Generates a new random BIP39 mnemonic phrase.
 
 ```typescript
-import { generateMnemonic } from '@metamask/ocap-kernel';
+import { generateMnemonic } from '@consensys/ocap-kernel';
 
 // Generate 12-word mnemonic (default, 128 bits of entropy)
 const mnemonic12 = generateMnemonic();
@@ -46,7 +46,7 @@ const mnemonic24 = generateMnemonic(256);
 Validates a BIP39 mnemonic phrase.
 
 ```typescript
-import { isValidMnemonic } from '@metamask/ocap-kernel';
+import { isValidMnemonic } from '@consensys/ocap-kernel';
 
 const mnemonic =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -64,7 +64,7 @@ Converts a BIP39 mnemonic phrase to a 32-byte hex-encoded seed using standard PB
 This is a **one-way operation** - you cannot reverse a seed back to its mnemonic. To enable backup/recovery, store the original mnemonic.
 
 ```typescript
-import { mnemonicToSeed } from '@metamask/ocap-kernel';
+import { mnemonicToSeed } from '@consensys/ocap-kernel';
 
 const mnemonic =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -102,7 +102,7 @@ If mnemonic is provided in both places, the one in `initRemoteComms` takes prece
 For new installations where you want backup capability, generate a mnemonic first:
 
 ```typescript
-import { generateMnemonic } from '@metamask/ocap-kernel';
+import { generateMnemonic } from '@consensys/ocap-kernel';
 
 // Generate and display mnemonic for user to backup
 const mnemonic = generateMnemonic();
@@ -145,7 +145,7 @@ console.log('Peer ID:', status.remoteComms?.peerId);
 To restore a kernel's identity using a previously backed-up mnemonic:
 
 ```typescript
-import { isValidMnemonic } from '@metamask/ocap-kernel';
+import { isValidMnemonic } from '@consensys/ocap-kernel';
 
 const mnemonic = 'user provided mnemonic phrase from backup';
 
@@ -173,10 +173,10 @@ console.log('Recovered Peer ID:', status.remoteComms?.peerId);
 To verify a mnemonic will produce the expected peer ID without actually initializing:
 
 ```typescript
-import { mnemonicToSeed, isValidMnemonic } from '@metamask/ocap-kernel';
+import { mnemonicToSeed, isValidMnemonic } from '@consensys/ocap-kernel';
 import { generateKeyPairFromSeed } from '@libp2p/crypto/keys';
 import { peerIdFromPrivateKey } from '@libp2p/peer-id';
-import { fromHex } from '@metamask/kernel-utils';
+import { fromHex } from '@consensys/kernel-utils';
 
 async function getPeerIdFromMnemonic(mnemonic: string): Promise<string> {
   if (!isValidMnemonic(mnemonic)) {
@@ -230,7 +230,7 @@ Error: Cannot use mnemonic: kernel identity already exists. Use resetStorage to 
 Always validate mnemonics before use:
 
 ```typescript
-import { isValidMnemonic } from '@metamask/ocap-kernel';
+import { isValidMnemonic } from '@consensys/ocap-kernel';
 
 if (!isValidMnemonic(userInput)) {
   // Handle invalid mnemonic (wrong words, bad checksum, etc.)
@@ -266,7 +266,7 @@ This implementation uses standard BIP39 PBKDF2-HMAC-SHA512 derivation (2048 iter
 ## Error Handling
 
 ```typescript
-import { isValidMnemonic } from '@metamask/ocap-kernel';
+import { isValidMnemonic } from '@consensys/ocap-kernel';
 
 try {
   if (!isValidMnemonic(mnemonic)) {

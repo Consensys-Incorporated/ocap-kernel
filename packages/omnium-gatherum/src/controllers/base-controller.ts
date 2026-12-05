@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import type { Json } from '@metamask/utils';
 
 import type { ControllerStorage } from './storage/controller-storage.ts';

@@ -694,7 +694,7 @@ The configuration creates four vats: `coordinator`, `keyring`, `provider`, and e
 
 All vat code runs under [SES lockdown](https://github.com/endojs/endo/tree/master/packages/ses). Key considerations:
 
-- **Vat code** uses `makeDefaultExo` from `@metamask/kernel-utils/exo` to create remotable objects, and `E()` from `@endo/eventual-send` for cross-vat communication. All vat root objects are exos.
+- **Vat code** uses `makeDefaultExo` from `@consensys/kernel-utils/exo` to create remotable objects, and `E()` from `@endo/eventual-send` for cross-vat communication. All vat root objects are exos.
 - **Library utilities** (in `src/lib/`) use the `harden()` pattern for lockdown compatibility. The `harden` function is obtained from `globalThis.harden` with a passthrough fallback for environments without lockdown.
 - **MetaMask SDK** cannot run inside a SES compartment. It is connected as an **external signer reference** that lives outside the vat boundary. The coordinator stores a reference to it but never loads it into a locked-down compartment.
 - **viem** is used within vat compartments for ABI encoding, hashing, and HD key derivation. It is compatible with the SES environment as configured.

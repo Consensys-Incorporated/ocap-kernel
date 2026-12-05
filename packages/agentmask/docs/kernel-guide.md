@@ -42,7 +42,7 @@ An **exo** is a remotable object created with `makeDefaultExo()` (or the lower-l
 The kernel is instantiated by the host application via `Kernel.make()`:
 
 ```ts
-import { Kernel } from '@metamask/ocap-kernel';
+import { Kernel } from '@consensys/ocap-kernel';
 
 const kernel = await Kernel.make(platformServices, kernelDatabase, {
   logger,
@@ -72,8 +72,8 @@ const kernel = await Kernel.make(platformServices, kernelDatabase, {
 Every vat exports a `buildRootObject` function. This is the entry point for the vat's code.
 
 ```ts
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
 
 export function buildRootObject(
   vatPowers: unknown,
@@ -134,7 +134,7 @@ A kernel service is a JavaScript object registered with the kernel. Vats interac
 ### Registering a service (host application side)
 
 ```ts
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 const myService = makeDefaultExo('myService', {
   async doSomething(arg: string): Promise<string> {
@@ -315,7 +315,7 @@ An **exo** is a remotable object — one that can be passed between vats, stored
 ### Creating an exo
 
 ```ts
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 const myObject = makeDefaultExo('MyObject', {
   greet(name: string): string {
@@ -527,8 +527,8 @@ type KernelStatus = {
 ### Host application side
 
 ```ts
-import { Kernel } from '@metamask/ocap-kernel';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { Kernel } from '@consensys/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 // 1. Create a kernel service
 const weatherService = makeDefaultExo('weatherService', {
@@ -576,8 +576,8 @@ const result = await kernel.queueMessage(rootKref, 'getWeatherReport', [
 
 ```ts
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
 
 type WeatherService = {
   getTemperature(city: string): Promise<number>;
