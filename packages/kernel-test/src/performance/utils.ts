@@ -1,9 +1,9 @@
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { Logger } from '@metamask/logger';
-import { kunser } from '@metamask/ocap-kernel';
-import type { ClusterConfig, Kernel, KRef } from '@metamask/ocap-kernel';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { Logger } from '@consensys/logger';
+import { kunser } from '@consensys/ocap-kernel';
+import type { ClusterConfig, Kernel, KRef } from '@consensys/ocap-kernel';
 import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';

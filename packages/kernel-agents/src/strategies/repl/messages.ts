@@ -1,4 +1,4 @@
-import { stringify } from '@metamask/kernel-utils';
+import { stringify } from '@consensys/kernel-utils';
 
 import { Message } from '../../types/messages.ts';
 import type { Transcript } from '../../types/messages.ts';

@@ -71,8 +71,12 @@
  */
 
 import { Fail } from '@endo/errors';
-import type { KernelDatabase, KVStore, VatStore } from '@metamask/kernel-store';
-import { Logger } from '@metamask/logger';
+import type {
+  KernelDatabase,
+  KVStore,
+  VatStore,
+} from '@consensys/kernel-store';
+import { Logger } from '@consensys/logger';
 
 import type { KRef, VatId } from '../types.ts';
 import { getActivityMethods } from './methods/activity.ts';

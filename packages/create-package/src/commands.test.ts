@@ -30,7 +30,7 @@ describe('create-package/commands', () => {
         _: [],
         $0: 'create-package',
         name: '@ocap/new-package',
-        description: 'A new MetaMask package.',
+        description: 'A new package.',
       };
 
       await createPackageHandler(args);
@@ -39,7 +39,7 @@ describe('create-package/commands', () => {
       expect(utils.finalizeAndWriteData).toHaveBeenCalledWith(
         {
           name: '@ocap/new-package',
-          description: 'A new MetaMask package.',
+          description: 'A new package.',
           directoryName: 'new-package',
           currentYear: '2023',
         },

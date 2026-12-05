@@ -1,4 +1,4 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 /**
  * A vat whose source holds text that SES rejects outside code, so that it

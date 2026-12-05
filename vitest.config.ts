@@ -14,13 +14,13 @@ export default defineConfig({
   },
 
   plugins: [
-    // Redirect @metamask/kernel-shims/endoify to the source file and mark it
+    // Redirect @consensys/kernel-shims/endoify to the source file and mark it
     // external so it is not bundled into the test runner.
     {
       name: 'kernel-shims-endoify-resolver',
       enforce: 'pre',
       resolveId(id) {
-        if (id === '@metamask/kernel-shims/endoify') {
+        if (id === '@consensys/kernel-shims/endoify') {
           return { id: endoifySourcePath, external: true };
         }
         return undefined;

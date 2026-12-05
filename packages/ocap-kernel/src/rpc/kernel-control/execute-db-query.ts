@@ -1,4 +1,4 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
 import { array, object, record, string } from '@metamask/superstruct';
 
 export const executeDBQuerySpec: MethodSpec<

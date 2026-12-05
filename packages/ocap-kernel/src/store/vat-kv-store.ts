@@ -1,5 +1,5 @@
 /* oxlint-disable no-lonely-if, no-else-return */
-import type { VatKVStore, VatCheckpoint } from '@metamask/kernel-store';
+import type { VatKVStore, VatCheckpoint } from '@consensys/kernel-store';
 
 import { keySearch } from '../utils/key-search.ts';
 

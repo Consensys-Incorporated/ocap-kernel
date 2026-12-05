@@ -1,6 +1,6 @@
-import type { VatBundle } from '@metamask/kernel-utils';
-import { bundleVat } from '@metamask/kernel-utils/vite-plugins';
-import type { Logger } from '@metamask/logger';
+import type { VatBundle } from '@consensys/kernel-utils';
+import { bundleVat } from '@consensys/kernel-utils/vite-plugins';
+import type { Logger } from '@consensys/logger';
 import { glob } from 'glob';
 import { writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';

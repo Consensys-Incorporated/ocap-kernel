@@ -41,10 +41,10 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/ocap-kernel": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
-    "@endo/pass-style": "^1.8.2",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/ocap-kernel": "workspace:^"
+    "@endo/pass-style": "^1.8.2"
   },
   "devDependencies": {
     "@metamask/auto-changelog": "^7.0.1",

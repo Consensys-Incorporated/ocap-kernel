@@ -8,7 +8,7 @@ import type { DaemonCaller } from './daemon.ts';
 
 /**
  * Schema describing a single method on a capability.
- * Mirrors `MethodSchema` from `@metamask/kernel-utils`.
+ * Mirrors `MethodSchema` from `@consensys/kernel-utils`.
  */
 export type MethodSchema = {
   description: string;

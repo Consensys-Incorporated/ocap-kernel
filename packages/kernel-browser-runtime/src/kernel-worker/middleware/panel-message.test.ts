@@ -1,6 +1,6 @@
 import { JsonRpcEngineV2 } from '@metamask/json-rpc-engine/v2';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import type { Kernel } from '@metamask/ocap-kernel';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import type { Kernel } from '@consensys/ocap-kernel';
 import type { JsonRpcRequest } from '@metamask/utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -11,7 +11,7 @@ const { mockAssertHasMethod, mockExecute } = vi.hoisted(() => ({
   mockExecute: vi.fn(),
 }));
 
-vi.mock('@metamask/kernel-rpc-methods', () => ({
+vi.mock('@consensys/kernel-rpc-methods', () => ({
   RpcService: class MockRpcService {
     readonly #dependencies: Record<string, unknown>;
 

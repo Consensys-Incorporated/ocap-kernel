@@ -8,7 +8,7 @@ import type { InterfaceGuard } from '@endo/patterns';
 import {
   getInterfaceMethodGuards,
   getMethodPayload,
-} from '@metamask/kernel-utils';
+} from '@consensys/kernel-utils';
 
 import type { Section } from './types.ts';
 

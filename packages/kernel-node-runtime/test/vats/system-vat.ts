@@ -1,12 +1,12 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import type {
   Baggage,
   ClusterConfig,
   KernelStatus,
   Subcluster,
   SubclusterLaunchResult,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 /**
  * Kernel facet interface for system vat operations.

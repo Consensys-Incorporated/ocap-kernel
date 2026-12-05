@@ -26,7 +26,7 @@ Based on the changed files:
 
 ### For a specific package
 
-If a package name is specified (e.g. `@metamask/ocap-kernel`):
+If a package name is specified (e.g. `@consensys/ocap-kernel`):
 
 1. `yarn workspace <package-name> lint:fix`
 2. `yarn workspace <package-name> build`

@@ -14,7 +14,7 @@ const clusterConfig = {
   },
 };
 
-vi.mock('@metamask/kernel-utils', async (importOriginal) => ({
+vi.mock('@consensys/kernel-utils', async (importOriginal) => ({
   ...(await importOriginal()),
   stringify: JSON.stringify,
 }));

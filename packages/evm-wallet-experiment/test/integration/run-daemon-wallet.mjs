@@ -11,17 +11,17 @@
  *   yarn workspace @ocap/evm-wallet-experiment test:node:daemon
  */
 
-import '@metamask/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify-node';
 
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
 import {
   startRpcSocketServer,
   readLine,
   writeLine,
-} from '@metamask/kernel-node-runtime/daemon';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import { Kernel, kunser } from '@metamask/ocap-kernel';
+} from '@consensys/kernel-node-runtime/daemon';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { Kernel, kunser } from '@consensys/ocap-kernel';
 import * as net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

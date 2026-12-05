@@ -6,12 +6,12 @@ import {
   getCapTPMessage,
   isConsoleForwardMessage,
   handleConsoleForwardMessage,
-} from '@metamask/kernel-browser-runtime';
-import type { CapTPMessage } from '@metamask/kernel-browser-runtime';
-import { delay, isJsonRpcMessage, stringify } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import { ChromeRuntimeDuplexStream } from '@metamask/streams/browser';
+} from '@consensys/kernel-browser-runtime';
+import type { CapTPMessage } from '@consensys/kernel-browser-runtime';
+import { delay, isJsonRpcMessage, stringify } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import { ChromeRuntimeDuplexStream } from '@consensys/streams/browser';
 
 import defaultSubcluster from './default-cluster.json';
 
