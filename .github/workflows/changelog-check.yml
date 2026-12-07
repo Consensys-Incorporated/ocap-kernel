@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check changelog
-        uses: Consensys-Incorporated/github-actions/check-changelog@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
+        uses: Consensys-Incorporated/github-actions/check-changelog@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
