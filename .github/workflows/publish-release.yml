@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: Consensys-Incorporated/github-actions/npm-publish-release@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
+      - uses: Consensys-Incorporated/github-actions/npm-publish-release@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           is-high-risk-environment: true
       - run: yarn build
@@ -53,7 +53,7 @@ jobs:
     needs: publish-release
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           is-high-risk-environment: true
           ref: ${{ github.sha }}
@@ -79,7 +79,7 @@ jobs:
             fi
           done
       - name: Dry run publish to NPM
-        uses: Consensys-Incorporated/github-actions/npm-publish@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
+        uses: Consensys-Incorporated/github-actions/npm-publish@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           dry-run: true
 
@@ -96,7 +96,7 @@ jobs:
     needs: publish-npm-dry-run
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           is-high-risk-environment: true
           ref: ${{ github.sha }}
@@ -119,6 +119,6 @@ jobs:
             fi
           done
       - name: Publish to NPM
-        uses: Consensys-Incorporated/github-actions/npm-publish@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
+        uses: Consensys-Incorporated/github-actions/npm-publish@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           dry-run: false

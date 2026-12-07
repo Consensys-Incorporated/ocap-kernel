@@ -17,7 +17,7 @@ jobs:
     steps:
       # Skip the install so no dependency code runs while the token can push.
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # main
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           is-high-risk-environment: true
           ref: ${{ github.head_ref }}
