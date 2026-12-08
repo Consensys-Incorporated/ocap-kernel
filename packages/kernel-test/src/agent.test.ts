@@ -1,5 +1,4 @@
 import { makeMockChat } from '@consensys/kernel-language-model-service/test-utils';
-import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,7 +7,7 @@ import {
   makeJsonSample,
   makeReplSample,
 } from './agent-driver.ts';
-import { makeKernel, makeTestLogger } from './utils.ts';
+import { makeTestLogger } from './utils.ts';
 
 /**
  * `launchAgentVat` on a fresh kernel.
@@ -21,12 +20,7 @@ const runAgentVat = async (
   args: Parameters<typeof launchAgentVat>[1],
 ): Promise<{ result: unknown; logs: string[] }> => {
   const { logger, entries } = makeTestLogger();
-  const kernel = await makeKernel(
-    await makeSQLKernelDatabase({ dbFilename: ':memory:' }),
-    true,
-    logger,
-  );
-  const result = await launchAgentVat(kernel, args);
+  const result = await launchAgentVat(logger, args);
   return { result, logs: agentVatLogs(entries) };
 };
 

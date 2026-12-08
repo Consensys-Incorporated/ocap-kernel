@@ -1,15 +1,34 @@
+import type {
+  KRef,
+  SubclusterId,
+  SubclusterServiceInstance,
+} from '@consensys/ocap-kernel';
 import { describe, it, expect, vi } from 'vitest';
 
 import {
   LANGUAGE_MODEL_SERVICE_NAME,
   makeKernelLanguageModelService,
 } from './kernel-service.ts';
+import type { KernelLanguageModelServiceOptions } from './kernel-service.ts';
 import type {
   ChatParams,
   ChatResult,
+  ChatStreamChunk,
+  ChatStreamReader,
   SampleParams,
   SampleResult,
 } from './types.ts';
+
+type Service = {
+  chat: (params: ChatParams) => Promise<ChatResult>;
+  chatStream: (params: ChatParams) => Promise<ChatStreamReader>;
+  sample: (params: SampleParams) => Promise<SampleResult>;
+};
+
+const params: ChatParams = {
+  model: 'test',
+  messages: [{ role: 'user', content: 'hi' }],
+};
 
 const makeChatResult = (): ChatResult => ({
   id: 'chat-1',
@@ -24,94 +43,170 @@ const makeChatResult = (): ChatResult => ({
   usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
 });
 
-const makeSampleResult = (): SampleResult => ({ text: 'hello' });
-
-describe('LANGUAGE_MODEL_SERVICE_NAME', () => {
-  it('equals languageModelService', () => {
-    expect(LANGUAGE_MODEL_SERVICE_NAME).toBe('languageModelService');
-  });
+const makeChunk = (content: string): ChatStreamChunk => ({
+  id: 'chat-1',
+  model: 'test-model',
+  choices: [
+    { delta: { role: 'assistant', content }, index: 0, finish_reason: null },
+  ],
 });
 
-describe('makeKernelLanguageModelService', () => {
-  it('returns object with correct name and a service', () => {
-    const chat = vi.fn();
-    const result = makeKernelLanguageModelService({ chat });
-    expect(result).toMatchObject({
-      name: LANGUAGE_MODEL_SERVICE_NAME,
-      service: expect.any(Object),
-    });
-  });
+const kref = 'ko42' as KRef;
 
-  it('service has chat and sample methods', () => {
-    const chat = vi.fn();
-    const { service } = makeKernelLanguageModelService({ chat });
-    expect(service).toMatchObject({
+const flush = async (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * @returns A host that hosts every object at `ko42`.
+ */
+const makeHost = () => ({
+  host: vi.fn(async (_object: object, _label: string): Promise<KRef> => kref),
+  release: vi.fn(async (_kref: KRef): Promise<void> => undefined),
+});
+
+/**
+ * A streaming backend that yields what the test pushes: a chunk, an error to
+ * fail with, or `null` to end. It fails with `aborted` once its signal aborts.
+ *
+ * @returns The backend, `push`, and the last request's signal.
+ */
+const makeStreamBackend = () => {
+  const queue: (ChatStreamChunk | Error | null)[] = [];
+  let notify: (() => void) | undefined;
+  let signal: AbortSignal | undefined;
+  const push = (item: ChatStreamChunk | Error | null): void => {
+    queue.push(item);
+    notify?.();
+  };
+  const chatStream = vi.fn(async function* (
+    _params: ChatParams & { stream: true },
+    options: { signal: AbortSignal },
+  ): AsyncGenerator<ChatStreamChunk> {
+    signal = options.signal;
+    const nextPush = async (): Promise<void> =>
+      new Promise((resolve) => {
+        notify = resolve;
+        options.signal.addEventListener('abort', () => resolve());
+      });
+    for (;;) {
+      if (options.signal.aborted) {
+        throw new Error('aborted');
+      }
+      const item = queue.shift();
+      if (item === undefined) {
+        await nextPush();
+      } else if (item === null) {
+        return;
+      } else if (item instanceof Error) {
+        throw item;
+      } else {
+        yield item;
+      }
+    }
+  });
+  return { chatStream, push, signal: () => signal };
+};
+
+/**
+ * Make one subcluster's instance of the service.
+ *
+ * @param options - The backend functions.
+ * @returns The instance, its service, and its host.
+ */
+const makeInstance = async (
+  options: Partial<KernelLanguageModelServiceOptions> = {},
+): Promise<{
+  instance: SubclusterServiceInstance;
+  service: Service;
+  host: ReturnType<typeof makeHost>;
+}> => {
+  const host = makeHost();
+  const { factory } = makeKernelLanguageModelService({
+    chat: vi.fn(),
+    ...options,
+  });
+  const instance = await factory({
+    subclusterId: 's1' as SubclusterId,
+    host,
+  });
+  return { instance, service: instance.service as Service, host };
+};
+
+/**
+ * Open a stream, returning the reader the service hosted.
+ *
+ * @param service - The service.
+ * @param host - Its host.
+ * @returns The hosted reader and what the vat was handed.
+ */
+const openStream = async (
+  service: Service,
+  host: ReturnType<typeof makeHost>,
+): Promise<{ reader: ChatStreamReader; handed: unknown }> => {
+  const handed = await service.chatStream(params);
+  const reader = host.host.mock.calls[0]?.[0] as ChatStreamReader;
+  return { reader, handed };
+};
+
+describe('makeKernelLanguageModelService', () => {
+  it('registers a per-subcluster languageModelService', async () => {
+    const registration = makeKernelLanguageModelService({ chat: vi.fn() });
+    expect(registration.name).toBe(LANGUAGE_MODEL_SERVICE_NAME);
+    expect(LANGUAGE_MODEL_SERVICE_NAME).toBe('languageModelService');
+
+    const { service } = await makeInstance();
+    expect(service).toStrictEqual({
       chat: expect.any(Function),
+      chatStream: expect.any(Function),
       sample: expect.any(Function),
     });
   });
 
-  it('chat delegates to underlying function and returns hardened result', async () => {
+  it('chat delegates to the backend', async () => {
     const chatResult = makeChatResult();
     const chat = vi.fn().mockResolvedValue(chatResult);
-    const { service } = makeKernelLanguageModelService({ chat });
+    const { service } = await makeInstance({ chat });
 
-    const params: ChatParams = {
-      model: 'test',
-      messages: [{ role: 'user', content: 'hi' }],
-    };
-    const result = await (
-      service as { chat: (params: ChatParams) => Promise<ChatResult> }
-    ).chat(params);
-
+    expect(await service.chat(params)).toStrictEqual(chatResult);
     expect(chat).toHaveBeenCalledWith(params);
-    expect(result).toStrictEqual(chatResult);
   });
 
-  it('sample delegates to provided function and returns hardened result', async () => {
-    const rawResult = makeSampleResult();
-    const chat = vi.fn();
-    const sample = vi.fn().mockResolvedValue(rawResult);
-    const { service } = makeKernelLanguageModelService({ chat, sample });
+  it('sample delegates to the backend', async () => {
+    const sample = vi.fn().mockResolvedValue({ text: 'hello' });
+    const { service } = await makeInstance({ sample });
 
-    const params: SampleParams = { model: 'test', prompt: 'hello' };
-    const result = await (
-      service as {
-        sample: (params: SampleParams) => Promise<SampleResult>;
-      }
-    ).sample(params);
-
-    expect(sample).toHaveBeenCalledWith(params);
-    expect(result).toStrictEqual(rawResult);
+    const sampleParams: SampleParams = { model: 'test', prompt: 'hello' };
+    expect(await service.sample(sampleParams)).toStrictEqual({
+      text: 'hello',
+    });
+    expect(sample).toHaveBeenCalledWith(sampleParams);
   });
 
-  it('sample throws when no sample function provided', async () => {
-    const chat = vi.fn();
-    const { service } = makeKernelLanguageModelService({ chat });
-
-    await expect(
-      (
-        service as {
-          sample: (params: SampleParams) => Promise<SampleResult>;
-        }
-      ).sample({ model: 'test', prompt: 'hello' }),
-    ).rejects.toThrow('raw sampling not supported by this backend');
-  });
+  it.each([
+    ['sample', 'raw sampling not supported by this backend'],
+    ['chatStream', 'streaming chat not supported by this backend'],
+  ] as const)(
+    '%s rejects when the backend has none',
+    async (method, message) => {
+      const { service } = await makeInstance();
+      await expect(
+        (service[method] as (args: object) => Promise<unknown>)(params),
+      ).rejects.toThrow(message);
+    },
+  );
 
   it.each([
     ['chat', { model: 'test', messages: [], stream: true }],
     ['sample', { model: 'test', prompt: 'hello', stream: true }],
-  ])(
+  ] as const)(
     '%s rejects stream: true without calling the backend',
-    async (method, params) => {
+    async (method, methodParams) => {
       const chat = vi.fn();
       const sample = vi.fn();
-      const { service } = makeKernelLanguageModelService({ chat, sample });
+      const { service } = await makeInstance({ chat, sample });
 
       await expect(
-        (service as Record<string, (params: object) => Promise<unknown>>)[
-          method
-        ]?.(params),
+        (service[method] as (args: object) => Promise<unknown>)(methodParams),
       ).rejects.toThrow(
         `languageModelService.${method} does not support stream: true`,
       );
@@ -119,4 +214,147 @@ describe('makeKernelLanguageModelService', () => {
       expect(sample).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('chatStream', () => {
+  it('hosts a reader and hands the vat its kref', async () => {
+    const backend = makeStreamBackend();
+    const { service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+
+    const { handed } = await openStream(service, host);
+
+    expect(host.host).toHaveBeenCalledWith(
+      expect.anything(),
+      'chat stream of s1',
+    );
+    expect((handed as { getKref: () => KRef }).getKref()).toBe('ko42');
+    expect(backend.chatStream).toHaveBeenCalledWith(
+      { ...params, stream: true },
+      { signal: expect.any(AbortSignal) },
+    );
+  });
+
+  it('reads every chunk since the last read, then null, then releases', async () => {
+    const backend = makeStreamBackend();
+    const { service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    const { reader } = await openStream(service, host);
+
+    backend.push(makeChunk('Al'));
+    backend.push(makeChunk('ice'));
+    await flush();
+    expect(await reader.read()).toStrictEqual([
+      makeChunk('Al'),
+      makeChunk('ice'),
+    ]);
+
+    const pending = reader.read();
+    backend.push(makeChunk(' and Bob'));
+    expect(await pending).toStrictEqual([makeChunk(' and Bob')]);
+
+    backend.push(null);
+    expect(host.release).not.toHaveBeenCalled();
+    expect(await reader.read()).toBeNull();
+    expect(host.release).toHaveBeenCalledOnce();
+    expect(host.release).toHaveBeenCalledWith('ko42');
+  });
+
+  it('holds chunks that arrive after the end until they are read', async () => {
+    const backend = makeStreamBackend();
+    const { service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    const { reader } = await openStream(service, host);
+
+    backend.push(makeChunk('last'));
+    backend.push(null);
+    await flush();
+
+    expect(await reader.read()).toStrictEqual([makeChunk('last')]);
+    expect(host.release).not.toHaveBeenCalled();
+    expect(await reader.read()).toBeNull();
+    expect(host.release).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a read with the upstream request's error, then releases", async () => {
+    const backend = makeStreamBackend();
+    const { service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    const { reader } = await openStream(service, host);
+
+    backend.push(new Error('upstream failed'));
+
+    await expect(reader.read()).rejects.toThrow('upstream failed');
+    expect(host.release).toHaveBeenCalledOnce();
+  });
+
+  it('close aborts the request, releases once, and ends pending reads', async () => {
+    const backend = makeStreamBackend();
+    const { service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    const { reader } = await openStream(service, host);
+    const pending = reader.read();
+
+    await reader.close();
+    await reader.close();
+
+    expect(backend.signal()?.aborted).toBe(true);
+    expect(host.release).toHaveBeenCalledOnce();
+    expect(await pending).toBeNull();
+    expect(await reader.read()).toBeNull();
+  });
+
+  it('aborts the request if the hosting is refused', async () => {
+    const backend = makeStreamBackend();
+    const { service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    host.host.mockRejectedValueOnce(new Error('s1 is gone'));
+
+    await expect(service.chatStream(params)).rejects.toThrow('s1 is gone');
+    expect(backend.signal()?.aborted).toBe(true);
+  });
+
+  it('aborts and rejects if the instance is destroyed while hosting', async () => {
+    const backend = makeStreamBackend();
+    const { instance, service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    let commit: (kref: KRef) => void = () => undefined;
+    host.host.mockReturnValueOnce(
+      new Promise<KRef>((resolve) => {
+        commit = resolve;
+      }),
+    );
+
+    const opening = service.chatStream(params);
+    await instance.destroy?.();
+    commit(kref);
+
+    await expect(opening).rejects.toThrow(
+      '"chat stream of s1" was hosted after its service was destroyed',
+    );
+    expect(backend.signal()?.aborted).toBe(true);
+  });
+
+  it("destroy aborts the instance's requests and refuses new streams", async () => {
+    const backend = makeStreamBackend();
+    const { instance, service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    await openStream(service, host);
+
+    await instance.destroy?.();
+
+    expect(backend.signal()?.aborted).toBe(true);
+    await expect(service.chatStream(params)).rejects.toThrow(
+      'languageModelService of s1 is gone',
+    );
+    expect(backend.chatStream).toHaveBeenCalledOnce();
+  });
 });

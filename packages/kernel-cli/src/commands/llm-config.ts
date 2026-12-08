@@ -1,8 +1,6 @@
-import {
-  makeKernelLanguageModelService,
-  makeOpenV1NodejsService,
-} from '@consensys/kernel-language-model-service';
-import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
+import { makeOpenV1NodejsService } from '@consensys/kernel-language-model-service';
+import { makeKernelLanguageModelService } from '@consensys/kernel-language-model-service/kernel-service';
+import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service/kernel-service';
 import { stringify } from '@consensys/kernel-utils';
 import type { Logger } from '@consensys/logger';
 import type { Infer } from '@metamask/superstruct';
@@ -146,13 +144,12 @@ export async function resolveLlmApiKey(
  *
  * @param config - The LLM config.
  * @param logger - Where failed calls are logged.
- * @returns A `{ name, service }` pair for
- * `kernel.registerKernelServiceObject(name, service)`.
+ * @returns The service's registration, for `kernelServices`.
  */
 export async function makeLlmKernelService(
   config: LlmConfig,
   logger?: Pick<Logger, 'error'>,
-): Promise<{ name: string; service: object }> {
+): Promise<ReturnType<typeof makeKernelLanguageModelService>> {
   const apiKey = await resolveLlmApiKey(config);
   const { chat } = makeOpenV1NodejsService({
     endowments: { fetch: globalThis.fetch.bind(globalThis) },
@@ -171,5 +168,8 @@ export async function makeLlmKernelService(
       throw error;
     }
   };
-  return makeKernelLanguageModelService({ chat: loggedChat });
+  return makeKernelLanguageModelService({
+    chat: loggedChat,
+    chatStream: (params, { signal }) => chat(params, { signal }),
+  });
 }

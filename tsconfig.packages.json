@@ -11,6 +11,9 @@
      * declarations, whose branded types do not match those in `src`.
      */
     "paths": {
+      "@consensys/kernel-language-model-service/kernel-service": [
+        "./packages/kernel-language-model-service/src/kernel-service.ts"
+      ],
       "@consensys/kernel-language-model-service/ollama/nodejs": [
         "./packages/kernel-language-model-service/src/ollama/nodejs.ts"
       ],

@@ -158,6 +158,29 @@ export type ChatStreamChunk = {
 };
 
 /**
+ * A streaming chat completion, as `languageModelService.chatStream` hands it to
+ * a vat.
+ */
+export type ChatStreamReader = {
+  /**
+   * Every chunk received since the previous `read()`, waiting for at least
+   * one; `null` once the stream has ended and been drained, and after
+   * `close()`. Rejects with the upstream request's error if it fails. The
+   * reader is unreachable after it has returned `null` or rejected.
+   */
+  read: () => Promise<ChatStreamChunk[] | null>;
+  /** Stop the upstream request and release the reader. */
+  close: () => Promise<void>;
+};
+
+/**
+ * Minimal service interface for streaming chat completions.
+ */
+export type ChatStreamService = {
+  chatStream: (params: ChatParams) => Promise<ChatStreamReader>;
+};
+
+/**
  * A single choice in a chat completion response.
  */
 export type ChatChoice = {

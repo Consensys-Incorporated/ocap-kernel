@@ -12,6 +12,7 @@ import type { LogEntry } from '@consensys/logger';
 import { Kernel, kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
+  KernelServiceRegistration,
   KRef,
   OnRunLoopFailure,
   PlatformServices,
@@ -301,6 +302,34 @@ export async function makeKernel(
     keySeed,
     ...makeAuditedKernelOptions(),
   });
+}
+
+/**
+ * Make a fresh kernel with kernel services registered as it is made, which a
+ * per-subcluster service needs.
+ *
+ * @param kernelDatabase - The database that will hold the persistent state.
+ * @param logger - The logger to use for the kernel.
+ * @param kernelServices - The services to register.
+ * @returns The kernel.
+ */
+export async function makeKernelWithServices(
+  kernelDatabase: KernelDatabase,
+  logger: Logger,
+  kernelServices: KernelServiceRegistration[],
+): Promise<Kernel> {
+  return await makeTrackedKernel(
+    new NodejsPlatformServices({
+      logger: logger.subLogger({ tags: ['vat-worker-manager'] }),
+    }),
+    kernelDatabase,
+    {
+      resetStorage: true,
+      logger,
+      kernelServices,
+      ...makeAuditedKernelOptions(),
+    },
+  );
 }
 
 /**

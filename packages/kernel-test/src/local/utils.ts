@@ -1,4 +1,3 @@
-import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import {
   Logger,
   makeArrayTransport,
@@ -7,7 +6,6 @@ import {
 import type { LogEntry } from '@consensys/logger';
 
 import { agentVatLogs, launchAgentVat } from '../agent-driver.ts';
-import { makeKernel } from '../utils.ts';
 import { IGNORE_TAGS } from './constants.ts';
 
 /**
@@ -42,12 +40,7 @@ export const runAgentVat = async (
   const logger = new Logger({
     transports: [makeFilteredConsoleTransport(), makeArrayTransport(entries)],
   });
-  const kernel = await makeKernel(
-    await makeSQLKernelDatabase({ dbFilename: ':memory:' }),
-    true,
-    logger,
-  );
-  const result = await launchAgentVat(kernel, args);
+  const result = await launchAgentVat(logger, args);
   return { result, logs: agentVatLogs(entries) };
 };
 

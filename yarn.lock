@@ -656,6 +656,7 @@ __metadata:
   resolution: "@consensys/kernel-language-model-service@workspace:packages/kernel-language-model-service"
   dependencies:
     "@consensys/kernel-utils": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@consensys/streams": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@metamask/auto-changelog": "npm:^7.0.1"

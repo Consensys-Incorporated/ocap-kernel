@@ -13,7 +13,7 @@ export default defineConfig((args) => {
         name: 'kernel-language-model-service',
         setupFiles: path.resolve(
           import.meta.dirname,
-          '../kernel-shims/src/endoify.js',
+          '../kernel-shims/src/endoify-node.js',
         ),
         exclude: ['./test/e2e/**'],
       },
