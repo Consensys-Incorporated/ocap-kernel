@@ -68,11 +68,12 @@ export function buildRootObject() {
       }
     },
     /**
-     * @returns The text of the first batch, after which the loop's exit
-     * returns the stream.
+     * @returns The text of the first batch, after which it closes the stream.
      */
     async readFirstAndClose(): Promise<string> {
       for await (const chunks of await stream()) {
+        // Leaving the loop early is the point: it calls the reader's
+        // `return()`, which aborts the request and releases the reader.
         return contentOf(chunks);
       }
       return '';
