@@ -138,11 +138,11 @@ const openChatStream = async ({
   const reader = makeDefaultExo('ChatStreamReader', {
     async read(): Promise<ChatStreamChunk[] | null> {
       for (;;) {
-        if (buffered.length > 0) {
-          return harden(buffered.splice(0));
-        }
         if (closed) {
           return null;
+        }
+        if (buffered.length > 0) {
+          return harden(buffered.splice(0));
         }
         if (outcome !== undefined) {
           // Released only once the vat has drained it: a release before then
@@ -171,15 +171,15 @@ const openChatStream = async ({
   }
   if (isDestroyed()) {
     // Hosted before the instance was destroyed, so its teardown has released
-    // the reader.
-    controller.abort();
+    // the reader and aborted the request.
     throw new Error(`"${label}" was hosted after its service was destroyed`);
   }
   return kslot(kref, 'ChatStreamReader') as unknown as ChatStreamReader;
 };
 
 /**
- * Makes the language model service for `Kernel.make`'s `kernelServices`: each subcluster that names it gets an instance of its own.
+ * Makes the language model service for `Kernel.make`'s `kernelServices`:
+ * each subcluster that names it gets an instance of its own.
  *
  * `chat` and `sample` return plain hardened data. `chatStream` returns a
  * reader that the instance hosts until the vat drains or closes it, or the

@@ -139,8 +139,8 @@ export async function resolveLlmApiKey(
 }
 
 /**
- * Build the `languageModelService` kernel service object for the
- * configured provider.
+ * Build the `languageModelService` registration for the configured
+ * provider.
  *
  * @param config - The LLM config.
  * @param logger - Where failed calls are logged.
@@ -168,8 +168,24 @@ export async function makeLlmKernelService(
       throw error;
     }
   };
+  const loggedChatStream: NonNullable<
+    KernelLanguageModelServiceOptions['chatStream']
+  > = async function* (params, options) {
+    try {
+      yield* chat(params, options);
+    } catch (error) {
+      // An abort is the vat closing the stream, or its subcluster going.
+      if (!options.signal.aborted) {
+        logger?.error(
+          'languageModelService chatStream failed',
+          stringify(error, 0),
+        );
+      }
+      throw error;
+    }
+  };
   return makeKernelLanguageModelService({
     chat: loggedChat,
-    chatStream: (params, { signal }) => chat(params, { signal }),
+    chatStream: loggedChatStream,
   });
 }

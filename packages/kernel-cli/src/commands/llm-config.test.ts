@@ -178,7 +178,10 @@ describe('llm-config', () => {
   describe('makeLlmKernelService', () => {
     const serviceArgs = {
       subclusterId: 's1',
-      host: { host: vi.fn(), release: vi.fn() },
+      host: {
+        host: vi.fn(async () => 'ko1'),
+        release: vi.fn(async () => undefined),
+      },
     } as unknown as Parameters<
       Awaited<ReturnType<typeof makeLlmKernelService>>['factory']
     >[0];
@@ -192,8 +195,84 @@ describe('llm-config', () => {
       });
       const { service } = await factory(serviceArgs);
       expect(name).toBe('languageModelService');
-      expect(service).toHaveProperty('chat');
-      expect(service).toHaveProperty('chatStream');
+      expect(service).toStrictEqual({
+        chat: expect.any(Function),
+        chatStream: expect.any(Function),
+        sample: expect.any(Function),
+      });
+    });
+
+    it('streams chat with an abortable request', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+            controller.close();
+          },
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const { factory } = await makeLlmKernelService({
+        provider: 'open-v1',
+        baseUrl: 'http://127.0.0.1:18789',
+      });
+      const { service } = await factory(serviceArgs);
+
+      await (
+        service as { chatStream: (params: object) => Promise<unknown> }
+      ).chatStream({ model: 'm', messages: [{ role: 'user', content: 'hi' }] });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://127.0.0.1:18789/v1/chat/completions',
+        expect.objectContaining({
+          body: expect.stringContaining('"stream":true'),
+          signal: expect.any(AbortSignal),
+        }),
+      );
+    });
+
+    it('logs a failed chat stream with its cause', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockRejectedValue(
+          new TypeError('fetch failed', {
+            cause: new Error('connect ECONNREFUSED 127.0.0.1:18789'),
+          }),
+        ),
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const logger = { error: vi.fn() };
+      const host = {
+        host: vi.fn(async (_object: object, _label: string) => 'ko1'),
+        release: vi.fn(),
+      };
+      const { factory } = await makeLlmKernelService(
+        { provider: 'open-v1', baseUrl: 'http://127.0.0.1:18789' },
+        logger,
+      );
+      const { service } = await factory({
+        ...serviceArgs,
+        host,
+      } as unknown as typeof serviceArgs);
+      await (
+        service as { chatStream: (params: object) => Promise<unknown> }
+      ).chatStream({ model: 'm', messages: [{ role: 'user', content: 'hi' }] });
+      const reader = host.host.mock.calls[0]?.[0] as unknown as {
+        read: () => Promise<unknown>;
+      };
+
+      await expect(reader.read()).rejects.toThrow('fetch failed');
+      expect(logger.error).toHaveBeenCalledWith(
+        'languageModelService chatStream failed',
+        expect.stringContaining('connect ECONNREFUSED 127.0.0.1:18789'),
+      );
     });
 
     it('logs a failed chat with its cause before rethrowing', async () => {

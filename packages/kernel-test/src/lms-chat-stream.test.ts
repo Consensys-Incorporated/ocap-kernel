@@ -36,15 +36,19 @@ const makeChunk = (content: string): ChatStreamChunk => ({
 });
 
 /**
- * A streaming backend that yields `contents`, then ends, or, with `hang`,
- * waits for its request to abort.
+ * A streaming backend that yields `contents`, then ends, fails with `fail`,
+ * or, with `hang`, waits for its request to abort.
  *
  * @param contents - Each chunk's content.
  * @param options - Options.
  * @param options.hang - Whether to wait for an abort after the chunks.
+ * @param options.fail - The message to fail with after the chunks.
  * @returns The backend and what happened to its requests.
  */
-const makeBackend = (contents: string[], { hang = false } = {}) => {
+const makeBackend = (
+  contents: string[],
+  { hang = false, fail }: { hang?: boolean; fail?: string } = {},
+) => {
   const events: string[] = [];
   const chatStream = async function* (
     _params: ChatParams & { stream: true },
@@ -52,6 +56,9 @@ const makeBackend = (contents: string[], { hang = false } = {}) => {
   ): AsyncGenerator<ChatStreamChunk> {
     for (const content of contents) {
       yield harden(makeChunk(content));
+    }
+    if (fail) {
+      throw new Error(fail);
     }
     if (hang) {
       await new Promise<void>((resolve) => {
@@ -70,11 +77,13 @@ const makeBackend = (contents: string[], { hang = false } = {}) => {
  *
  * @param chatStream - The streaming backend.
  * @param events - Where to record hosting and release.
+ * @param hosted - Where to record each hosted reader's kref.
  * @returns The kernel.
  */
 const makeKernelWithStreaming = async (
   chatStream: ReturnType<typeof makeBackend>['chatStream'],
   events: string[],
+  hosted: KRef[] = [],
 ): Promise<Kernel> => {
   const { name, factory } = makeKernelLanguageModelService({
     chat: async () => {
@@ -88,6 +97,7 @@ const makeKernelWithStreaming = async (
       host: {
         host: async (object, label) => {
           const kref = await host.host(object, label);
+          hosted.push(kref);
           events.push(`hosted ${label}`);
           return kref;
         },
@@ -129,11 +139,10 @@ describe('languageModelService.chatStream', () => {
     const reads = (await call(kernel, rootKref, 'readAll')) as string[];
     await waitUntilQuiescent(100);
 
-    expect(reads.join('')).toBe('Alice and Bob');
-    expect(backend.events).toStrictEqual([
-      `hosted chat stream of ${subclusterId}`,
-      'released',
-    ]);
+    expect({ text: reads.join(''), events: backend.events }).toStrictEqual({
+      text: 'Alice and Bob',
+      events: [`hosted chat stream of ${subclusterId}`, 'released'],
+    });
   });
 
   it('aborts the request when the vat closes the stream', async () => {
@@ -147,19 +156,40 @@ describe('languageModelService.chatStream', () => {
     const text = await call(kernel, rootKref, 'readFirstAndClose');
     await waitUntilQuiescent(100);
 
-    expect(text).toBe('Alice');
-    expect(backend.events).toStrictEqual([
-      `hosted chat stream of ${subclusterId}`,
-      'request aborted',
-      'released',
-    ]);
+    expect({ text, events: backend.events }).toStrictEqual({
+      text: 'Alice',
+      events: [
+        `hosted chat stream of ${subclusterId}`,
+        'request aborted',
+        'released',
+      ],
+    });
   });
 
-  it('aborts the request when the subcluster is terminated', async () => {
-    const backend = makeBackend(['Alice'], { hang: true });
+  it('passes an upstream error to the vat', async () => {
+    const backend = makeBackend(['Alice'], { fail: 'upstream failed' });
     const kernel = await makeKernelWithStreaming(
       backend.chatStream,
       backend.events,
+    );
+    const { subclusterId, rootKref } = await kernel.launchSubcluster(config);
+
+    const message = await call(kernel, rootKref, 'readUntilError');
+    await waitUntilQuiescent(100);
+
+    expect({ message, events: backend.events }).toStrictEqual({
+      message: '[KERNEL:DELIVERY_FAILED] upstream failed',
+      events: [`hosted chat stream of ${subclusterId}`, 'released'],
+    });
+  });
+
+  it('aborts the request and releases the reader when the subcluster is terminated', async () => {
+    const backend = makeBackend(['Alice'], { hang: true });
+    const hosted: KRef[] = [];
+    const kernel = await makeKernelWithStreaming(
+      backend.chatStream,
+      backend.events,
+      hosted,
     );
     const { subclusterId, rootKref } = await kernel.launchSubcluster(config);
     expect(await call(kernel, rootKref, 'readFirstAndKeep')).toBe('Alice');
@@ -172,5 +202,8 @@ describe('languageModelService.chatStream', () => {
       `hosted chat stream of ${subclusterId}`,
       'request aborted',
     ]);
+    await expect(
+      kernel.queueMessage(hosted[0] as KRef, 'read', []),
+    ).rejects.toThrow(/./u);
   });
 });

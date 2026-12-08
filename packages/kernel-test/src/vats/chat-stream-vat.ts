@@ -52,6 +52,20 @@ export function buildRootObject() {
       }
     },
     /**
+     * @returns The message of the error a `read()` rejects with.
+     */
+    async readUntilError(): Promise<string> {
+      const reader = await E(service).chatStream(request);
+      try {
+        while ((await E(reader).read()) !== null) {
+          // Drain.
+        }
+        return 'no error';
+      } catch (error) {
+        return (error as Error).message;
+      }
+    },
+    /**
      * @returns The text of the first `read()`, after which it closes.
      */
     async readFirstAndClose(): Promise<string> {
