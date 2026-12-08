@@ -659,7 +659,6 @@ __metadata:
     "@consensys/ocap-kernel": "workspace:^"
     "@consensys/streams": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/promise-kit": "npm:^1.2.1"
     "@metamask/auto-changelog": "npm:^7.0.1"
     "@metamask/superstruct": "npm:^3.4.1"
     "@ocap/repo-tools": "workspace:^"

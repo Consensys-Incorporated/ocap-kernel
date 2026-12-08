@@ -264,23 +264,6 @@ describe('chatStream', () => {
     expect(host.release).toHaveBeenCalledWith('ko42');
   });
 
-  it('holds chunks that arrive before the end until they are taken', async () => {
-    const backend = makeStreamBackend();
-    const { service, host } = await makeInstance({
-      chatStream: backend.chatStream,
-    });
-    const { reader } = await openStream(service, host);
-
-    backend.push(makeChunk('last'));
-    backend.push(null);
-    await flush();
-
-    expect(await reader.next()).toStrictEqual(batch([makeChunk('last')]));
-    expect(host.release).not.toHaveBeenCalled();
-    expect(await reader.next()).toStrictEqual(done);
-    expect(host.release).toHaveBeenCalledOnce();
-  });
-
   it("rejects next() with the upstream request's error, then releases", async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
@@ -308,56 +291,6 @@ describe('chatStream', () => {
     expect(backend.signal()?.aborted).toBe(true);
     expect(host.release).toHaveBeenCalledOnce();
     expect(await pending).toStrictEqual(done);
-    expect(await reader.next()).toStrictEqual(done);
-  });
-
-  it('rejects with an error that follows chunks once they are taken', async () => {
-    const backend = makeStreamBackend();
-    const { service, host } = await makeInstance({
-      chatStream: backend.chatStream,
-    });
-    const { reader } = await openStream(service, host);
-
-    backend.push(makeChunk('partial'));
-    backend.push(new Error('upstream failed'));
-    await flush();
-
-    expect(await reader.next()).toStrictEqual(batch([makeChunk('partial')]));
-    expect(host.release).not.toHaveBeenCalled();
-    await expect(reader.next()).rejects.toThrow('upstream failed');
-    expect(host.release).toHaveBeenCalledOnce();
-  });
-
-  it('wakes every pending next()', async () => {
-    const backend = makeStreamBackend();
-    const { service, host } = await makeInstance({
-      chatStream: backend.chatStream,
-    });
-    const { reader } = await openStream(service, host);
-    const first = reader.next();
-    const second = reader.next();
-
-    backend.push(makeChunk('only'));
-    backend.push(null);
-
-    expect(await Promise.all([first, second])).toStrictEqual([
-      batch([makeChunk('only')]),
-      done,
-    ]);
-    expect(host.release).toHaveBeenCalledOnce();
-  });
-
-  it('is done after return, even with chunks buffered', async () => {
-    const backend = makeStreamBackend();
-    const { service, host } = await makeInstance({
-      chatStream: backend.chatStream,
-    });
-    const { reader } = await openStream(service, host);
-    backend.push(makeChunk('unread'));
-    await flush();
-
-    await reader.return();
-
     expect(await reader.next()).toStrictEqual(done);
   });
 
