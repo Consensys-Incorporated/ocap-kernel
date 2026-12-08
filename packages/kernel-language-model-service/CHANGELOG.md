@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `languageModelService.chatStream(params)` hands a vat a `ChatStreamReader`, an async iterator whose `next()` answers with every chunk since the last. The reader is released once the vat has drained it, taken its error, or returned it; returning it, or the subcluster going, aborts the upstream request. A backend supplies it as `chatStream` in `makeKernelLanguageModelService`'s options ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
 - `makeChatStreamClient(lmsRef, defaultModel)` reads `chatStream` from a vat: `stream(params)` yields each chunk and `text(params)` each chunk's content. Leaving the loop early stops the request ([#1385](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1385))
 - The open-v1 service's streaming `chat` takes `{ signal }`, which it passes to `fetch` ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
+- `makeMockOpenV1Fetch` serves SSE to a request with `stream: true`, and takes a response as its chunks ([#1380](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1380))
 
 ### Changed
 
