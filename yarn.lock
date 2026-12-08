@@ -3608,6 +3608,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
+    tsx: "npm:^4.20.6"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
