@@ -265,10 +265,10 @@ describe('llm-config', () => {
         service as { chatStream: (params: object) => Promise<unknown> }
       ).chatStream({ model: 'm', messages: [{ role: 'user', content: 'hi' }] });
       const reader = host.host.mock.calls[0]?.[0] as unknown as {
-        read: () => Promise<unknown>;
+        next: () => Promise<unknown>;
       };
 
-      await expect(reader.read()).rejects.toThrow('fetch failed');
+      await expect(reader.next()).rejects.toThrow('fetch failed');
       expect(logger.error).toHaveBeenCalledWith(
         'languageModelService chatStream failed',
         expect.stringContaining('connect ECONNREFUSED 127.0.0.1:18789'),

@@ -145,7 +145,7 @@ describe('languageModelService.chatStream', () => {
     });
   });
 
-  it('aborts the request when the vat closes the stream', async () => {
+  it('aborts the request when the vat leaves its loop early', async () => {
     const backend = makeBackend(['Alice'], { hang: true });
     const kernel = await makeKernelWithStreaming(
       backend.chatStream,
@@ -203,7 +203,7 @@ describe('languageModelService.chatStream', () => {
       'request aborted',
     ]);
     await expect(
-      kernel.queueMessage(hosted[0] as KRef, 'read', []),
+      kernel.queueMessage(hosted[0] as KRef, 'next', []),
     ).rejects.toThrow(/./u);
   });
 });

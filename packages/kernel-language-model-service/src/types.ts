@@ -159,18 +159,25 @@ export type ChatStreamChunk = {
 
 /**
  * A streaming chat completion, as `languageModelService.chatStream` hands it to
- * a vat.
+ * a vat: an async iterator whose values are batches of chunks, for
+ * `makeEventualIterator` from `@ocap/remote-iterables`.
+ *
+ * The reader is unreachable once it has returned `done`, rejected, or been
+ * returned or thrown into.
  */
 export type ChatStreamReader = {
   /**
-   * Every chunk received since the previous `read()`, waiting for at least
-   * one; `null` once the stream has ended and been drained, and after
-   * `close()`. Rejects with the upstream request's error if it fails. The
-   * reader is unreachable after it has returned `null` or rejected.
+   * Every chunk received since the previous `next()`, waiting for at least
+   * one; `done` once the stream has ended and been drained, and after
+   * `return()`. Rejects with the upstream request's error if it fails.
    */
-  read: () => Promise<ChatStreamChunk[] | null>;
+  next: () => Promise<IteratorResult<ChatStreamChunk[], undefined>>;
   /** Stop the upstream request and release the reader. */
-  close: () => Promise<void>;
+  return: () => Promise<IteratorResult<ChatStreamChunk[], undefined>>;
+  /** As `return`: the error is not passed upstream. */
+  throw: (
+    error?: unknown,
+  ) => Promise<IteratorResult<ChatStreamChunk[], undefined>>;
 };
 
 /**

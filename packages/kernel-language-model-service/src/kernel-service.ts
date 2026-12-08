@@ -1,10 +1,7 @@
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { kslot } from '@consensys/ocap-kernel';
-import type {
-  KRef,
-  ObjectHostFacet,
-  SubclusterServiceFactory,
-} from '@consensys/ocap-kernel';
+import type { KRef, SubclusterServiceFactory } from '@consensys/ocap-kernel';
+import { makePromiseKit } from '@endo/promise-kit';
 
 import { LANGUAGE_MODEL_SERVICE_NAME } from './constants.ts';
 import type {
@@ -56,134 +53,12 @@ const assertNotStreaming = (method: string, params: object): void => {
 };
 
 /**
- * Start a streaming chat completion and host a reader for it.
- *
- * @param args - The arguments.
- * @param args.chatStream - The backend's streaming chat.
- * @param args.params - The request parameters.
- * @param args.host - The instance's host.
- * @param args.label - The reader's label, for diagnostics.
- * @param args.inFlight - The instance's in-flight requests, which its
- * `destroy` aborts.
- * @param args.isDestroyed - Whether the instance has been destroyed.
- * @returns The reader, for the vat.
- */
-const openChatStream = async ({
-  chatStream,
-  params,
-  host,
-  label,
-  inFlight,
-  isDestroyed,
-}: {
-  chatStream: NonNullable<KernelLanguageModelServiceOptions['chatStream']>;
-  params: ChatParams;
-  host: ObjectHostFacet;
-  label: string;
-  inFlight: Set<AbortController>;
-  isDestroyed: () => boolean;
-}): Promise<ChatStreamReader> => {
-  const controller = new AbortController();
-  inFlight.add(controller);
-
-  const buffered: ChatStreamChunk[] = [];
-  let outcome: { error: unknown } | { done: true } | undefined;
-  let closed = false;
-  let waiters: (() => void)[] = [];
-  const wake = (): void => {
-    const woken = waiters;
-    waiters = [];
-    for (const resolve of woken) {
-      resolve();
-    }
-  };
-  const nextWake = async (): Promise<void> =>
-    new Promise((resolve) => {
-      waiters.push(resolve);
-    });
-
-  // Started before the hosting, so the request is under way while it commits.
-  // Its errors are kept for `read()`.
-  const pump = async (): Promise<void> => {
-    try {
-      for await (const chunk of chatStream(
-        { ...params, stream: true },
-        { signal: controller.signal },
-      )) {
-        buffered.push(chunk);
-        wake();
-      }
-      outcome = { done: true };
-    } catch (error) {
-      outcome = { error };
-    } finally {
-      inFlight.delete(controller);
-      wake();
-    }
-  };
-  pump().catch(() => undefined);
-
-  let kref: KRef | undefined;
-  let released: Promise<void> | undefined;
-  const release = async (): Promise<void> => {
-    released ??= (async () => {
-      controller.abort();
-      if (kref !== undefined) {
-        await host.release(kref);
-      }
-    })();
-    return released;
-  };
-
-  const reader = makeDefaultExo('ChatStreamReader', {
-    async read(): Promise<ChatStreamChunk[] | null> {
-      for (;;) {
-        if (closed) {
-          return null;
-        }
-        if (buffered.length > 0) {
-          return harden(buffered.splice(0));
-        }
-        if (outcome !== undefined) {
-          // Released only once the vat has drained it: a release before then
-          // would leave its next `read()` unreachable.
-          await release();
-          if ('error' in outcome) {
-            throw outcome.error;
-          }
-          return null;
-        }
-        await nextWake();
-      }
-    },
-    async close(): Promise<void> {
-      closed = true;
-      wake();
-      await release();
-    },
-  });
-
-  try {
-    kref = await host.host(reader, label);
-  } catch (error) {
-    controller.abort();
-    throw error;
-  }
-  if (isDestroyed()) {
-    // Hosted before the instance was destroyed, so its teardown has released
-    // the reader and aborted the request.
-    throw new Error(`"${label}" was hosted after its service was destroyed`);
-  }
-  return kslot(kref, 'ChatStreamReader') as unknown as ChatStreamReader;
-};
-
-/**
  * Makes the language model service for `Kernel.make`'s `kernelServices`:
  * each subcluster that names it gets an instance of its own.
  *
  * `chat` and `sample` return plain hardened data. `chatStream` returns a
- * reader that the instance hosts until the vat drains or closes it, or the
- * subcluster goes, which also aborts its upstream request.
+ * {@link ChatStreamReader} that the instance hosts until the vat drains or
+ * returns it, or the subcluster goes, which also aborts its upstream request.
  *
  * @param options - The backend functions.
  * @param options.chat - Performs a chat completion request.
@@ -202,6 +77,106 @@ export const makeKernelLanguageModelService = ({
   const factory: SubclusterServiceFactory = ({ subclusterId, host }) => {
     const inFlight = new Set<AbortController>();
     let destroyed = false;
+    const label = `chat stream of ${subclusterId}`;
+    const done = harden({ done: true as const, value: undefined });
+
+    const openChatStream = async (
+      backend: NonNullable<KernelLanguageModelServiceOptions['chatStream']>,
+      params: ChatParams,
+    ): Promise<ChatStreamReader> => {
+      const controller = new AbortController();
+      inFlight.add(controller);
+      const buffered: ChatStreamChunk[] = [];
+      let outcome: { error: unknown } | { done: true } | undefined;
+      let changed = makePromiseKit<void>();
+      const wake = (): void => {
+        changed.resolve();
+        changed = makePromiseKit<void>();
+      };
+
+      // Started before the hosting, so the request is under way while it
+      // commits. Its error is kept for `next()`, so the `catch` below is only
+      // for the linter.
+      (async () => {
+        try {
+          for await (const chunk of backend(
+            { ...params, stream: true },
+            { signal: controller.signal },
+          )) {
+            buffered.push(chunk);
+            wake();
+          }
+          outcome = { done: true };
+        } catch (error) {
+          outcome = { error };
+        } finally {
+          inFlight.delete(controller);
+          wake();
+        }
+      })().catch(() => undefined);
+
+      let kref: KRef | undefined;
+      // Set once the reader is finished with: drained, failed or returned.
+      let ended: Promise<void> | undefined;
+      const end = async (): Promise<void> => {
+        ended ??= (async () => {
+          controller.abort();
+          if (kref !== undefined) {
+            await host.release(kref);
+          }
+        })();
+        wake();
+        return ended;
+      };
+
+      const reader = makeDefaultExo('ChatStreamReader', {
+        async next() {
+          for (;;) {
+            if (ended) {
+              return done;
+            }
+            if (buffered.length > 0) {
+              return harden({ done: false, value: buffered.splice(0) });
+            }
+            if (outcome !== undefined) {
+              const settled = outcome;
+              // Released only once the vat has drained it: a release before
+              // then would leave its next `next()` unreachable.
+              await end();
+              if ('error' in settled) {
+                throw settled.error;
+              }
+              return done;
+            }
+            await changed.promise;
+          }
+        },
+        async return() {
+          await end();
+          return done;
+        },
+        async throw() {
+          await end();
+          return done;
+        },
+      });
+
+      try {
+        kref = await host.host(reader, label);
+      } catch (error) {
+        controller.abort();
+        throw error;
+      }
+      if (destroyed) {
+        // Hosted before the instance was destroyed, so its teardown has
+        // released the reader and aborted the request.
+        throw new Error(
+          `"${label}" was hosted after its service was destroyed`,
+        );
+      }
+      return kslot(kref, 'ChatStreamReader') as unknown as ChatStreamReader;
+    };
+
     const service = harden({
       async chat(params: ChatParams): Promise<ChatResult> {
         assertNotStreaming('chat', params);
@@ -214,14 +189,7 @@ export const makeKernelLanguageModelService = ({
         if (destroyed) {
           throw new Error(`languageModelService of ${subclusterId} is gone`);
         }
-        return openChatStream({
-          chatStream,
-          params,
-          host,
-          label: `chat stream of ${subclusterId}`,
-          inFlight,
-          isDestroyed: () => destroyed,
-        });
+        return openChatStream(chatStream, params);
       },
       async sample(params: SampleParams): Promise<SampleResult> {
         if (!sample) {

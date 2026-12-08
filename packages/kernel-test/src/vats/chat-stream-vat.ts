@@ -6,6 +6,7 @@ import type {
   ChatStreamService,
 } from '@consensys/kernel-language-model-service';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import { makeEventualIterator } from '@ocap/remote-iterables';
 
 const request = {
   model: 'test',
@@ -13,7 +14,7 @@ const request = {
 };
 
 /**
- * @param chunks - Chunks from one `read()`.
+ * @param chunks - One batch of chunks.
  * @returns Their content, joined.
  */
 const contentOf = (chunks: ChatStreamChunk[]): string =>
@@ -30,6 +31,23 @@ export function buildRootObject() {
   let service: ERef<ChatStreamService>;
   let kept: ChatStreamReader | undefined;
 
+  /**
+   * @returns The batches of a new stream, as an async iterable.
+   */
+  const stream = async (): Promise<AsyncIterable<ChatStreamChunk[]>> =>
+    makeEventualIterator(await E(service).chatStream(request));
+
+  /**
+   * @returns The text of each batch of a new stream until it ends.
+   */
+  const readAll = async (): Promise<string[]> => {
+    const reads: string[] = [];
+    for await (const chunks of await stream()) {
+      reads.push(contentOf(chunks));
+    }
+    return reads;
+  };
+
   return makeDefaultExo('root', {
     async bootstrap(
       _vats: unknown,
@@ -37,49 +55,35 @@ export function buildRootObject() {
     ) {
       service = services.languageModelService;
     },
+    readAll,
     /**
-     * @returns The text of each `read()` until the stream ends.
-     */
-    async readAll(): Promise<string[]> {
-      const reader = await E(service).chatStream(request);
-      const reads: string[] = [];
-      for (;;) {
-        const chunks = await E(reader).read();
-        if (chunks === null) {
-          return reads;
-        }
-        reads.push(contentOf(chunks));
-      }
-    },
-    /**
-     * @returns The message of the error a `read()` rejects with.
+     * @returns The message of the error the stream fails with.
      */
     async readUntilError(): Promise<string> {
-      const reader = await E(service).chatStream(request);
       try {
-        while ((await E(reader).read()) !== null) {
-          // Drain.
-        }
+        await readAll();
         return 'no error';
       } catch (error) {
         return (error as Error).message;
       }
     },
     /**
-     * @returns The text of the first `read()`, after which it closes.
+     * @returns The text of the first batch, after which the loop's exit
+     * returns the stream.
      */
     async readFirstAndClose(): Promise<string> {
-      const reader = await E(service).chatStream(request);
-      const chunks = await E(reader).read();
-      await E(reader).close();
-      return contentOf(chunks ?? []);
+      for await (const chunks of await stream()) {
+        return contentOf(chunks);
+      }
+      return '';
     },
     /**
-     * @returns The text of the first `read()`, keeping the stream open.
+     * @returns The text of the first batch, keeping the stream open.
      */
     async readFirstAndKeep(): Promise<string> {
       kept = await E(service).chatStream(request);
-      return contentOf((await E(kept).read()) ?? []);
+      const first = await E(kept).next();
+      return first.done ? '' : contentOf(first.value);
     },
   });
 }

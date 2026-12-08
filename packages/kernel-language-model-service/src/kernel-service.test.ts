@@ -53,6 +53,10 @@ const makeChunk = (content: string): ChatStreamChunk => ({
 
 const kref = 'ko42' as KRef;
 
+const done = { done: true, value: undefined };
+
+const batch = (chunks: ChatStreamChunk[]) => ({ done: false, value: chunks });
+
 const flush = async (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -226,8 +230,9 @@ describe('chatStream', () => {
     const { reader, handed } = await openStream(service, host);
 
     expect(host.host).toHaveBeenCalledWith(reader, 'chat stream of s1');
-    expect(reader).toHaveProperty('read', expect.any(Function));
-    expect(reader).toHaveProperty('close', expect.any(Function));
+    expect(reader).toHaveProperty('next', expect.any(Function));
+    expect(reader).toHaveProperty('return', expect.any(Function));
+    expect(reader).toHaveProperty('throw', expect.any(Function));
     expect((handed as { getKref: () => KRef }).getKref()).toBe('ko42');
     expect(backend.chatStream).toHaveBeenCalledWith(
       { ...params, stream: true },
@@ -235,7 +240,7 @@ describe('chatStream', () => {
     );
   });
 
-  it('reads every chunk since the last read, then null, then releases', async () => {
+  it('yields every chunk since the last next(), then done, then releases', async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
@@ -245,22 +250,21 @@ describe('chatStream', () => {
     backend.push(makeChunk('Al'));
     backend.push(makeChunk('ice'));
     await flush();
-    expect(await reader.read()).toStrictEqual([
-      makeChunk('Al'),
-      makeChunk('ice'),
-    ]);
+    expect(await reader.next()).toStrictEqual(
+      batch([makeChunk('Al'), makeChunk('ice')]),
+    );
 
-    const pending = reader.read();
+    const pending = reader.next();
     backend.push(makeChunk(' and Bob'));
-    expect(await pending).toStrictEqual([makeChunk(' and Bob')]);
+    expect(await pending).toStrictEqual(batch([makeChunk(' and Bob')]));
 
     backend.push(null);
-    expect(await reader.read()).toBeNull();
+    expect(await reader.next()).toStrictEqual(done);
     expect(host.release).toHaveBeenCalledOnce();
     expect(host.release).toHaveBeenCalledWith('ko42');
   });
 
-  it('holds chunks that arrive after the end until they are read', async () => {
+  it('holds chunks that arrive before the end until they are taken', async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
@@ -271,13 +275,13 @@ describe('chatStream', () => {
     backend.push(null);
     await flush();
 
-    expect(await reader.read()).toStrictEqual([makeChunk('last')]);
+    expect(await reader.next()).toStrictEqual(batch([makeChunk('last')]));
     expect(host.release).not.toHaveBeenCalled();
-    expect(await reader.read()).toBeNull();
+    expect(await reader.next()).toStrictEqual(done);
     expect(host.release).toHaveBeenCalledOnce();
   });
 
-  it("rejects a read with the upstream request's error, then releases", async () => {
+  it("rejects next() with the upstream request's error, then releases", async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
@@ -286,28 +290,28 @@ describe('chatStream', () => {
 
     backend.push(new Error('upstream failed'));
 
-    await expect(reader.read()).rejects.toThrow('upstream failed');
+    await expect(reader.next()).rejects.toThrow('upstream failed');
     expect(host.release).toHaveBeenCalledOnce();
   });
 
-  it('close aborts the request, releases once, and ends pending reads', async () => {
+  it('return aborts the request, releases once, and ends pending nexts', async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
     });
     const { reader } = await openStream(service, host);
-    const pending = reader.read();
+    const pending = reader.next();
 
-    await reader.close();
-    await reader.close();
+    await reader.return();
+    await reader.return();
 
     expect(backend.signal()?.aborted).toBe(true);
     expect(host.release).toHaveBeenCalledOnce();
-    expect(await pending).toBeNull();
-    expect(await reader.read()).toBeNull();
+    expect(await pending).toStrictEqual(done);
+    expect(await reader.next()).toStrictEqual(done);
   });
 
-  it('rejects with an error that follows chunks once they are read', async () => {
+  it('rejects with an error that follows chunks once they are taken', async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
@@ -318,32 +322,32 @@ describe('chatStream', () => {
     backend.push(new Error('upstream failed'));
     await flush();
 
-    expect(await reader.read()).toStrictEqual([makeChunk('partial')]);
+    expect(await reader.next()).toStrictEqual(batch([makeChunk('partial')]));
     expect(host.release).not.toHaveBeenCalled();
-    await expect(reader.read()).rejects.toThrow('upstream failed');
+    await expect(reader.next()).rejects.toThrow('upstream failed');
     expect(host.release).toHaveBeenCalledOnce();
   });
 
-  it('wakes every pending read', async () => {
+  it('wakes every pending next()', async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
     });
     const { reader } = await openStream(service, host);
-    const first = reader.read();
-    const second = reader.read();
+    const first = reader.next();
+    const second = reader.next();
 
     backend.push(makeChunk('only'));
     backend.push(null);
 
     expect(await Promise.all([first, second])).toStrictEqual([
-      [makeChunk('only')],
-      null,
+      batch([makeChunk('only')]),
+      done,
     ]);
     expect(host.release).toHaveBeenCalledOnce();
   });
 
-  it('reads null after close, even with chunks buffered', async () => {
+  it('is done after return, even with chunks buffered', async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
@@ -352,9 +356,22 @@ describe('chatStream', () => {
     backend.push(makeChunk('unread'));
     await flush();
 
-    await reader.close();
+    await reader.return();
 
-    expect(await reader.read()).toBeNull();
+    expect(await reader.next()).toStrictEqual(done);
+  });
+
+  it('throw aborts the request and releases, as return does', async () => {
+    const backend = makeStreamBackend();
+    const { service, host } = await makeInstance({
+      chatStream: backend.chatStream,
+    });
+    const { reader } = await openStream(service, host);
+
+    expect(await reader.throw(new Error('stop'))).toStrictEqual(done);
+
+    expect(backend.signal()?.aborted).toBe(true);
+    expect(host.release).toHaveBeenCalledOnce();
   });
 
   it('aborts the request if the hosting is refused', async () => {
