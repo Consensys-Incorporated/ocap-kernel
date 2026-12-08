@@ -1,4 +1,4 @@
-import '@consensys/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { rm } from 'node:fs/promises';

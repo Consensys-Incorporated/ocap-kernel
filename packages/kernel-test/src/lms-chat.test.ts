@@ -1,8 +1,8 @@
 import {
   LANGUAGE_MODEL_SERVICE_NAME,
+  makeKernelLanguageModelService,
   makeOpenV1NodejsService,
 } from '@consensys/kernel-language-model-service';
-import { makeKernelLanguageModelService } from '@consensys/kernel-language-model-service/kernel-service';
 import { makeMockOpenV1Fetch } from '@consensys/kernel-language-model-service/test-utils';
 import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { waitUntilQuiescent } from '@consensys/kernel-utils';

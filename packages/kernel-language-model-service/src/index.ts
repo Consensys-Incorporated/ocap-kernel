@@ -1,5 +1,9 @@
 export type * from './types.ts';
-export { LANGUAGE_MODEL_SERVICE_NAME } from './constants.ts';
+export {
+  LANGUAGE_MODEL_SERVICE_NAME,
+  makeKernelLanguageModelService,
+} from './kernel-service.ts';
+export type { KernelLanguageModelServiceOptions } from './kernel-service.ts';
 export { makeOpenV1NodejsService } from './open-v1/nodejs.ts';
 export {
   makeChatClient,

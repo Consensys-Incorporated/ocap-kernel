@@ -1,5 +1,5 @@
 import type {
-  KRef,
+  ReleaseHosted,
   SubclusterId,
   SubclusterServiceInstance,
 } from '@consensys/ocap-kernel';
@@ -51,8 +51,6 @@ const makeChunk = (content: string): ChatStreamChunk => ({
   ],
 });
 
-const kref = 'ko42' as KRef;
-
 const done = { done: true, value: undefined };
 
 const batch = (chunks: ChatStreamChunk[]) => ({ done: false, value: chunks });
@@ -61,12 +59,27 @@ const flush = async (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
 
 /**
- * @returns A host that hosts every object at `ko42`.
+ * A host whose `handOut` makes the object at once, keeps it in `handedOut`,
+ * and hands out its label. `releaseHosted` is the release it gives `make`.
+ *
+ * @returns The host.
  */
-const makeHost = () => ({
-  host: vi.fn(async (_object: object, _label: string): Promise<KRef> => kref),
-  release: vi.fn(async (_kref: KRef): Promise<void> => undefined),
-});
+const makeHost = () => {
+  const handedOut: object[] = [];
+  const releaseHosted = vi.fn(async () => undefined);
+  return {
+    handedOut,
+    releaseHosted,
+    host: vi.fn(),
+    release: vi.fn(),
+    handOut: vi.fn(
+      async (make: (release: ReleaseHosted) => object, label: string) => {
+        handedOut.push(make(releaseHosted));
+        return { label };
+      },
+    ),
+  };
+};
 
 /**
  * A streaming backend that yields what the test pushes: a chunk, an error to
@@ -141,14 +154,14 @@ const makeInstance = async (
  *
  * @param service - The service.
  * @param host - Its host.
- * @returns The hosted reader and what the vat was handed.
+ * @returns The reader and what the vat was handed for it.
  */
 const openStream = async (
   service: Service,
   host: ReturnType<typeof makeHost>,
 ): Promise<{ reader: ChatStreamReader; handed: unknown }> => {
   const handed = await service.chatStream(params);
-  const reader = host.host.mock.calls[0]?.[0] as ChatStreamReader;
+  const reader = host.handedOut[0] as ChatStreamReader;
   return { reader, handed };
 };
 
@@ -221,7 +234,7 @@ describe('makeKernelLanguageModelService', () => {
 });
 
 describe('chatStream', () => {
-  it('hosts a reader and hands the vat its kref', async () => {
+  it('hands out a reader for the request', async () => {
     const backend = makeStreamBackend();
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
@@ -229,11 +242,10 @@ describe('chatStream', () => {
 
     const { reader, handed } = await openStream(service, host);
 
-    expect(host.host).toHaveBeenCalledWith(reader, 'chat stream of s1');
+    expect(handed).toStrictEqual({ label: 'chat stream of s1' });
     expect(reader).toHaveProperty('next', expect.any(Function));
     expect(reader).toHaveProperty('return', expect.any(Function));
     expect(reader).toHaveProperty('throw', expect.any(Function));
-    expect((handed as { getKref: () => KRef }).getKref()).toBe('ko42');
     expect(backend.chatStream).toHaveBeenCalledWith(
       { ...params, stream: true },
       { signal: expect.any(AbortSignal) },
@@ -260,8 +272,7 @@ describe('chatStream', () => {
 
     backend.push(null);
     expect(await reader.next()).toStrictEqual(done);
-    expect(host.release).toHaveBeenCalledOnce();
-    expect(host.release).toHaveBeenCalledWith('ko42');
+    expect(host.releaseHosted).toHaveBeenCalledOnce();
   });
 
   it("rejects next() with the upstream request's error, then releases", async () => {
@@ -274,7 +285,7 @@ describe('chatStream', () => {
     backend.push(new Error('upstream failed'));
 
     await expect(reader.next()).rejects.toThrow('upstream failed');
-    expect(host.release).toHaveBeenCalledOnce();
+    expect(host.releaseHosted).toHaveBeenCalledOnce();
   });
 
   it('return aborts the request, releases once, and ends pending nexts', async () => {
@@ -289,7 +300,7 @@ describe('chatStream', () => {
     await reader.return();
 
     expect(backend.signal()?.aborted).toBe(true);
-    expect(host.release).toHaveBeenCalledOnce();
+    expect(host.releaseHosted).toHaveBeenCalledOnce();
     expect(await pending).toStrictEqual(done);
     expect(await reader.next()).toStrictEqual(done);
   });
@@ -304,7 +315,7 @@ describe('chatStream', () => {
     expect(await reader.throw(new Error('stop'))).toStrictEqual(done);
 
     expect(backend.signal()?.aborted).toBe(true);
-    expect(host.release).toHaveBeenCalledOnce();
+    expect(host.releaseHosted).toHaveBeenCalledOnce();
   });
 
   it('aborts the request if the hosting is refused', async () => {
@@ -312,31 +323,12 @@ describe('chatStream', () => {
     const { service, host } = await makeInstance({
       chatStream: backend.chatStream,
     });
-    host.host.mockRejectedValueOnce(new Error('s1 is gone'));
+    host.handOut.mockImplementationOnce(async (make) => {
+      make(host.releaseHosted);
+      throw new Error('s1 is gone');
+    });
 
     await expect(service.chatStream(params)).rejects.toThrow('s1 is gone');
-    expect(backend.signal()?.aborted).toBe(true);
-  });
-
-  it('aborts and rejects if the instance is destroyed while hosting', async () => {
-    const backend = makeStreamBackend();
-    const { instance, service, host } = await makeInstance({
-      chatStream: backend.chatStream,
-    });
-    let commit: (kref: KRef) => void = () => undefined;
-    host.host.mockReturnValueOnce(
-      new Promise<KRef>((resolve) => {
-        commit = resolve;
-      }),
-    );
-
-    const opening = service.chatStream(params);
-    await instance.destroy?.();
-    commit(kref);
-
-    await expect(opening).rejects.toThrow(
-      '"chat stream of s1" was hosted after its service was destroyed',
-    );
     expect(backend.signal()?.aborted).toBe(true);
   });
 

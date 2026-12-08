@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { ObjectHost } from './ObjectHost.ts';
+import type { ReleaseHosted } from './ObjectHost.ts';
 import type { KRef } from '../types.ts';
 import { makeHeldKernelQueue } from '../../test/kernel-queue.ts';
 
@@ -137,5 +138,50 @@ describe('ObjectHost', () => {
       'Thing s1 cannot release ko1 while it is being made or destroyed',
     ]);
     expect(enqueueInbox).not.toHaveBeenCalled();
+  });
+
+  describe('handOut', () => {
+    it('hosts what make returns, and resolves with a reference to it', async () => {
+      const { host, drain, registerAnonymous } = makeHost();
+      const object = {};
+
+      const handedOut = host.handOut(() => object, 'session 1');
+      await drain();
+      const reference = (await handedOut) as { getKref: () => KRef };
+
+      expect(registerAnonymous).toHaveBeenCalledWith(object, 'session 1');
+      expect(reference.getKref()).toBe('ko1');
+    });
+
+    it('gives make a release that releases once, and only once hosted', async () => {
+      const { host, drain, releaseAnonymous } = makeHost();
+      let release: ReleaseHosted = async () => undefined;
+      const handedOut = host.handOut((given) => {
+        release = given;
+        return {};
+      }, 'session 1');
+
+      await release();
+      await drain();
+      await handedOut;
+      const releases = [release(), release()];
+      await drain();
+      await Promise.all(releases);
+
+      expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1']]);
+    });
+
+    it('rejects if the host closes as the hosting commits', async () => {
+      const { host, drain, releaseAnonymous } = makeHost();
+      const handedOut = host.handOut(() => ({}), 'session 1');
+      await drain();
+
+      host.close();
+
+      await expect(handedOut).rejects.toThrow(
+        'Thing s1 is gone; "session 1" was released',
+      );
+      expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1']]);
+    });
   });
 });

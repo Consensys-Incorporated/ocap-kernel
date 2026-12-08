@@ -18,10 +18,6 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./kernel-service": {
-      "types": "./dist/kernel-service.d.ts",
-      "default": "./dist/kernel-service.js"
-    },
     "./open-v1/nodejs": {
       "types": "./dist/open-v1/nodejs.d.ts",
       "default": "./dist/open-v1/nodejs.js"

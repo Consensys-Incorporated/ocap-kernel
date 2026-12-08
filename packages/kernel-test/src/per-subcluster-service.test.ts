@@ -3,7 +3,7 @@ import { unlink } from 'node:fs/promises';
 import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { makeDefaultExo, waitUntilQuiescent } from '@consensys/kernel-utils';
 import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
-import { kslot, kunser } from '@consensys/ocap-kernel';
+import { kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
   Kernel,
@@ -40,20 +40,19 @@ const makeSessions = () => {
     return {
       service: makeDefaultExo('sessions', {
         async open() {
-          // The session's `close` needs the kref that hosting it gives.
-          const hosted: { kref?: KRef } = {};
-          const session = makeDefaultExo('session', {
-            read: () => `hello from ${subclusterId}`,
-            async close() {
-              if (hosted.kref) {
-                await host.release(hosted.kref);
-                events.push(`released a session of ${subclusterId}`);
-              }
-            },
-          });
-          hosted.kref = await host.host(session, `session of ${subclusterId}`);
+          const session = await host.handOut(
+            (release) =>
+              makeDefaultExo('session', {
+                read: () => `hello from ${subclusterId}`,
+                async close() {
+                  await release();
+                  events.push(`released a session of ${subclusterId}`);
+                },
+              }),
+            `session of ${subclusterId}`,
+          );
           events.push(`hosted a session of ${subclusterId}`);
-          return kslot(hosted.kref, 'session');
+          return session;
         },
       }),
       destroy: () => {

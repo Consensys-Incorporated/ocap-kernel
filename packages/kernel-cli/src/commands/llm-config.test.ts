@@ -1,4 +1,4 @@
-import '@consensys/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -178,9 +178,10 @@ describe('llm-config', () => {
   describe('makeLlmKernelService', () => {
     const serviceArgs = {
       subclusterId: 's1',
+      // Hands out the object itself, so `chatStream` returns the reader.
       host: {
-        host: vi.fn(async () => 'ko1'),
-        release: vi.fn(async () => undefined),
+        handOut: async (make: (release: () => Promise<void>) => object) =>
+          make(async () => undefined),
       },
     } as unknown as Parameters<
       Awaited<ReturnType<typeof makeLlmKernelService>>['factory']
@@ -249,24 +250,18 @@ describe('llm-config', () => {
         vi.unstubAllGlobals();
       });
       const logger = { error: vi.fn() };
-      const host = {
-        host: vi.fn(async (_object: object, _label: string) => 'ko1'),
-        release: vi.fn(),
-      };
       const { factory } = await makeLlmKernelService(
         { provider: 'open-v1', baseUrl: 'http://127.0.0.1:18789' },
         logger,
       );
-      const { service } = await factory({
-        ...serviceArgs,
-        host,
-      } as unknown as typeof serviceArgs);
-      await (
-        service as { chatStream: (params: object) => Promise<unknown> }
+      const { service } = await factory(serviceArgs);
+      const reader = await (
+        service as {
+          chatStream: (
+            params: object,
+          ) => Promise<{ next: () => Promise<unknown> }>;
+        }
       ).chatStream({ model: 'm', messages: [{ role: 'user', content: 'hi' }] });
-      const reader = host.host.mock.calls[0]?.[0] as unknown as {
-        next: () => Promise<unknown>;
-      };
 
       await expect(reader.next()).rejects.toThrow('fetch failed');
       expect(logger.error).toHaveBeenCalledWith(

@@ -1,9 +1,11 @@
-import { LANGUAGE_MODEL_SERVICE_NAME } from '@consensys/kernel-language-model-service';
+import {
+  LANGUAGE_MODEL_SERVICE_NAME,
+  makeKernelLanguageModelService,
+} from '@consensys/kernel-language-model-service';
 import type {
   ChatParams,
   ChatStreamChunk,
 } from '@consensys/kernel-language-model-service';
-import { makeKernelLanguageModelService } from '@consensys/kernel-language-model-service/kernel-service';
 import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { waitUntilQuiescent } from '@consensys/kernel-utils';
 import { kunser } from '@consensys/ocap-kernel';
@@ -95,15 +97,19 @@ const makeKernelWithStreaming = async (
     factory({
       subclusterId,
       host: {
-        host: async (object, label) => {
-          const kref = await host.host(object, label);
-          hosted.push(kref);
+        ...host,
+        handOut: async (make, label) => {
+          const reader = await host.handOut(
+            (release) =>
+              make(async () => {
+                await release();
+                events.push('released');
+              }),
+            label,
+          );
+          hosted.push((reader as { getKref: () => KRef }).getKref());
           events.push(`hosted ${label}`);
-          return kref;
-        },
-        release: async (kref) => {
-          await host.release(kref);
-          events.push('released');
+          return reader;
         },
       },
     });

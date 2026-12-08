@@ -3,9 +3,11 @@
  * model and `src/local/` against a locally hosted one: how to launch it, how
  * to script a model for it, and how to read what it logged.
  */
-import { LANGUAGE_MODEL_SERVICE_NAME } from '@consensys/kernel-language-model-service';
-import { makeKernelLanguageModelService } from '@consensys/kernel-language-model-service/kernel-service';
-import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service/kernel-service';
+import {
+  LANGUAGE_MODEL_SERVICE_NAME,
+  makeKernelLanguageModelService,
+} from '@consensys/kernel-language-model-service';
+import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
 import { makeMockSample } from '@consensys/kernel-language-model-service/test-utils';
 import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { ifDefined, waitUntilQuiescent } from '@consensys/kernel-utils';

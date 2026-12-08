@@ -2,10 +2,9 @@ import {
   makeBatchingIterator,
   makeIteratorRef,
 } from '@consensys/kernel-utils/iterators';
-import { kslot } from '@consensys/ocap-kernel';
-import type { KRef, SubclusterServiceFactory } from '@consensys/ocap-kernel';
+import type { BatchingIterator } from '@consensys/kernel-utils/iterators';
+import type { SubclusterServiceFactory } from '@consensys/ocap-kernel';
 
-import { LANGUAGE_MODEL_SERVICE_NAME } from './constants.ts';
 import type {
   ChatParams,
   ChatResult,
@@ -15,7 +14,10 @@ import type {
   SampleResult,
 } from './types.ts';
 
-export { LANGUAGE_MODEL_SERVICE_NAME } from './constants.ts';
+/**
+ * Canonical service name for the language model service in `ClusterConfig.services`.
+ */
+export const LANGUAGE_MODEL_SERVICE_NAME = 'languageModelService';
 
 /**
  * Backend functions wrapped by {@link makeKernelLanguageModelService}.
@@ -79,44 +81,35 @@ export const makeKernelLanguageModelService = ({
   const factory: SubclusterServiceFactory = ({ subclusterId, host }) => {
     const inFlight = new Set<AbortController>();
     let destroyed = false;
-    const label = `chat stream of ${subclusterId}`;
     const openChatStream = async (
       backend: NonNullable<KernelLanguageModelServiceOptions['chatStream']>,
       params: ChatParams,
     ): Promise<ChatStreamReader> => {
       const controller = new AbortController();
       inFlight.add(controller);
-      let kref: KRef | undefined;
-      // The request starts here, so it is under way while the hosting commits.
-      const batches = makeBatchingIterator(
-        backend({ ...params, stream: true }, { signal: controller.signal }),
-        {
-          // Once the vat has drained, failed or returned the reader: a release
-          // before then would leave its next `next()` unreachable.
-          onEnd: async () => {
-            controller.abort();
-            inFlight.delete(controller);
-            if (kref !== undefined) {
-              await host.release(kref);
-            }
-          },
-        },
-      );
-
+      let batches: BatchingIterator<ChatStreamChunk> | undefined;
       try {
-        kref = await host.host(makeIteratorRef(batches), label);
+        return (await host.handOut((release) => {
+          // The request starts here, so it is under way while the hosting
+          // commits.
+          batches = makeBatchingIterator(
+            backend({ ...params, stream: true }, { signal: controller.signal }),
+            {
+              // Once the vat has drained, failed or returned the reader: a
+              // release before then would leave its next `next()` unreachable.
+              onEnd: async () => {
+                controller.abort();
+                inFlight.delete(controller);
+                await release();
+              },
+            },
+          );
+          return makeIteratorRef(batches);
+        }, `chat stream of ${subclusterId}`)) as ChatStreamReader;
       } catch (error) {
-        await batches.return?.();
+        await batches?.return?.();
         throw error;
       }
-      if (destroyed) {
-        // Hosted before the instance was destroyed, so its teardown has
-        // released the reader and aborted the request.
-        throw new Error(
-          `"${label}" was hosted after its service was destroyed`,
-        );
-      }
-      return kslot(kref, 'ChatStreamReader') as unknown as ChatStreamReader;
     };
 
     const service = harden({
