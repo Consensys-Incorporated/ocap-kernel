@@ -1,4 +1,9 @@
 import type {
+  SubclusterServiceFactory,
+  SubclusterServiceRegistration,
+} from '@consensys/ocap-kernel';
+
+import type {
   ChatParams,
   ChatResult,
   SampleParams,
@@ -39,34 +44,37 @@ const assertNotStreaming = (method: string, params: object): void => {
 };
 
 /**
- * Wraps `chat` and optional `sample` functions into a flat, stateless kernel service object.
- * Use the returned `{ name, service }` with `kernel.registerKernelServiceObject(name, service)`.
+ * Makes the language model service for `Kernel.make`'s `kernelServices`:
+ * each subcluster that names it gets an instance of its own.
  *
- * Return values are plain hardened data — no exos — so they are safely serializable
+ * Return values are plain hardened data, so they are safely serializable
  * across the kernel marshal boundary. For the same reason, requests with
  * `stream: true` are rejected.
  *
  * @param options - The backend functions.
  * @param options.chat - Performs a chat completion request.
  * @param options.sample - Performs a raw token-prediction request.
- * @returns An object with `name` and `service` fields for use with the kernel.
+ * @returns The service's registration.
  */
 export const makeKernelLanguageModelService = ({
   chat,
   sample,
-}: KernelLanguageModelServiceOptions): { name: string; service: object } => {
-  const service = harden({
-    async chat(params: ChatParams): Promise<ChatResult> {
-      assertNotStreaming('chat', params);
-      return harden(await chat(params as ChatParams & { stream?: never }));
-    },
-    async sample(params: SampleParams): Promise<SampleResult> {
-      if (!sample) {
-        throw new Error('raw sampling not supported by this backend');
-      }
-      assertNotStreaming('sample', params);
-      return harden(await sample(params));
-    },
-  });
-  return harden({ name: LANGUAGE_MODEL_SERVICE_NAME, service });
+}: KernelLanguageModelServiceOptions): SubclusterServiceRegistration => {
+  const factory: SubclusterServiceFactory = () => {
+    const service = harden({
+      async chat(params: ChatParams): Promise<ChatResult> {
+        assertNotStreaming('chat', params);
+        return harden(await chat(params as ChatParams & { stream?: never }));
+      },
+      async sample(params: SampleParams): Promise<SampleResult> {
+        if (!sample) {
+          throw new Error('raw sampling not supported by this backend');
+        }
+        assertNotStreaming('sample', params);
+        return harden(await sample(params));
+      },
+    });
+    return harden({ service });
+  };
+  return harden({ name: LANGUAGE_MODEL_SERVICE_NAME, factory });
 };

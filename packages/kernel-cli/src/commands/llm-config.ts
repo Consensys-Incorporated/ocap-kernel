@@ -141,18 +141,17 @@ export async function resolveLlmApiKey(
 }
 
 /**
- * Build the `languageModelService` kernel service object for the
- * configured provider.
+ * Build the `languageModelService` registration for the configured
+ * provider.
  *
  * @param config - The LLM config.
  * @param logger - Where failed calls are logged.
- * @returns A `{ name, service }` pair for
- * `kernel.registerKernelServiceObject(name, service)`.
+ * @returns The service's registration, for `kernelServices`.
  */
 export async function makeLlmKernelService(
   config: LlmConfig,
   logger?: Pick<Logger, 'error'>,
-): Promise<{ name: string; service: object }> {
+): Promise<ReturnType<typeof makeKernelLanguageModelService>> {
   const apiKey = await resolveLlmApiKey(config);
   const { chat } = makeOpenV1NodejsService({
     endowments: { fetch: globalThis.fetch.bind(globalThis) },

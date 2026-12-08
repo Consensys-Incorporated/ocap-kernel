@@ -176,15 +176,28 @@ describe('llm-config', () => {
   });
 
   describe('makeLlmKernelService', () => {
+    // What the kernel passes the factory; these tests' services use no host.
+    type FactoryArgs = Parameters<
+      Awaited<ReturnType<typeof makeLlmKernelService>>['factory']
+    >[0];
+    const serviceArgs = {
+      subclusterId: 's1',
+      host: {},
+    } as unknown as FactoryArgs;
+
     it('builds a registrable languageModelService', async () => {
       vi.stubEnv('TEST_LLM_TOKEN', 'sekrit');
-      const { name, service } = await makeLlmKernelService({
+      const { name, factory } = await makeLlmKernelService({
         provider: 'open-v1',
         baseUrl: 'http://127.0.0.1:18789',
         apiKeyEnv: 'TEST_LLM_TOKEN',
       });
+      const { service } = await factory(serviceArgs);
       expect(name).toBe('languageModelService');
-      expect(service).toHaveProperty('chat');
+      expect(service).toStrictEqual({
+        chat: expect.any(Function),
+        sample: expect.any(Function),
+      });
     });
 
     it('logs a failed chat with its cause before rethrowing', async () => {
@@ -200,10 +213,11 @@ describe('llm-config', () => {
         vi.unstubAllGlobals();
       });
       const logger = { error: vi.fn() };
-      const { service } = await makeLlmKernelService(
+      const { factory } = await makeLlmKernelService(
         { provider: 'open-v1', baseUrl: 'http://127.0.0.1:18789' },
         logger,
       );
+      const { service } = await factory(serviceArgs);
 
       await expect(
         (service as { chat: (params: object) => Promise<unknown> }).chat({

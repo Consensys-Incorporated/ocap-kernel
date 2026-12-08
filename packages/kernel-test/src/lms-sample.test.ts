@@ -3,32 +3,30 @@ import {
   makeKernelLanguageModelService,
 } from '@consensys/kernel-language-model-service';
 import { makeMockSample } from '@consensys/kernel-language-model-service/test-utils';
-import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { waitUntilQuiescent } from '@consensys/kernel-utils';
 import type { LogEntry } from '@consensys/logger';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
   getBundleSpec,
-  makeKernel,
+  makeKernelWithServices,
   makeTestLogger,
   runTestVats,
 } from './utils.ts';
 
 describe('lms-sample vat', () => {
   it('receives sample response via makeSampleClient', async () => {
-    const kernelDatabase = await makeSQLKernelDatabase({
-      dbFilename: ':memory:',
-    });
     const { logger, entries } = makeTestLogger();
-    const kernel = await makeKernel(kernelDatabase, true, logger);
-
     const chat = vi.fn();
-    const { name, service } = makeKernelLanguageModelService({
-      chat,
-      sample: makeMockSample(['The sky is blue.']),
+    const kernel = await makeKernelWithServices({
+      logger,
+      kernelServices: [
+        makeKernelLanguageModelService({
+          chat,
+          sample: makeMockSample(['The sky is blue.']),
+        }),
+      ],
     });
-    await kernel.registerKernelServiceObject(name, service);
 
     await runTestVats(kernel, {
       bootstrap: 'main',

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** `makeKernelLanguageModelService` returns a `{ name, factory }` registration for `Kernel.make`'s `kernelServices`, instead of a `{ name, service }` pair for `registerKernelServiceObject`; each subcluster naming the service gets an instance of its own ([#1383](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1383))
+
 ## [0.1.0]
 
 ### Added
