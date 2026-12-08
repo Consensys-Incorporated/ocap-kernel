@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The daemon's `languageModelService` streams chat completions with `chatStream`, and logs a failed stream unless the vat stopped it ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
+
 ### Changed
 
 - The daemon's `languageModelService` gives each subcluster that names it an instance of its own ([#1383](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1383))

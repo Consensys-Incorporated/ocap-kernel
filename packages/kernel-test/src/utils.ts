@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+import { makeKernelLanguageModelService } from '@consensys/kernel-language-model-service';
+import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
 import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
 import type { KernelDatabase } from '@consensys/kernel-store';
 import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
@@ -10,13 +12,15 @@ import {
   makeConsoleTransport,
 } from '@consensys/logger';
 import type { LogEntry } from '@consensys/logger';
-import { Kernel, kunser } from '@consensys/ocap-kernel';
+import { Kernel, krefOf, kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
   KernelServiceRegistration,
   KRef,
   OnRunLoopFailure,
   PlatformServices,
+  SlotValue,
+  SubclusterServiceFactory,
 } from '@consensys/ocap-kernel';
 import { afterEach, vi } from 'vitest';
 
@@ -443,4 +447,54 @@ export const makeMockLogger = (): Logger => {
     injectStream: vi.fn(),
   } as unknown as Logger;
   return mockLogger;
+};
+
+/**
+ * Make a kernel whose language model service streams from
+ * `backend.chatStream`, recording in `backend.events` what each instance
+ * hosts and releases.
+ *
+ * @param backend - The streaming backend.
+ * @param backend.chatStream - Performs a streaming chat completion request.
+ * @param backend.events - Where to record hosting and release.
+ * @returns The kernel, and the kref of each reader it hosted.
+ */
+export const makeKernelWithStreaming = async (backend: {
+  chatStream: NonNullable<KernelLanguageModelServiceOptions['chatStream']>;
+  events: string[];
+}): Promise<{ kernel: Kernel; hosted: KRef[] }> => {
+  const { events } = backend;
+  const hosted: KRef[] = [];
+  const { name, factory } = makeKernelLanguageModelService({
+    chat: async () => {
+      throw new Error('chat not mocked');
+    },
+    chatStream: backend.chatStream,
+  });
+  const recorded: SubclusterServiceFactory = async ({ subclusterId, host }) =>
+    factory({
+      subclusterId,
+      host: {
+        ...host,
+        handOut: async (make, label) => {
+          const reader = await host.handOut(
+            (release) =>
+              make(async () => {
+                await release();
+                events.push('released');
+              }),
+            label,
+          );
+          hosted.push(krefOf(reader as SlotValue));
+          events.push(`hosted ${label}`);
+          return reader;
+        },
+      },
+    });
+  const { logger } = makeTestLogger();
+  const kernel = await makeKernelWithServices({
+    logger,
+    kernelServices: [{ name, factory: recorded }],
+  });
+  return { kernel, hosted };
 };

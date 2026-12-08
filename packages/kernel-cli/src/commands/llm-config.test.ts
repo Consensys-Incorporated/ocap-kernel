@@ -2,6 +2,12 @@ import '@consensys/kernel-shims/endoify';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import type {
+  ChatParams,
+  ChatStreamService,
+} from '@consensys/kernel-language-model-service';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
 import {
   afterEach,
   beforeEach,
@@ -176,13 +182,21 @@ describe('llm-config', () => {
   });
 
   describe('makeLlmKernelService', () => {
-    // What the kernel passes the factory; these tests' services use no host.
+    const chatParams: ChatParams = {
+      model: 'm',
+      messages: [{ role: 'user', content: 'hi' }],
+    };
+    // What the kernel passes the factory. Its host hands out the object
+    // itself, so `chatStream` returns the reader.
     type FactoryArgs = Parameters<
       Awaited<ReturnType<typeof makeLlmKernelService>>['factory']
     >[0];
     const serviceArgs = {
       subclusterId: 's1',
-      host: {},
+      host: {
+        handOut: async (make: (release: () => Promise<void>) => object) =>
+          make(async () => undefined),
+      },
     } as unknown as FactoryArgs;
 
     it('builds a registrable languageModelService', async () => {
@@ -196,8 +210,101 @@ describe('llm-config', () => {
       expect(name).toBe('languageModelService');
       expect(service).toStrictEqual({
         chat: expect.any(Function),
+        chatStream: expect.any(Function),
         sample: expect.any(Function),
       });
+    });
+
+    it('streams chat with an abortable request', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+            controller.close();
+          },
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const { factory } = await makeLlmKernelService({
+        provider: 'open-v1',
+        baseUrl: 'http://127.0.0.1:18789',
+      });
+      const { service } = await factory(serviceArgs);
+
+      await (service as ChatStreamService).chatStream(chatParams);
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://127.0.0.1:18789/v1/chat/completions',
+        expect.objectContaining({
+          body: expect.stringContaining('"stream":true'),
+          signal: expect.any(AbortSignal),
+        }),
+      );
+    });
+
+    it('logs a failed chat stream with its cause', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockRejectedValue(
+          new TypeError('fetch failed', {
+            cause: new Error('connect ECONNREFUSED 127.0.0.1:18789'),
+          }),
+        ),
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const logger = { error: vi.fn() };
+      const { factory } = await makeLlmKernelService(
+        { provider: 'open-v1', baseUrl: 'http://127.0.0.1:18789' },
+        logger,
+      );
+      const { service } = await factory(serviceArgs);
+      const reader = await (service as ChatStreamService).chatStream(
+        chatParams,
+      );
+
+      await expect(reader.next()).rejects.toThrow('fetch failed');
+      expect(logger.error).toHaveBeenCalledWith(
+        'languageModelService chatStream failed',
+        expect.stringContaining('connect ECONNREFUSED 127.0.0.1:18789'),
+      );
+    });
+
+    it('does not log a stream the vat stopped', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async (_url: string, init: { signal: AbortSignal }) =>
+            new Promise((_resolve, reject) => {
+              init.signal.addEventListener('abort', () =>
+                reject(new Error('aborted')),
+              );
+            }),
+        ),
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const logger = { error: vi.fn() };
+      const { factory } = await makeLlmKernelService(
+        { provider: 'open-v1', baseUrl: 'http://127.0.0.1:18789' },
+        logger,
+      );
+      const { service } = await factory(serviceArgs);
+      const reader = await (service as ChatStreamService).chatStream(
+        chatParams,
+      );
+
+      await reader.return();
+      await waitUntilQuiescent();
+
+      expect(logger.error).not.toHaveBeenCalled();
     });
 
     it('logs a failed chat with its cause before rethrowing', async () => {

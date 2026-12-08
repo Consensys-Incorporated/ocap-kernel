@@ -158,6 +158,29 @@ export type ChatStreamChunk = {
 };
 
 /**
+ * A streaming chat completion, as `languageModelService.chatStream` hands it to
+ * a vat: an async iterator whose values are batches of chunks. A vat can read
+ * it with `makeRefIterator` from `@consensys/kernel-utils/iterators`.
+ *
+ * The reader is unreachable once it has returned `done`, rejected, or been
+ * returned or thrown into.
+ */
+export type ChatStreamReader = {
+  /**
+   * Every chunk received since the previous `next()`, waiting for at least
+   * one; `done` once the stream has ended and been drained, and after
+   * `return()`. Rejects with the upstream request's error if it fails.
+   */
+  next: () => Promise<IteratorResult<ChatStreamChunk[], undefined>>;
+  /** Stop the upstream request and release the reader. */
+  return: () => Promise<IteratorResult<ChatStreamChunk[], undefined>>;
+  /** As `return`: the error is not passed upstream. */
+  throw: (
+    error?: unknown,
+  ) => Promise<IteratorResult<ChatStreamChunk[], undefined>>;
+};
+
+/**
  * A single choice in a chat completion response.
  */
 export type ChatChoice = {
@@ -181,6 +204,13 @@ export type ChatResult = {
  */
 export type ChatService = {
   chat: (params: ChatParams & { stream?: false }) => Promise<ChatResult>;
+};
+
+/**
+ * Minimal service interface for streaming chat completions.
+ */
+export type ChatStreamService = {
+  chatStream: (params: ChatParams) => Promise<ChatStreamReader>;
 };
 
 /**
