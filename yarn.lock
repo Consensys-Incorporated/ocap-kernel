@@ -3750,6 +3750,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/remote-iterables@workspace:packages/remote-iterables"
   dependencies:
+    "@consensys/kernel-utils": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@endo/exo": "npm:^1.7.0"
     "@endo/patterns": "npm:^1.9.1"
