@@ -1,4 +1,5 @@
 import type { KernelQueue } from '../KernelQueue.ts';
+import { kslot } from '../liveslots/kernel-marshal.ts';
 import type { KRef } from '../types.ts';
 
 export type RegisterAnonymous = (object: object, label: string) => KRef;
@@ -18,7 +19,26 @@ export type ObjectHostFacet = {
   host: (object: object, label: string) => Promise<KRef>;
   /** Stop hosting an object; resolves once the release is committed. */
   release: (kref: KRef) => Promise<void>;
+  /**
+   * Host the object `make` returns, for a service method to return.
+   *
+   * @returns A reference to the object, once the hosting is committed: a
+   * stand-in that reaches the object only from a vat, typed as the object for
+   * the method that returns it. Rejects if the host refuses it, or closes as
+   * it commits.
+   */
+  handOut: <Made extends object>(
+    make: (release: ReleaseHosted) => Made,
+    label: string,
+  ) => Promise<Made>;
 };
+
+/**
+ * Stops hosting a handed-out object, once. It does nothing before the hosting
+ * is committed, which only `make` itself could call it before: nothing else
+ * can reach the object yet.
+ */
+export type ReleaseHosted = () => Promise<void>;
 
 type ObjectHostOptions = {
   /** What hosts the objects, for the refusal once it is closed. */
@@ -120,6 +140,31 @@ export class ObjectHost {
   }
 
   /**
+   * @param make - Makes the object, given what releases it.
+   * @param label - A diagnostic label, and the reference's interface name.
+   * @returns A reference to the object, once the hosting is committed.
+   */
+  async handOut<Made extends object>(
+    make: (release: ReleaseHosted) => Made,
+    label: string,
+  ): Promise<Made> {
+    // `release` exists before the kref it releases, which the hosting gives.
+    const hosted: { kref?: KRef; released?: Promise<void> } = {};
+    const release: ReleaseHosted = async () => {
+      if (hosted.kref !== undefined) {
+        hosted.released ??= this.release(hosted.kref);
+      }
+      return hosted.released;
+    };
+    hosted.kref = await this.host(make(release), label);
+    if (this.#closed) {
+      // Closed after the hosting committed, which released the object.
+      throw new Error(`${this.#owner} is gone; "${label}" is no longer hosted`);
+    }
+    return kslot(hosted.kref, label) as Made;
+  }
+
+  /**
    * Run the owner's own work inside a crank, such as making or destroying it,
    * during which `host` and `release` reject: their inbox work would wait for
    * the end of the crank that is waiting for them.
@@ -176,6 +221,10 @@ export class ObjectHost {
     return harden({
       host: async (object: object, label: string) => this.host(object, label),
       release: async (kref: KRef) => this.release(kref),
+      handOut: async <Made extends object>(
+        make: (release: ReleaseHosted) => Made,
+        label: string,
+      ) => this.handOut(make, label),
     });
   }
 }

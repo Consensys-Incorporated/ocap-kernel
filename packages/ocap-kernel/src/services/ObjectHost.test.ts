@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 
+import { krefOf } from '../liveslots/kernel-marshal.ts';
+import type { SlotValue } from '../liveslots/kernel-marshal.ts';
 import { ObjectHost } from './ObjectHost.ts';
+import type { ReleaseHosted } from './ObjectHost.ts';
 import type { KRef } from '../types.ts';
 import { makeHeldKernelQueue } from '../../test/kernel-queue.ts';
 
@@ -137,5 +140,61 @@ describe('ObjectHost', () => {
       'Thing s1 cannot release ko1 while it is being made or destroyed',
     ]);
     expect(enqueueInbox).not.toHaveBeenCalled();
+  });
+
+  describe('handOut', () => {
+    it('hosts what make returns, and resolves with a reference to it', async () => {
+      const { host, drain, registerAnonymous } = makeHost();
+      const object = {};
+
+      const handedOut = host.handOut(() => object, 'session 1');
+      await drain();
+      const reference = await handedOut;
+
+      expect(registerAnonymous).toHaveBeenCalledWith(object, 'session 1');
+      expect(krefOf(reference as SlotValue)).toBe('ko1');
+    });
+
+    it('releases once however often release is called', async () => {
+      const { host, drain, releaseAnonymous } = makeHost();
+      const make = vi.fn((_release: ReleaseHosted) => ({}));
+      const handedOut = host.handOut(make, 'session 1');
+      await drain();
+      await handedOut;
+      const release = make.mock.calls[0]?.[0] as ReleaseHosted;
+
+      const releases = [release(), release()];
+      await drain();
+      await Promise.all(releases);
+
+      expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1']]);
+    });
+
+    it('does nothing when released before the hosting commits', async () => {
+      const { host, drain, releaseAnonymous } = makeHost();
+      const handedOut = host.handOut((release) => {
+        // A release from `make` itself, before the hosting can commit.
+        // oxlint-disable-next-line typescript/no-floating-promises
+        release();
+        return {};
+      }, 'session 1');
+      await drain();
+      await handedOut;
+
+      expect(releaseAnonymous).not.toHaveBeenCalled();
+    });
+
+    it('rejects if the host closes as the hosting commits', async () => {
+      const { host, drain, releaseAnonymous } = makeHost();
+      const handedOut = host.handOut(() => ({}), 'session 1');
+      await drain();
+
+      host.close();
+
+      await expect(handedOut).rejects.toThrow(
+        'Thing s1 is gone; "session 1" is no longer hosted',
+      );
+      expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1']]);
+    });
   });
 });
