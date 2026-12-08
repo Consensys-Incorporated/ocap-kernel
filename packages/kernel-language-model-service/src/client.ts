@@ -1,11 +1,14 @@
 import { E } from '@endo/eventual-send';
 import type { ERef } from '@endo/eventual-send';
 import { ifDefined } from '@consensys/kernel-utils';
+import { makeRefIterator } from '@consensys/kernel-utils/iterators';
 
 import type {
   ChatParams,
   ChatResult,
   ChatService,
+  ChatStreamChunk,
+  ChatStreamService,
   LanguageModel,
   SampleParams,
   SampleResult,
@@ -14,8 +17,8 @@ import type {
 import { makeAbortable } from './utils/make-abortable.ts';
 
 /**
- * Parameters accepted by `makeChatClient`'s `create`. Streaming is not
- * offered: a stream cannot be passed across the kernel marshal boundary.
+ * Parameters accepted by `makeChatClient`'s `create` and by
+ * `makeChatStreamClient`'s `stream` and `text`. `create` does not stream.
  */
 export type ChatClientParams = Omit<ChatParams, 'model' | 'stream'> & {
   model?: string;
@@ -57,6 +60,68 @@ export const makeChatClient = (
   }
 
   return harden({ chat: { completions: { create } } });
+};
+
+/**
+ * A vat's client of `languageModelService.chatStream`.
+ */
+export type ChatStreamClient = {
+  stream: (params: ChatClientParams) => AsyncGenerator<ChatStreamChunk>;
+  text: (params: ChatClientParams) => AsyncGenerator<string>;
+};
+
+/**
+ * Wraps a remote service reference with streaming chat ergonomics. Leaving a
+ * `for await` loop early stops the request.
+ *
+ * Usage:
+ * ```ts
+ * const client = makeChatStreamClient(lmsRef, 'gpt-4o');
+ * for await (const text of client.text({ messages })) {
+ *   console.log(text);
+ * }
+ * ```
+ *
+ * @param lmsRef - Reference to a service with a `chatStream` method.
+ * @param defaultModel - Default model name used when params do not specify one.
+ * @returns A client object with `stream`, which yields each chunk, and
+ * `text`, which yields each chunk's content.
+ */
+export const makeChatStreamClient = (
+  lmsRef: ERef<ChatStreamService>,
+  defaultModel?: string,
+): ChatStreamClient => {
+  /**
+   * @param params - Chat completion parameters.
+   * @yields Each chunk, as the model writes it.
+   */
+  async function* stream(
+    params: ChatClientParams,
+  ): AsyncGenerator<ChatStreamChunk> {
+    const model = params.model ?? defaultModel;
+    if (!model) {
+      throw new Error('model is required');
+    }
+    const reader = await E(lmsRef).chatStream(harden({ ...params, model }));
+    for await (const batch of makeRefIterator(reader)) {
+      yield* batch;
+    }
+  }
+
+  /**
+   * @param params - Chat completion parameters.
+   * @yields Each chunk's content, skipping chunks with none.
+   */
+  async function* text(params: ChatClientParams): AsyncGenerator<string> {
+    for await (const chunk of stream(params)) {
+      const content = chunk.choices[0]?.delta.content;
+      if (content) {
+        yield content;
+      }
+    }
+  }
+
+  return harden({ stream, text });
 };
 
 /**
