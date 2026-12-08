@@ -322,6 +322,31 @@ describe('OpenV1BaseService', () => {
       );
     });
 
+    it('passes the abort signal to fetch', async () => {
+      const streamFetch = makeMockStreamFetch([makeStreamChunk('hi')]);
+      const streamService = new OpenV1BaseService(
+        streamFetch,
+        'http://localhost:11434',
+      );
+      const { signal } = new AbortController();
+      // oxlint-disable-next-line typescript/no-unused-vars
+      for await (const _ of streamService.chat(
+        {
+          model: MODEL,
+          messages: [{ role: 'user', content: 'hi' }],
+          stream: true,
+        },
+        { signal },
+      )) {
+        // drain
+      }
+
+      expect(streamFetch).toHaveBeenCalledWith(
+        'http://localhost:11434/v1/chat/completions',
+        expect.objectContaining({ signal }),
+      );
+    });
+
     it('yields parsed chunks and stops at [DONE]', async () => {
       const wire = [makeStreamChunk('Hello'), makeStreamChunk(', world!')];
       const expected = wire.map((chunk) => normalizeStreamChunk(chunk));
