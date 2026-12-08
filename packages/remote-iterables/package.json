@@ -40,6 +40,7 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
+    "@consensys/kernel-utils": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
     "@endo/exo": "^1.7.0",
     "@endo/patterns": "^1.9.1",
