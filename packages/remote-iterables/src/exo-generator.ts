@@ -5,7 +5,7 @@ import type { Writer, Reader } from '@endo/stream';
 // This type is used in the docs.
 // oxlint-disable-next-line typescript/no-unused-vars
 import type { makeEventualIterator } from './eventual-iterator.ts';
-import { makeIteratorRef } from './reader-ref.ts';
+import { makeIteratorRef } from '@consensys/kernel-utils/iterators';
 
 /**
  * Make a remotable generator. Intended to be used in conjunction with
