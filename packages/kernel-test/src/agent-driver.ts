@@ -10,11 +10,11 @@ import {
 import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
 import { makeMockSample } from '@consensys/kernel-language-model-service/test-utils';
 import { ifDefined, waitUntilQuiescent } from '@consensys/kernel-utils';
-import type { LogEntry } from '@consensys/logger';
+import type { LogEntry, Logger } from '@consensys/logger';
 import { kunser } from '@consensys/ocap-kernel';
-import type { Kernel, VatConfig } from '@consensys/ocap-kernel';
+import type { VatConfig } from '@consensys/ocap-kernel';
 
-import { extractTestLogs } from './utils.ts';
+import { extractTestLogs, makeKernelWithServices } from './utils.ts';
 
 /** The strategies with an agent vat, `src/vats/<strategy>-agent-vat.ts`. */
 export type AgentStrategy = 'json' | 'repl' | 'chat';
@@ -25,10 +25,10 @@ export type SampleBackend = NonNullable<
 >;
 
 /**
- * Launch a strategy's agent vat on a kernel whose language model service
+ * Launch a strategy's agent vat on a fresh kernel whose language model service
  * answers from the given backends, and wait for the agent to finish.
  *
- * @param kernel - The kernel.
+ * @param logger - The kernel's logger.
  * @param args - The arguments.
  * @param args.strategy - The agent's strategy, which names its vat.
  * @param args.parameters - The vat's parameters.
@@ -37,7 +37,7 @@ export type SampleBackend = NonNullable<
  * @returns The agent's result, or `undefined` if it failed.
  */
 export const launchAgentVat = async (
-  kernel: Kernel,
+  logger: Logger,
   {
     strategy,
     parameters,
@@ -52,14 +52,12 @@ export const launchAgentVat = async (
     chat?: ChatBackend;
   },
 ): Promise<unknown> => {
-  const languageModel = makeKernelLanguageModelService({
-    chat,
-    ...ifDefined({ sample }),
+  const kernel = await makeKernelWithServices({
+    logger,
+    kernelServices: [
+      makeKernelLanguageModelService({ chat, ...ifDefined({ sample }) }),
+    ],
   });
-  await kernel.registerKernelServiceObject(
-    languageModel.name,
-    languageModel.service,
-  );
   const { bootstrapResult } = await kernel.launchSubcluster({
     bootstrap: 'agent',
     services: [LANGUAGE_MODEL_SERVICE_NAME],

@@ -13,6 +13,7 @@ export type {
   KernelServiceRegistration,
   SubclusterServiceFactory,
   SubclusterServiceInstance,
+  SubclusterServiceRegistration,
 } from './services/SubclusterServiceManager.ts';
 export type { ObjectHostFacet, ReleaseHosted } from './services/ObjectHost.ts';
 export type {

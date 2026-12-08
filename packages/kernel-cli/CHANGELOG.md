@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The daemon's `languageModelService` gives each subcluster that names it an instance of its own ([#1383](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1383))
+
 ## [0.2.0]
 
 ### Added

@@ -2,6 +2,7 @@
 
 import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
 import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { stringify, waitUntilQuiescent } from '@consensys/kernel-utils';
 import {
   Logger,
@@ -12,6 +13,7 @@ import type { LogEntry } from '@consensys/logger';
 import { Kernel, kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
+  KernelServiceRegistration,
   KRef,
   OnRunLoopFailure,
   PlatformServices,
@@ -301,6 +303,37 @@ export async function makeKernel(
     keySeed,
     ...makeAuditedKernelOptions(),
   });
+}
+
+/**
+ * Make a fresh kernel, on an in-memory database, with kernel services
+ * registered as it is made, which a per-subcluster service needs. Unlike
+ * `makeKernel`, it takes an options bag.
+ *
+ * @param options - Options.
+ * @param options.logger - The logger to use for the kernel.
+ * @param options.kernelServices - The services to register.
+ * @returns The kernel.
+ */
+export async function makeKernelWithServices({
+  logger,
+  kernelServices,
+}: {
+  logger: Logger;
+  kernelServices: KernelServiceRegistration[];
+}): Promise<Kernel> {
+  return await makeTrackedKernel(
+    new NodejsPlatformServices({
+      logger: logger.subLogger({ tags: ['vat-worker-manager'] }),
+    }),
+    await makeSQLKernelDatabase({ dbFilename: ':memory:' }),
+    {
+      resetStorage: true,
+      logger,
+      kernelServices,
+      ...makeAuditedKernelOptions(),
+    },
+  );
 }
 
 /**
