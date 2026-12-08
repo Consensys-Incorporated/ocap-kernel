@@ -1,5 +1,6 @@
 import { E } from '@endo/eventual-send';
 import type { ERef } from '@endo/eventual-send';
+import { makeChatStreamClient } from '@consensys/kernel-language-model-service';
 import type {
   ChatStreamChunk,
   ChatStreamReader,
@@ -39,12 +40,13 @@ export function buildRootObject() {
     makeRefIterator(await E(service).chatStream(request));
 
   /**
-   * @returns The text of each batch of a new stream until it ends.
+   * @returns The text of each chunk of a new stream until it ends, read with
+   * `makeChatStreamClient`.
    */
   const readAll = async (): Promise<string[]> => {
     const reads: string[] = [];
-    for await (const chunks of await stream()) {
-      reads.push(contentOf(chunks));
+    for await (const text of makeChatStreamClient(service).text(request)) {
+      reads.push(text);
     }
     return reads;
   };

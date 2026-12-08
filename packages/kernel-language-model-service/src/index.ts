@@ -7,7 +7,8 @@ export type { KernelLanguageModelServiceOptions } from './kernel-service.ts';
 export { makeOpenV1NodejsService } from './open-v1/nodejs.ts';
 export {
   makeChatClient,
+  makeChatStreamClient,
   makeSampleClient,
   makeSampleLanguageModel,
 } from './client.ts';
-export type { ChatClientParams } from './client.ts';
+export type { ChatClientParams, ChatStreamClient } from './client.ts';
