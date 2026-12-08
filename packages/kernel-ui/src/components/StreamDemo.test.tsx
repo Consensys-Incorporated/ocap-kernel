@@ -1,4 +1,4 @@
-import type { ClusterConfig } from '@consensys/ocap-kernel';
+import type { ClusterConfig, KRef } from '@consensys/ocap-kernel';
 import {
   cleanup,
   fireEvent,
@@ -11,26 +11,42 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StreamDemo } from './StreamDemo.tsx';
 import { usePanelContext } from '../context/PanelContext.tsx';
 import type { PanelContextType } from '../context/PanelContext.tsx';
-import { readStreamPieces } from '../services/stream-demo.ts';
-import type { StreamPiece } from '../services/stream-demo.ts';
+import {
+  readText,
+  releaseResult,
+  streamPlan,
+} from '../services/stream-demo.ts';
 
 vi.mock('../context/PanelContext.tsx', () => ({
   usePanelContext: vi.fn(),
 }));
 
 vi.mock('../services/stream-demo.ts', () => ({
-  readStreamPieces: vi.fn(),
+  readText: vi.fn(),
+  releaseResult: vi.fn(async () => undefined),
+  streamPlan: vi.fn(),
 }));
 
-const pieces: StreamPiece[] = [
-  { raw: 'Al', redacted: '' },
-  { raw: 'ice and Bob', redacted: 'Party A and Party B' },
-];
-
 const makeClusterConfig = (model: string): ClusterConfig => ({
-  bootstrap: 'main',
-  vats: { main: { bundleSpec: 'demo.bundle', parameters: { model } } },
+  bootstrap: 'writer',
+  vats: { writer: { bundleSpec: 'demo.bundle', parameters: { model } } },
 });
+
+/**
+ * Make each reader yield its pieces: `ko2` the raw ones, `ko3` the redacted.
+ *
+ * @param pieces - What each reader yields.
+ * @param pieces.raw - What `ko2` yields.
+ * @param pieces.redacted - What `ko3` yields.
+ */
+const setReaders = (pieces: {
+  raw: () => AsyncGenerator<string>;
+  redacted: () => AsyncGenerator<string>;
+}): void => {
+  vi.mocked(readText).mockImplementation(({ reader }) =>
+    reader === 'ko2' ? pieces.raw() : pieces.redacted(),
+  );
+};
 
 /**
  * @param launch - What `launchSubcluster` does.
@@ -55,16 +71,29 @@ const setUp = (
   return { callKernelMethodQuietly, logMessage };
 };
 
+const paneText = (id: string): string =>
+  (screen.getByTestId(id) as HTMLTextAreaElement).value;
+
 describe('StreamDemo', () => {
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
-    vi.mocked(readStreamPieces).mockImplementation(async function* () {
-      yield* pieces;
+    vi.mocked(streamPlan).mockResolvedValue({
+      raw: 'ko2' as KRef,
+      redacted: 'ko3' as KRef,
+      kpid: 'kp9' as KRef,
+    });
+    setReaders({
+      async *raw() {
+        yield* ['Al', 'ice and Bob'];
+      },
+      async *redacted() {
+        yield* ['Party A and Party B'];
+      },
     });
   });
 
-  it('streams the raw and redacted text side by side, then terminates the subcluster', async () => {
+  it("fills each box from its own vat's reader, then terminates the subcluster", async () => {
     const { callKernelMethodQuietly } = setUp();
     render(
       <StreamDemo makeClusterConfig={makeClusterConfig} defaultModel="m" />,
@@ -78,14 +107,16 @@ describe('StreamDemo', () => {
       ),
     );
     expect({
-      raw: (screen.getByTestId('stream-demo-raw') as HTMLTextAreaElement).value,
-      redacted: (
-        screen.getByTestId('stream-demo-redacted') as HTMLTextAreaElement
-      ).value,
+      raw: paneText('stream-demo-raw'),
+      redacted: paneText('stream-demo-redacted'),
+      readers: vi.mocked(readText).mock.calls.map(([{ reader }]) => reader),
+      released: vi.mocked(releaseResult).mock.calls.map(([{ kpid }]) => kpid),
       calls: callKernelMethodQuietly.mock.calls.map(([call]) => call),
     }).toStrictEqual({
       raw: 'Alice and Bob',
       redacted: 'Party A and Party B',
+      readers: ['ko2', 'ko3'],
+      released: ['kp9'],
       calls: [
         {
           method: 'launchSubcluster',
@@ -97,27 +128,32 @@ describe('StreamDemo', () => {
     });
   });
 
-  it('stops reading when Stop is pressed', async () => {
+  it('stops reading both boxes when Stop is pressed', async () => {
     setUp();
     let resume: () => void = () => undefined;
-    vi.mocked(readStreamPieces).mockImplementation(async function* () {
-      yield { raw: 'one', redacted: 'one' };
-      await new Promise<void>((resolve) => {
-        resume = resolve;
-      });
-      yield { raw: 'two', redacted: 'two' };
-      yield { raw: 'three', redacted: 'three' };
+    const paused = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    setReaders({
+      async *raw() {
+        yield 'one';
+        await paused;
+        yield 'two';
+        yield 'three';
+      },
+      async *redacted() {
+        yield 'uno';
+        await paused;
+        yield 'dos';
+        yield 'tres';
+      },
     });
     render(
       <StreamDemo makeClusterConfig={makeClusterConfig} defaultModel="m" />,
     );
 
     fireEvent.click(screen.getByTestId('stream-demo-button'));
-    await waitFor(() =>
-      expect(screen.getByTestId('stream-demo-button')).toHaveTextContent(
-        'Stop',
-      ),
-    );
+    await waitFor(() => expect(paneText('stream-demo-redacted')).toBe('uno'));
     fireEvent.click(screen.getByTestId('stream-demo-button'));
     resume();
 
@@ -126,9 +162,10 @@ describe('StreamDemo', () => {
         'Start',
       ),
     );
-    expect(
-      (screen.getByTestId('stream-demo-raw') as HTMLTextAreaElement).value,
-    ).toBe('onetwo');
+    expect({
+      raw: paneText('stream-demo-raw'),
+      redacted: paneText('stream-demo-redacted'),
+    }).toStrictEqual({ raw: 'onetwo', redacted: 'unodos' });
   });
 
   it('logs a failed launch', async () => {

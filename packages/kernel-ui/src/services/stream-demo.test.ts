@@ -2,18 +2,17 @@ import { kser, kslot } from '@consensys/ocap-kernel';
 import type { KRef } from '@consensys/ocap-kernel';
 import { describe, it, expect } from 'vitest';
 
-import { readStreamPieces } from './stream-demo.ts';
-import type { StreamPiece } from './stream-demo.ts';
+import { readText, releaseResult, streamPlan } from './stream-demo.ts';
 import type { CallKernelMethod } from './stream.ts';
 
 /**
- * A kernel whose root `ko1` hands out a reader `ko2` of `pieces`, each
- * result under a fresh kpid.
+ * A kernel whose root `ko1` hands out readers `ko2` (raw) and `ko3`
+ * (redacted), where `ko2` yields `pieces`, each result under a fresh kpid.
  *
- * @param pieces - What the reader yields.
+ * @param pieces - What `ko2` yields.
  * @returns The RPC caller, and the calls it took.
  */
-const makeKernel = (pieces: StreamPiece[]) => {
+const makeKernel = (pieces: string[]) => {
   const calls: string[] = [];
   let kpids = 0;
   let index = 0;
@@ -33,7 +32,13 @@ const makeKernel = (pieces: StreamPiece[]) => {
     kpids += 1;
     const kpid = `kp${kpids}`;
     if (targetMethod === 'streamPlan') {
-      return { ...kser(kslot('ko2' as KRef)), kpid };
+      return {
+        ...kser({
+          raw: kslot('ko2' as KRef),
+          redacted: kslot('ko3' as KRef),
+        }),
+        kpid,
+      };
     }
     if (targetMethod === 'return') {
       return { ...kser({ done: true, value: undefined }), kpid };
@@ -41,63 +46,85 @@ const makeKernel = (pieces: StreamPiece[]) => {
     const piece = pieces[index];
     index += 1;
     return {
-      ...kser(piece ? { done: false, value: piece } : { done: true }),
+      ...kser(
+        piece === undefined ? { done: true } : { done: false, value: piece },
+      ),
       kpid,
     };
   }) as CallKernelMethod;
   return { callKernelMethod, calls };
 };
 
-const pieces = [
-  { raw: 'Al', redacted: '' },
-  { raw: 'ice and Bob', redacted: 'Party A and Party B' },
-];
+describe('streamPlan', () => {
+  it('hands out both readers, and keeps the hold on them', async () => {
+    const { callKernelMethod, calls } = makeKernel([]);
 
-describe('readStreamPieces', () => {
-  it('reads every piece, then releases each result', async () => {
-    const { callKernelMethod, calls } = makeKernel(pieces);
-
-    const read: StreamPiece[] = [];
-    for await (const piece of readStreamPieces({
+    const readers = await streamPlan({
       callKernelMethod,
       rootKref: 'ko1' as KRef,
+    });
+
+    expect({ readers, calls }).toStrictEqual({
+      readers: { raw: 'ko2', redacted: 'ko3', kpid: 'kp1' },
+      calls: ['ko1.streamPlan'],
+    });
+  });
+});
+
+describe('readText', () => {
+  it('reads every piece, releasing each result', async () => {
+    const { callKernelMethod, calls } = makeKernel(['Al', 'ice']);
+
+    const read: string[] = [];
+    for await (const piece of readText({
+      callKernelMethod,
+      reader: 'ko2' as KRef,
     })) {
       read.push(piece);
     }
 
     expect({ read, calls }).toStrictEqual({
-      read: pieces,
+      read: ['Al', 'ice'],
       calls: [
-        'ko1.streamPlan',
+        'ko2.next',
+        'release kp1',
         'ko2.next',
         'release kp2',
         'ko2.next',
         'release kp3',
-        'ko2.next',
-        'release kp4',
-        'release kp1',
       ],
     });
   });
 
   it('returns the reader when the loop stops early', async () => {
-    const { callKernelMethod, calls } = makeKernel(pieces);
+    const { callKernelMethod, calls } = makeKernel(['Al', 'ice']);
 
-    for await (const piece of readStreamPieces({
+    for await (const piece of readText({
       callKernelMethod,
-      rootKref: 'ko1' as KRef,
+      reader: 'ko2' as KRef,
     })) {
-      expect(piece).toStrictEqual(pieces[0]);
+      expect(piece).toBe('Al');
       break;
     }
 
     expect(calls).toStrictEqual([
-      'ko1.streamPlan',
       'ko2.next',
-      'release kp2',
-      'ko2.return',
-      'release kp3',
       'release kp1',
+      'ko2.return',
+      'release kp2',
     ]);
+  });
+});
+
+describe('releaseResult', () => {
+  it.each([
+    ['kp1' as KRef, ['release kp1']],
+    [undefined, []],
+  ])('releases %s', async (kpid, expected) => {
+    const { callKernelMethod, calls } = makeKernel([]);
+
+    await releaseResult({ callKernelMethod, kpid });
+
+    expect(calls).toStrictEqual(expected);
   });
 });

@@ -8,11 +8,15 @@ import {
   TextColor,
   TextVariant,
 } from '@metamask/design-system-react';
-import type { ClusterConfig, SubclusterId } from '@consensys/ocap-kernel';
+import type { ClusterConfig, KRef, SubclusterId } from '@consensys/ocap-kernel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';
-import { readStreamPieces } from '../services/stream-demo.ts';
+import {
+  readText,
+  releaseResult,
+  streamPlan,
+} from '../services/stream-demo.ts';
 
 const inputStyle =
   'flex items-center h-9 px-3 rounded border border-border-default text-sm bg-background-default text-text-default transition-colors hover:bg-background-hover focus:outline-none focus:ring-2 focus:ring-primary-default';
@@ -58,9 +62,9 @@ const Pane: React.FC<{ id: string; label: string; text: string }> = ({
 };
 
 /**
- * Streams a plan from a vat whose root's `streamPlan()` hands out a reader of
- * `{ raw, redacted }` pieces, showing what the model writes beside what the
- * vat lets out. Each run launches the vat's subcluster and terminates it after.
+ * Streams a plan from a subcluster whose root's `streamPlan()` hands out two
+ * readers of text, `{ raw, redacted }`, and shows each in its own box, read
+ * independently. Each run launches the subcluster and terminates it after.
  *
  * @param props - Props.
  * @param props.makeClusterConfig - Makes the subcluster for a model.
@@ -100,15 +104,29 @@ export const StreamDemo: React.FC<{
           params: [bootstrapKpid],
         });
       }
-      for await (const piece of readStreamPieces({
+      const readers = await streamPlan({
         callKernelMethod,
         rootKref: launched.rootKref,
-      })) {
-        setRaw((text) => text + piece.raw);
-        setRedacted((text) => text + piece.redacted);
-        if (stopRequested.current) {
-          break;
+      });
+      const pump = async (
+        reader: KRef,
+        append: (update: (text: string) => string) => void,
+      ): Promise<void> => {
+        for await (const piece of readText({ callKernelMethod, reader })) {
+          append((text) => text + piece);
+          if (stopRequested.current) {
+            break;
+          }
         }
+      };
+      try {
+        // Each box reads its own vat's reader, at that vat's pace.
+        await Promise.all([
+          pump(readers.raw, setRaw),
+          pump(readers.redacted, setRedacted),
+        ]);
+      } finally {
+        await releaseResult({ callKernelMethod, kpid: readers.kpid });
       }
     } catch (error) {
       logMessage(`Stream demo failed: ${String(error)}`, 'error');
@@ -185,8 +203,12 @@ export const StreamDemo: React.FC<{
         </Button>
       </Box>
       <Box className="grid grid-cols-2 gap-3">
-        <Pane id="stream-demo-raw" label="Unredacted" text={raw} />
-        <Pane id="stream-demo-redacted" label="Redacted" text={redacted} />
+        <Pane id="stream-demo-raw" label="Writer vat (unredacted)" text={raw} />
+        <Pane
+          id="stream-demo-redacted"
+          label="Redactor vat (redacted)"
+          text={redacted}
+        />
       </Box>
     </Box>
   );

@@ -3,11 +3,7 @@ import { makeMockOpenV1Fetch } from '@consensys/kernel-language-model-service/te
 import { waitUntilQuiescent } from '@consensys/kernel-utils';
 import { describe, expect, it } from 'vitest';
 
-import {
-  makeStreamRedactConfig,
-  readPieces,
-  readPlan,
-} from './stream-redact/host.ts';
+import { makeStreamRedactConfig, readPlan } from './stream-redact/host.ts';
 import { makeKernelWithStreaming } from './utils.ts';
 
 // The names are split across chunks, as a model's tokens split them.
@@ -77,26 +73,6 @@ describe('stream-redact demo', () => {
       events,
     }).toStrictEqual({
       firstIsRedacted: true,
-      events: [`hosted chat stream of ${subclusterId}`, 'released'],
-    });
-  });
-
-  it('streams each piece the model writes beside its redaction', async () => {
-    const { kernel, rootKref, subclusterId, events } = await launch();
-
-    const pieces: { raw: string; redacted: string }[] = [];
-    for await (const piece of readPieces(kernel, rootKref)) {
-      pieces.push(piece);
-    }
-    await waitUntilQuiescent(100);
-
-    expect({
-      raw: pieces.map(({ raw }) => raw).join(''),
-      redacted: pieces.map((piece) => piece.redacted).join(''),
-      events,
-    }).toStrictEqual({
-      raw: chunks.join(''),
-      redacted,
       events: [`hosted chat stream of ${subclusterId}`, 'released'],
     });
   });

@@ -7,14 +7,17 @@ vi.mock('@consensys/kernel-ui', () => ({
 }));
 
 describe('makeStreamDemoConfig', () => {
-  it('runs the stream-redact vat on the model, with the language model service', () => {
+  it('bootstraps the writer vat on the model, beside the redactor vat', () => {
     expect(makeStreamDemoConfig('llama3.2')).toStrictEqual({
-      bootstrap: 'main',
+      bootstrap: 'writer',
       services: ['languageModelService'],
       vats: {
-        main: {
-          bundleSpec: 'stream-redact-vat.bundle',
+        writer: {
+          bundleSpec: 'plan-writer-vat.bundle',
           parameters: { model: 'llama3.2' },
+        },
+        redactor: {
+          bundleSpec: 'redactor-vat.bundle',
         },
       },
     });

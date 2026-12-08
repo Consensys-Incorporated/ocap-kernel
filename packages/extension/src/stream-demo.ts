@@ -4,19 +4,22 @@ import type { ClusterConfig } from '@consensys/ocap-kernel';
 import { createElement } from 'react';
 
 /**
- * The stream demo's subcluster: one vat that asks `model` for a plan for
- * Alice and Bob, given the language model service.
+ * The stream demo's subcluster: the writer vat, which bootstraps it and alone
+ * is given the language model service, and the redactor vat.
  *
- * @param model - The model the vat asks.
+ * @param model - The model the writer asks.
  * @returns The subcluster's config.
  */
 export const makeStreamDemoConfig = (model: string): ClusterConfig => ({
-  bootstrap: 'main',
+  bootstrap: 'writer',
   services: ['languageModelService'],
   vats: {
-    main: {
-      bundleSpec: 'stream-redact-vat.bundle',
+    writer: {
+      bundleSpec: 'plan-writer-vat.bundle',
       parameters: { model },
+    },
+    redactor: {
+      bundleSpec: 'redactor-vat.bundle',
     },
   },
 });
@@ -31,6 +34,6 @@ export const streamDemoTab: AppTab = {
     makeClusterConfig: makeStreamDemoConfig,
     defaultModel: process.env.LMS_MODEL ?? '',
     description:
-      'A vat asks the model for a launch plan for Alice and Bob, and replaces their names with Party A and Party B as the text arrives. A name split across pieces is held back until the vat can tell.',
+      'The writer vat asks the model for a launch plan for Alice and Bob, and splits the text between its own box and the redactor vat, which replaces the names with Party A and Party B as the text arrives. Only the writer can reach the model; the redactor sees only the text it is handed, and holds back a name split across pieces until it can tell.',
   }),
 };

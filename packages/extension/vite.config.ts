@@ -100,9 +100,16 @@ export default defineConfig(({ mode }) => {
           {
             source: path.resolve(
               rootDir,
-              'packages/kernel-test/src/vats/stream-redact-vat.ts',
+              'packages/kernel-test/src/vats/plan-writer-vat.ts',
             ),
-            output: 'stream-redact-vat.bundle',
+            output: 'plan-writer-vat.bundle',
+          },
+          {
+            source: path.resolve(
+              rootDir,
+              'packages/kernel-test/src/vats/redactor-vat.ts',
+            ),
+            output: 'redactor-vat.bundle',
           },
         ],
       }),

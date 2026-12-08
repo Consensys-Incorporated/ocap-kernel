@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add an `extraTabs` prop to `App` for tabs after the panel's own, with their type `AppTab`
-- Add `StreamDemo`, a panel that streams a plan from a vat whose root has `streamPlan()`, and shows what the model writes beside what the vat lets out
+- Add `StreamDemo`, a panel that reads the two readers of text a subcluster's root hands out from `streamPlan()`, each into its own box
 
 ## [0.6.0]
 
