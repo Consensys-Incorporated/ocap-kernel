@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Register the language model service in the kernel worker when its URL has an `lms-base-url` parameter, asking the Open /v1 server there
+
 ## [0.7.0]
 
 ### Added

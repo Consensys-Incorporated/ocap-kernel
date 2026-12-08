@@ -51,6 +51,9 @@ export default defineConfig(({ mode }) => {
     root: rootDir,
     define: {
       ...getDefines(isDev),
+      'process.env.LMS_BASE_URL': JSON.stringify(
+        process.env.LMS_BASE_URL ?? 'http://localhost:11434',
+      ),
     },
     resolve: {
       alias: isDev ? getPackageDevAliases(rootDir, pkg.dependencies) : [],

@@ -17,6 +17,8 @@ import {
 } from '@consensys/streams/browser';
 import type { PostMessageTarget } from '@consensys/streams/browser';
 
+import { LMS_BASE_URL } from './language-model.ts';
+
 const logger = new Logger('offscreen');
 
 main().catch(logger.error);
@@ -71,6 +73,7 @@ async function makeKernelWorker(): Promise<
     ],
   });
   workerUrlParams.set('reset-storage', process.env.RESET_STORAGE ?? 'false');
+  workerUrlParams.set('lms-base-url', LMS_BASE_URL);
 
   const workerUrl = new URL(
     /* @vite-ignore */ 'kernel-worker.js',

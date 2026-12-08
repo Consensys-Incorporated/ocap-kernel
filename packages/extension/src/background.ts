@@ -14,6 +14,7 @@ import { Logger } from '@consensys/logger';
 import { ChromeRuntimeDuplexStream } from '@consensys/streams/browser';
 
 import defaultSubcluster from './default-cluster.json';
+import { LMS_BASE_URL, stripLanguageModelOrigin } from './language-model.ts';
 
 defineGlobals();
 
@@ -85,6 +86,11 @@ async function ensureOffscreen(): Promise<void> {
  * The main function for the background script.
  */
 async function main(): Promise<void> {
+  // Before the kernel starts, so its first request goes without the header.
+  await stripLanguageModelOrigin({
+    declarativeNetRequest: chrome.declarativeNetRequest,
+    baseUrl: LMS_BASE_URL,
+  });
   await ensureOffscreen();
 
   // Without this delay, sending messages via the chrome.runtime API can fail.

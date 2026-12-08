@@ -19,6 +19,7 @@ import { receiveInternalConnections } from '../internal-comms/internal-connectio
 import { PlatformServicesClient } from '../PlatformServicesClient.ts';
 import { setupConsoleForwarding } from '../utils/console-forwarding.ts';
 import { makeKernelCapTP } from './captp/index.ts';
+import { makeLanguageModelServices } from './language-model-service.ts';
 import { makeLoggingMiddleware } from './middleware/logging.ts';
 import { makePanelMessageMiddleware } from './middleware/panel-message.ts';
 import { getCommsParamsFromCurrentLocation } from '../utils/comms-query-string.ts';
@@ -70,6 +71,10 @@ async function main(): Promise<void> {
   const kernelP = Kernel.make(platformServicesClient, kernelDatabase, {
     resetStorage,
     systemSubclusters,
+    kernelServices: makeLanguageModelServices({
+      urlParams,
+      fetchFn: globalThis.fetch.bind(globalThis),
+    }),
     // Log and stay up, deliberately. `self.close()` would match what the daemon
     // does, but here it would remove the only diagnostic without buying any
     // recovery: nothing respawns this worker, the vat iframes belong to the
