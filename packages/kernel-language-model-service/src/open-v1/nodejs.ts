@@ -21,7 +21,10 @@ export const makeOpenV1NodejsService = (config: {
   apiKey?: string;
 }): {
   chat: {
-    (params: ChatParams & { stream: true }): AsyncIterable<ChatStreamChunk>;
+    (
+      params: ChatParams & { stream: true },
+      options?: { signal?: AbortSignal },
+    ): AsyncIterable<ChatStreamChunk>;
     (params: ChatParams & { stream?: false }): Promise<ChatResult>;
   };
   listModels: () => Promise<string[]>;
@@ -33,7 +36,10 @@ export const makeOpenV1NodejsService = (config: {
   const service = new OpenV1BaseService(endowments.fetch, baseUrl, apiKey);
   return harden({
     chat: service.chat.bind(service) as {
-      (params: ChatParams & { stream: true }): AsyncIterable<ChatStreamChunk>;
+      (
+        params: ChatParams & { stream: true },
+        options?: { signal?: AbortSignal },
+      ): AsyncIterable<ChatStreamChunk>;
       (params: ChatParams & { stream?: false }): Promise<ChatResult>;
     },
     listModels: service.listModels.bind(service),

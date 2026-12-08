@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `languageModelService.chatStream(params)` hands a vat a `ChatStreamReader`, an async iterator whose `next()` answers with every chunk since the last. The reader is released once the vat has drained it, taken its error, or returned it; returning it, or the subcluster going, aborts the upstream request. A backend supplies it as `chatStream` in `makeKernelLanguageModelService`'s options ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
+- The open-v1 service's streaming `chat` takes `{ signal }`, which it passes to `fetch` ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
+
 ### Changed
 
 - **BREAKING:** `makeKernelLanguageModelService` returns a `{ name, factory }` registration for `Kernel.make`'s `kernelServices`, instead of a `{ name, service }` pair for `registerKernelServiceObject`; each subcluster naming the service gets an instance of its own ([#1383](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1383))

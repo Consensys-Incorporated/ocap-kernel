@@ -170,5 +170,24 @@ export async function makeLlmKernelService(
       throw error;
     }
   };
-  return makeKernelLanguageModelService({ chat: loggedChat });
+  const loggedChatStream: NonNullable<
+    KernelLanguageModelServiceOptions['chatStream']
+  > = async function* (params, options) {
+    try {
+      yield* chat(params, options);
+    } catch (error) {
+      // An abort is the vat closing the stream, or its subcluster going.
+      if (!options.signal.aborted) {
+        logger?.error(
+          'languageModelService chatStream failed',
+          stringify(error, 0),
+        );
+      }
+      throw error;
+    }
+  };
+  return makeKernelLanguageModelService({
+    chat: loggedChat,
+    chatStream: loggedChatStream,
+  });
 }
