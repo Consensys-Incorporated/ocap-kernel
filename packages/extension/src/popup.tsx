@@ -3,6 +3,8 @@ import { App } from '@consensys/kernel-ui';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { streamDemoTab } from './stream-demo.ts';
+
 createRoot(document.getElementById('root') as HTMLElement).render(
-  createElement(App),
+  createElement(App, { extraTabs: [streamDemoTab] }),
 );

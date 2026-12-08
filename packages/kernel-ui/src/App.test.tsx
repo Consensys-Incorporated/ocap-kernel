@@ -103,4 +103,36 @@ describe('App', () => {
     expect(screen.getByText('Database Inspector')).toBeInTheDocument();
     expect(screen.getByText('Remote Comms')).toBeInTheDocument();
   });
+
+  it('shows extra tabs after its own, and their content when chosen', async () => {
+    const { useStream } = await import('./hooks/useStream.ts');
+    vi.mocked(useStream).mockReturnValue({
+      callKernelMethod: vi.fn(),
+      error: undefined,
+    } as unknown as StreamState);
+    const { App } = await import('./App.tsx');
+    render(
+      <App
+        extraTabs={[
+          {
+            label: 'Stream Demo',
+            value: 'stream-demo',
+            component: <p>stream demo content</p>,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole('tab').map((tab) => tab.textContent),
+    ).toStrictEqual([
+      'Control Panel',
+      'Object Registry',
+      'Database Inspector',
+      'Remote Comms',
+      'Stream Demo',
+    ]);
+    screen.getByText('Stream Demo').click();
+    expect(await screen.findByText('stream demo content')).toBeInTheDocument();
+  });
 });

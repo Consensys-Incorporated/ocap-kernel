@@ -24,6 +24,12 @@ type PanelLog = {
 
 export type PanelContextType = {
   callKernelMethod: CallKernelMethod;
+  /**
+   * Calls the kernel directly: not queued behind other calls, and not logged
+   * to the message panel. For callers that make many calls, such as reading
+   * a stream.
+   */
+  callKernelMethodQuietly: CallKernelMethod;
   status: KernelStatus | undefined;
   logMessage: (message: string, type?: OutputType) => void;
   messageContent: string;
@@ -122,6 +128,7 @@ export const PanelProvider: React.FC<{
     <PanelContext.Provider
       value={{
         callKernelMethod: sendMessageWrapper,
+        callKernelMethodQuietly: callKernelMethod,
         status,
         logMessage,
         messageContent,

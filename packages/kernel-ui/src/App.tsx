@@ -20,11 +20,16 @@ import { useStream } from './hooks/useStream.ts';
 const panelStyle =
   'bg-background-default p-4 grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-8 min-w-[650px] min-h-full';
 
-const tabs: NonEmptyArray<{
+/**
+ * A tab of the panel.
+ */
+export type AppTab = {
   label: string;
   value: string;
   component: React.ReactNode;
-}> = [
+};
+
+const defaultTabs: NonEmptyArray<AppTab> = [
   { label: 'Control Panel', value: 'control', component: <ControlPanel /> },
   {
     label: 'Object Registry',
@@ -43,9 +48,17 @@ const tabs: NonEmptyArray<{
   },
 ];
 
-export const App: React.FC = () => {
+/**
+ * The kernel's control panel.
+ *
+ * @param props - Props.
+ * @param props.extraTabs - Tabs to show after the panel's own.
+ * @returns The panel.
+ */
+export const App: React.FC<{ extraTabs?: AppTab[] }> = ({ extraTabs = [] }) => {
   const { callKernelMethod, error } = useStream();
-  const [activeTab, setActiveTab] = useState(tabs[0].value);
+  const tabs: NonEmptyArray<AppTab> = [...defaultTabs, ...extraTabs];
+  const [activeTab, setActiveTab] = useState(defaultTabs[0].value);
 
   useDarkMode();
 

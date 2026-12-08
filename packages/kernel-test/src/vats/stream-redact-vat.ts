@@ -26,9 +26,14 @@ export function buildRootObject(
   let service: ERef<ChatStreamService>;
 
   /**
-   * @yields The plan, a piece at a time, with the names replaced.
+   * @yields Each piece the model writes, beside what the replacer lets out
+   * for it: nothing while the piece could still end in a name, and at the end
+   * what it held back.
    */
-  async function* writeRedacted(): AsyncGenerator<string> {
+  async function* writePieces(): AsyncGenerator<{
+    raw: string;
+    redacted: string;
+  }> {
     const replacer = makeStreamingReplacer({
       Alice: 'Party A',
       Bob: 'Party B',
@@ -36,16 +41,23 @@ export function buildRootObject(
     const plan = makeChatStreamClient(service, model).text({
       messages: [{ role: 'user', content: prompt }],
     });
-    for await (const text of plan) {
-      // Empty when the text could still be the start of a name.
-      const redacted = replacer.push(text);
-      if (redacted) {
-        yield redacted;
-      }
+    for await (const raw of plan) {
+      yield { raw, redacted: replacer.push(raw) };
     }
     const tail = replacer.end();
     if (tail) {
-      yield tail;
+      yield { raw: '', redacted: tail };
+    }
+  }
+
+  /**
+   * @yields The plan, a piece at a time, with the names replaced.
+   */
+  async function* writeRedacted(): AsyncGenerator<string> {
+    for await (const { redacted } of writePieces()) {
+      if (redacted) {
+        yield redacted;
+      }
     }
   }
 
@@ -66,6 +78,17 @@ export function buildRootObject(
      */
     async writePlan() {
       return makeIteratorRef(writeRedacted());
+    },
+
+    /**
+     * Ask the model for the plan, and hand out both the text it writes and
+     * the text with the names replaced, piece by piece.
+     *
+     * @returns A reader of `{ raw, redacted }` pieces, where `redacted` is
+     * empty while the replacer holds text back.
+     */
+    async streamPlan() {
+      return makeIteratorRef(writePieces());
     },
   });
 }

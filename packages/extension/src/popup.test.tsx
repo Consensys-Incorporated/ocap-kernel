@@ -12,6 +12,7 @@ vi.mock('react-dom/client', () => ({
 
 vi.mock('@consensys/kernel-ui', () => ({
   App: vi.fn(() => null),
+  StreamDemo: vi.fn(() => null),
 }));
 
 describe('popup', () => {
@@ -30,6 +31,12 @@ describe('popup', () => {
     const renderArgs = mockRender.mock.calls[0];
     expect(renderArgs).toBeDefined();
     expect(renderArgs?.[0]).toBeDefined();
-    expect((renderArgs?.[0] as unknown as React.ReactElement)?.type).toBe(App);
+    const element = renderArgs?.[0] as unknown as React.ReactElement<{
+      extraTabs: { value: string }[];
+    }>;
+    expect(element?.type).toBe(App);
+    expect(element?.props.extraTabs.map(({ value }) => value)).toStrictEqual([
+      'stream-demo',
+    ]);
   });
 });

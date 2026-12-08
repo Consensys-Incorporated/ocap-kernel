@@ -40,13 +40,50 @@ export async function* readPlan(
   kernel: Kernel,
   rootKref: KRef,
 ): AsyncGenerator<string> {
-  const reader = kunser(await kernel.queueMessage(rootKref, 'writePlan', []));
+  yield* readReader<string>({ kernel, rootKref, method: 'writePlan' });
+}
+
+/**
+ * Have the demo vat stream its plan, and read each piece the model writes
+ * beside the vat's redaction of it.
+ *
+ * @param kernel - The kernel running the demo subcluster.
+ * @param rootKref - The demo vat's root.
+ * @yields Each `{ raw, redacted }` piece.
+ */
+export async function* readPieces(
+  kernel: Kernel,
+  rootKref: KRef,
+): AsyncGenerator<{ raw: string; redacted: string }> {
+  yield* readReader({ kernel, rootKref, method: 'streamPlan' });
+}
+
+/**
+ * Read the reader that a method of the demo vat's root hands out. Leaving the
+ * loop early returns the vat's reader.
+ *
+ * @param options - Options.
+ * @param options.kernel - The kernel running the demo subcluster.
+ * @param options.rootKref - The demo vat's root.
+ * @param options.method - The root's method that hands out the reader.
+ * @yields Each value the reader yields.
+ */
+async function* readReader<Value>({
+  kernel,
+  rootKref,
+  method,
+}: {
+  kernel: Kernel;
+  rootKref: KRef;
+  method: string;
+}): AsyncGenerator<Value> {
+  const reader = kunser(await kernel.queueMessage(rootKref, method, []));
   const kref = krefOf(reader as SlotValue);
   const call = async (
-    method: 'next' | 'return',
-  ): Promise<IteratorResult<string, undefined>> =>
-    kunser(await kernel.queueMessage(kref, method, [])) as IteratorResult<
-      string,
+    readerMethod: 'next' | 'return',
+  ): Promise<IteratorResult<Value, undefined>> =>
+    kunser(await kernel.queueMessage(kref, readerMethod, [])) as IteratorResult<
+      Value,
       undefined
     >;
 

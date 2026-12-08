@@ -17,6 +17,7 @@ const makeMockPanelContext = (
 ): PanelContextType => ({
   status,
   callKernelMethod: vi.fn(),
+  callKernelMethodQuietly: vi.fn(),
   logMessage: vi.fn(),
   messageContent: '',
   setMessageContent: vi.fn(),

@@ -28,6 +28,7 @@ describe('useKernelActions', () => {
     const { usePanelContext } = await import('../context/PanelContext.tsx');
     vi.mocked(usePanelContext).mockReturnValue({
       callKernelMethod: mockSendMessage,
+      callKernelMethodQuietly: vi.fn(),
       logMessage: mockLogMessage,
       messageContent: mockMessageContent,
       setMessageContent: vi.fn(),

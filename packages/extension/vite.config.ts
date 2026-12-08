@@ -54,6 +54,7 @@ export default defineConfig(({ mode }) => {
       'process.env.LMS_BASE_URL': JSON.stringify(
         process.env.LMS_BASE_URL ?? 'http://localhost:11434',
       ),
+      'process.env.LMS_MODEL': JSON.stringify(process.env.LMS_MODEL ?? ''),
     },
     resolve: {
       alias: isDev ? getPackageDevAliases(rootDir, pkg.dependencies) : [],
@@ -95,6 +96,13 @@ export default defineConfig(({ mode }) => {
               'packages/kernel-test/src/vats/default/sample-vat.js',
             ),
             output: 'sample-vat.bundle',
+          },
+          {
+            source: path.resolve(
+              rootDir,
+              'packages/kernel-test/src/vats/stream-redact-vat.ts',
+            ),
+            output: 'stream-redact-vat.bundle',
           },
         ],
       }),
