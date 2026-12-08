@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `kernelServices` on `Kernel.make` also takes `{ name, factory, systemOnly? }`, whose `factory` gives each subcluster naming the service an instance of its own. The instance is destroyed with its subcluster, which releases the objects it hosted through the `host` / `release` pair the factory receives; its `destroy` also runs when the kernel stops ([#1352](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1352))
+- The host a per-subcluster service's factory receives also has `handOut(make, label)`, which hosts the object `make` returns and resolves with a reference to it, once the hosting has committed. `make` is given a `release` to keep, of the exported `ReleaseHosted` type ([#1382](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1382))
 
 ## [0.8.0]
 

@@ -14,7 +14,7 @@ export type {
   SubclusterServiceFactory,
   SubclusterServiceInstance,
 } from './services/SubclusterServiceManager.ts';
-export type { ObjectHostFacet } from './services/ObjectHost.ts';
+export type { ObjectHostFacet, ReleaseHosted } from './services/ObjectHost.ts';
 export type {
   Baggage,
   ClusterConfig,

@@ -22,6 +22,8 @@ import { startRemoteComms } from './remotes/kernel/remote-comms.ts';
 import { OcapURLManager } from './remotes/kernel/OcapURLManager.ts';
 import { RemoteManager } from './remotes/kernel/RemoteManager.ts';
 import type { RemoteComms } from './remotes/types.ts';
+import { ObjectHost } from './services/ObjectHost.ts';
+import type { ReleaseHosted } from './services/ObjectHost.ts';
 import { makeKernelStore } from './store/index.ts';
 import type {
   CrankResult,
@@ -399,6 +401,32 @@ async function setUpListener(harness: Harness) {
 }
 
 /**
+ * A host of handed-out objects, as `SubclusterServiceManager` makes for a
+ * per-subcluster service, on the harness's store and queue.
+ *
+ * @param harness - What {@link setUp} returned.
+ * @returns The host's facet, and a function giving the object hosted at a
+ * kref.
+ */
+function setUpObjectHost(harness: Harness) {
+  const { kernelStore, kernelQueue } = harness;
+  const serviceManager = new KernelServiceManager({ kernelStore, kernelQueue });
+  const host = new ObjectHost({
+    owner: 'Service "s1:svc"',
+    kind: 'an object of svc',
+    kernelQueue,
+    registerAnonymous:
+      serviceManager.registerAnonymousKernelObject.bind(serviceManager),
+    releaseAnonymous:
+      serviceManager.releaseAnonymousKernelObject.bind(serviceManager),
+  });
+  return {
+    facet: host.facet(),
+    objectAt: (kref: KRef) => serviceManager.getKernelServiceByKref(kref),
+  };
+}
+
+/**
  * Make `kpid` a promise the peer decides.
  *
  * @param harness - What {@link setUp} returned.
@@ -691,6 +719,62 @@ describe('a writer acting while a crank aborts', () => {
       recorded: kernelStore.getAnonymousKernelObjects(),
       pinned: kernelStore.isObjectPinned(kref),
       routed: connectionAt(kref) !== undefined,
+    }).toStrictEqual({ recorded: [], pinned: false, routed: false });
+  });
+
+  it('handed-out object: it is hosted in a crank of its own', async () => {
+    const harness = await setUp();
+    const { kernelStore, kernelQueue } = harness;
+    const { facet, objectAt } = setUpObjectHost(harness);
+    const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
+    let handedOut: Promise<unknown> | undefined;
+    await abortACrankWhile(harness, async () => {
+      handedOut = facet.handOut(() => harden({}), 'session of s1');
+      await vi.waitFor(() =>
+        expect(enqueueInbox).toHaveBeenCalledWith(
+          'host an object of svc',
+          expect.any(Function),
+        ),
+      );
+      expect(kernelStore.getAnonymousKernelObjects()).toStrictEqual([]);
+    });
+    const kref = krefOf((await handedOut) as SlotValue);
+    expect({
+      recorded: kernelStore.getAnonymousKernelObjects(),
+      pinned: kernelStore.isObjectPinned(kref),
+      routed: objectAt(kref) !== undefined,
+    }).toStrictEqual({ recorded: [kref], pinned: true, routed: true });
+  });
+
+  it('handed-out object release: it is released in a crank of its own', async () => {
+    const harness = await setUp();
+    const { kernelStore, kernelQueue } = harness;
+    const { facet, objectAt } = setUpObjectHost(harness);
+    let release: ReleaseHosted | undefined;
+    // The loop has not started, so this is hosted at once.
+    const handedOut = await facet.handOut((given) => {
+      release = given;
+      return harden({});
+    }, 'session of s1');
+    const kref = krefOf(handedOut as SlotValue);
+    expect(release).toBeTypeOf('function');
+    const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
+    let released: Promise<void> | undefined;
+    await abortACrankWhile(harness, async () => {
+      released = release?.();
+      await vi.waitFor(() =>
+        expect(enqueueInbox).toHaveBeenCalledWith(
+          'release an object of svc',
+          expect.any(Function),
+        ),
+      );
+      expect(kernelStore.isObjectPinned(kref)).toBe(true);
+    });
+    await released;
+    expect({
+      recorded: kernelStore.getAnonymousKernelObjects(),
+      pinned: kernelStore.isObjectPinned(kref),
+      routed: objectAt(kref) !== undefined,
     }).toStrictEqual({ recorded: [], pinned: false, routed: false });
   });
 
