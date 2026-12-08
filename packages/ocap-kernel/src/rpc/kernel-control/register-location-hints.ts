@@ -1,4 +1,4 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
 import { object, array, literal, string } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 

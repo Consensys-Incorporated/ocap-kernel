@@ -47,7 +47,7 @@ RUN npm rebuild node-datachannel
 RUN npm rebuild better-sqlite3
 
 # Build the kernel CLI and wallet bundles
-RUN yarn workspace @metamask/kernel-cli build && \
+RUN yarn workspace @consensys/kernel-cli build && \
     yarn workspace @ocap/evm-wallet-experiment build
 
 # ---------------------------------------------------------------------------

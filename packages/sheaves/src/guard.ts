@@ -6,8 +6,8 @@ import {
   getMethodGuardPayload,
 } from '@endo/patterns';
 import type { InterfaceGuard, MethodGuard, Pattern } from '@endo/patterns';
-import { buildMethodGuard, getGuardAt } from '@metamask/kernel-utils';
-import type { MethodGuardPayload } from '@metamask/kernel-utils';
+import { buildMethodGuard, getGuardAt } from '@consensys/kernel-utils';
+import type { MethodGuardPayload } from '@consensys/kernel-utils';
 
 import type { Section } from './types.ts';
 

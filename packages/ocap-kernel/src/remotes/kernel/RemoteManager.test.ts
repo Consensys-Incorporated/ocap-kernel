@@ -1,6 +1,6 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { delay } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { delay } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 
 import * as remoteComms from './remote-comms.ts';
@@ -1015,7 +1015,7 @@ describe('RemoteManager', () => {
       const remote = await remoteFor(remoteManager, 'new-peer');
       expect(remote).toBeDefined();
       await expect(remote.deliverInbound(message)).rejects.toThrow(
-        'ko1 is not an ERef',
+        'not a valid RRef',
       );
     });
 

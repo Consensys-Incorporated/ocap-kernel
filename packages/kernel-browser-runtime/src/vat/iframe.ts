@@ -1,13 +1,13 @@
-import { makePlatform } from '@metamask/kernel-platforms/browser';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { isJsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import { VatSupervisor } from '@metamask/ocap-kernel';
-import type { VatId } from '@metamask/ocap-kernel';
+import { makePlatform } from '@consensys/kernel-platforms/browser';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { isJsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import { VatSupervisor } from '@consensys/ocap-kernel';
+import type { VatId } from '@consensys/ocap-kernel';
 import {
   MessagePortDuplexStream,
   receiveMessagePort,
-} from '@metamask/streams/browser';
+} from '@consensys/streams/browser';
 
 import { setupConsoleForwarding } from '../utils/console-forwarding.ts';
 

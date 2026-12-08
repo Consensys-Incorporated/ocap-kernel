@@ -1,7 +1,7 @@
 import type { CapData } from '@endo/marshal';
-import { SubclusterNotFoundError } from '@metamask/kernel-errors';
-import { isCapData } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { SubclusterNotFoundError } from '@consensys/kernel-errors';
+import { isCapData } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 
 import type { IOManager } from '../io/IOManager.ts';
 import { attempt } from '../KernelQueue.ts';

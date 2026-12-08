@@ -1,4 +1,4 @@
-import type { ChatResult } from '@metamask/kernel-language-model-service';
+import type { ChatResult } from '@consensys/kernel-language-model-service';
 
 import { ChatTurn } from './messages.ts';
 import type { Action } from './messages.ts';

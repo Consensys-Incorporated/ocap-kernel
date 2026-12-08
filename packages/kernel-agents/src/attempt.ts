@@ -1,5 +1,5 @@
-import { SampleGenerationError } from '@metamask/kernel-errors';
-import type { Logger } from '@metamask/logger';
+import { SampleGenerationError } from '@consensys/kernel-errors';
+import type { Logger } from '@consensys/logger';
 
 import type { Message, MessageTypeBase } from './types/messages.ts';
 import type { PREP, Progress, Query, SampleResponse } from './types.ts';

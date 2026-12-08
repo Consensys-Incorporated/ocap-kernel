@@ -172,7 +172,7 @@ export default defineConfig({
         // We have been hoisted by our own petard in the past.
         'import/no-cycle': ['error', { ignoreExternal: true, maxDepth: 3 }],
 
-        // We use unassigned imports for e.g. `import '@metamask/kernel-shims/endoify'`.
+        // We use unassigned imports for e.g. `import '@consensys/kernel-shims/endoify'`.
         'import/no-unassigned-import': 'off',
 
         // Equivalent to the MetaMask config except that we allow the "in"

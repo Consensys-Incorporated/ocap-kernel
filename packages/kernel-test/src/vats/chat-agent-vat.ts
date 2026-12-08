@@ -1,4 +1,4 @@
-import { makeChatClient } from '@metamask/kernel-language-model-service';
+import { makeChatClient } from '@consensys/kernel-language-model-service';
 import { makeChatAgent } from '@ocap/kernel-agents/chat';
 
 import { makeAgentRoot } from '../agent-root.ts';

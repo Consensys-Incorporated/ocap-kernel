@@ -1,6 +1,6 @@
-import type { LanguageModel } from '@metamask/kernel-language-model-service';
-import { mergeDisjointRecords } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import type { LanguageModel } from '@consensys/kernel-language-model-service';
+import { mergeDisjointRecords } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 
 import { doAttempt } from './attempt.ts';
 import { TaskManager } from './task.ts';

@@ -72,6 +72,12 @@ describe('KernelQueue', () => {
       getGCActions: vi.fn().mockReturnValue([]),
       startCrank: vi.fn(),
       endCrank: vi.fn(),
+      // Counted from the calls, so a test that replaces either still opens the crank.
+      isInCrank: vi.fn(
+        () =>
+          vi.mocked(kernelStore.startCrank).mock.calls.length >
+          vi.mocked(kernelStore.endCrank).mock.calls.length,
+      ),
       incrementCrankNumber: vi.fn(),
       createCrankSavepoint: vi.fn(),
       rollbackCrank: vi.fn(),
@@ -1549,6 +1555,7 @@ describe('KernelQueue', () => {
         resolve: resolveHandler,
         reject: rejectHandler,
       });
+      kernelStore.startCrank();
       kernelQueue.resolvePromises(endpointId, [resolution], false);
       expect(kernelStore.incrementRefCount).toHaveBeenCalledWith(
         'ko1',
@@ -1574,9 +1581,7 @@ describe('KernelQueue', () => {
         false,
         { body: 'resolved value', slots: ['ko1'] },
       );
-      // Kernel subscription callback is NOT called immediately - deferred to flush
       expect(resolveHandler).not.toHaveBeenCalled();
-      // Subscription is still registered, will be invoked during flush
       expect(kernelQueue.subscriptions.has(kpid)).toBe(true);
     });
 
@@ -1601,6 +1606,7 @@ describe('KernelQueue', () => {
         reject: rejectHandler,
       });
       const insistEndpointIdSpy = vi.spyOn(types, 'insistEndpointId');
+      kernelStore.startCrank();
       kernelQueue.resolvePromises(undefined, [resolution], false);
       expect(insistEndpointIdSpy).not.toHaveBeenCalled();
       expect(kernelStore.incrementRefCount).toHaveBeenCalledWith(
@@ -1622,7 +1628,6 @@ describe('KernelQueue', () => {
         false,
         resolution[2],
       );
-      // Kernel subscription callback is NOT called immediately - deferred to flush
       expect(resolveHandler).not.toHaveBeenCalled();
       expect(kernelQueue.subscriptions.has(kpid)).toBe(true);
       insistEndpointIdSpy.mockRestore();
@@ -1649,6 +1654,7 @@ describe('KernelQueue', () => {
         resolve: resolveHandler,
         reject: rejectHandler,
       });
+      kernelStore.startCrank();
       kernelQueue.resolvePromises(endpointId, [resolution], false);
       // No notifications buffered because no subscribers
       expect(kernelStore.bufferCrankOutput).not.toHaveBeenCalled();
@@ -1657,7 +1663,6 @@ describe('KernelQueue', () => {
         false,
         resolution[2],
       );
-      // Kernel subscription callback is NOT called immediately - deferred to flush
       expect(resolveHandler).not.toHaveBeenCalled();
       expect(kernelQueue.subscriptions.has(kpid)).toBe(true);
     });
@@ -1709,7 +1714,35 @@ describe('KernelQueue', () => {
   });
 
   describe('abort with terminate', () => {
-    it('rejects the JS subscription for the aborted send item', async () => {
+    const terminateInfo = { body: '"vat terminated"', slots: [] };
+
+    it.each<[string, () => void, unknown]>([
+      [
+        'rejects the caller of the aborted send once the crank commits',
+        // Thrown by the next crank, so that this one commits.
+        (): void => {
+          (kernelStore.startCrank as unknown as MockInstance)
+            .mockImplementationOnce(() => undefined)
+            .mockImplementation(() => {
+              throw new Error(KILL_RUN_LOOP);
+            });
+        },
+        terminateInfo,
+      ],
+      [
+        'tells the caller the run loop died when the crank throws',
+        (): void => {
+          (
+            kernelStore.collectGarbage as unknown as MockInstance
+          ).mockImplementation(() => {
+            throw new Error(KILL_RUN_LOOP);
+          });
+        },
+        expect.objectContaining({
+          message: expect.stringContaining('Kernel run loop died'),
+        }),
+      ],
+    ])('%s', async (_what, arrange, told) => {
       const rejectSpy = vi.fn();
       kernelQueue.subscriptions.set(asKRef('kp99'), {
         resolve: vi.fn(),
@@ -1719,10 +1752,6 @@ describe('KernelQueue', () => {
         type: 'send',
         target: asKRef('ko123'),
         message: { result: 'kp99' } as KernelMessage,
-      };
-      const terminateInfo = {
-        body: '"vat terminated"',
-        slots: [],
       };
       (kernelStore.runQueueLength as unknown as MockInstance)
         .mockReturnValueOnce(1)
@@ -1734,14 +1763,19 @@ describe('KernelQueue', () => {
         abort: true,
         terminate: { vatId: 'v1', info: terminateInfo },
       });
-      (
-        kernelStore.collectGarbage as unknown as MockInstance
-      ).mockImplementation(() => {
-        throw new Error(KILL_RUN_LOOP);
-      });
+      let rejectedBeforeCommit: boolean | undefined;
+      (kernelStore.endCrank as unknown as MockInstance).mockImplementationOnce(
+        () => {
+          rejectedBeforeCommit = rejectSpy.mock.calls.length > 0;
+        },
+      );
+      arrange();
+
       await expect(kernelQueue.run(deliver)).rejects.toThrow(KILL_RUN_LOOP);
+
       expect(kernelStore.rollbackCrank).toHaveBeenCalledWith('delivery');
-      expect(rejectSpy).toHaveBeenCalledWith(terminateInfo);
+      expect(rejectedBeforeCommit).toBe(false);
+      expect(rejectSpy).toHaveBeenCalledExactlyOnceWith(told);
       expect(kernelQueue.subscriptions.has(asKRef('kp99'))).toBe(false);
     });
 
@@ -2023,36 +2057,6 @@ describe('KernelQueue', () => {
         firstCallTo(kernelStore.flushCrankBuffer),
       );
     });
-
-    it('leaves an external caller unanswered when the audit fires', async () => {
-      const resolveSpy = vi.fn();
-      kernelQueue.subscriptions.set(asKRef('kp1'), {
-        resolve: resolveSpy,
-        reject: vi.fn(),
-      });
-      (kernelStore.flushCrankBuffer as unknown as MockInstance).mockReturnValue(
-        [{ type: 'notify', endpointId: 'v1', kpid: 'kp1' }],
-      );
-      (
-        kernelStore.assertRefCountsIfAuditing as unknown as MockInstance
-      ).mockImplementation(() => {
-        throw new Error('reference count invariant violated');
-      });
-      (
-        kernelStore.runQueueLength as unknown as MockInstance
-      ).mockReturnValueOnce(1);
-      (kernelStore.dequeueRun as unknown as MockInstance).mockReturnValueOnce({
-        type: 'send',
-        target: 'ko123',
-        message: {} as KernelMessage,
-      });
-
-      await expect(kernelQueue.run(vi.fn())).rejects.toThrow(
-        'reference count invariant violated',
-      );
-
-      expect(resolveSpy).not.toHaveBeenCalled();
-    });
   });
 
   describe('one-item-per-crank', () => {
@@ -2147,90 +2151,132 @@ describe('KernelQueue', () => {
     });
   });
 
-  describe('invokeKernelSubscription', () => {
-    it('calls reject for rejected promises', async () => {
-      const rejectSpy = vi.fn();
-      const resolveSpy = vi.fn();
-      kernelQueue.subscriptions.set(asKRef('kp1'), {
-        resolve: resolveSpy,
-        reject: rejectSpy,
-      });
-      const rejectedValue = { body: '"error"', slots: [] };
-      (kernelStore.flushCrankBuffer as unknown as MockInstance).mockReturnValue(
-        [{ type: 'notify', endpointId: 'v1', kpid: 'kp1' }],
-      );
-      (kernelStore.getKernelPromise as unknown as MockInstance).mockReturnValue(
-        {
-          state: 'rejected',
-          value: rejectedValue,
-        },
-      );
-      const mockItem: RunQueueItem = {
-        type: 'send',
-        target: asKRef('ko1'),
-        message: {} as KernelMessage,
-      };
-      (kernelStore.runQueueLength as unknown as MockInstance)
-        .mockReturnValueOnce(1)
-        .mockReturnValue(0);
-      (kernelStore.dequeueRun as unknown as MockInstance).mockReturnValueOnce(
-        mockItem,
-      );
-      const deliver = vi.fn().mockResolvedValue(undefined);
-      // The second crank, so the first runs to its flush: the subscription
-      // callbacks come after the audit now.
-      (kernelStore.startCrank as unknown as MockInstance)
-        .mockImplementationOnce(() => undefined)
-        .mockImplementation(() => {
-          throw new Error(KILL_RUN_LOOP);
+  describe('answering kernel subscriptions', () => {
+    it.each([
+      { how: 'resolve', immediate: false },
+      { how: 'reject', immediate: false },
+      { how: 'resolve', immediate: true },
+    ] as const)(
+      'calls $how once the crank commits (immediate: $immediate)',
+      async ({ how, immediate }) => {
+        const spies = { resolve: vi.fn(), reject: vi.fn() };
+        kernelQueue.subscriptions.set(asKRef('kp1'), spies);
+        const value = { body: '"answer"', slots: [] };
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockReturnValue({
+          state: 'unresolved',
+          decider: 'v1',
+          subscribers: [],
         });
+        // A vat subscribes too, and its notify is flushed inside the crank.
+        (
+          kernelStore.flushCrankBuffer as unknown as MockInstance
+        ).mockReturnValueOnce([
+          { type: 'notify', endpointId: 'v2', kpid: 'kp1' },
+        ]);
+        let answeredBeforeCommit: boolean | undefined;
+        (
+          kernelStore.endCrank as unknown as MockInstance
+        ).mockImplementationOnce(() => {
+          answeredBeforeCommit = spies[how].mock.calls.length > 0;
+        });
+
+        await runACrankWhile(() =>
+          kernelQueue.resolvePromises(
+            v1,
+            [[asKRef('kp1'), how === 'reject', value]],
+            immediate,
+          ),
+        );
+
+        expect(answeredBeforeCommit).toBe(false);
+        expect(spies[how]).toHaveBeenCalledExactlyOnceWith(value);
+        expect(
+          spies[how === 'resolve' ? 'reject' : 'resolve'],
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it('calls resolve before an afterCommit that kills the run loop', async () => {
+      const resolve = vi.fn();
+      const reject = vi.fn();
+      kernelQueue.subscriptions.set(asKRef('kp1'), { resolve, reject });
+      const value = { body: '"answer"', slots: [] };
+      (kernelStore.getKernelPromise as unknown as MockInstance).mockReturnValue(
+        { state: 'unresolved', decider: 'v1', subscribers: [] },
+      );
+      (
+        kernelStore.runQueueLength as unknown as MockInstance
+      ).mockReturnValueOnce(1);
+      (kernelStore.dequeueRun as unknown as MockInstance).mockReturnValueOnce({
+        type: 'send',
+        target: 'ko1',
+        message: {} as KernelMessage,
+      });
+      const deliver = vi.fn().mockImplementation(async () => {
+        kernelQueue.resolvePromises(v1, [[asKRef('kp1'), false, value]], false);
+        return {
+          afterCommit: async () => {
+            throw new Error(KILL_RUN_LOOP);
+          },
+        };
+      });
+
       await expect(kernelQueue.run(deliver)).rejects.toThrow(KILL_RUN_LOOP);
-      expect(rejectSpy).toHaveBeenCalledWith(rejectedValue);
-      expect(resolveSpy).not.toHaveBeenCalled();
+
+      expect(resolve).toHaveBeenCalledExactlyOnceWith(value);
+      expect(reject).not.toHaveBeenCalled();
     });
 
-    it('calls resolve for fulfilled promises', async () => {
-      const rejectSpy = vi.fn();
-      const resolveSpy = vi.fn();
-      kernelQueue.subscriptions.set(asKRef('kp1'), {
-        resolve: resolveSpy,
-        reject: rejectSpy,
-      });
-      const fulfilledValue = { body: '"ok"', slots: [] };
-      (kernelStore.flushCrankBuffer as unknown as MockInstance).mockReturnValue(
-        [{ type: 'notify', endpointId: 'v1', kpid: 'kp1' }],
-      );
+    it('tells the caller the run loop died when reading its hold fails', async () => {
+      const spies = { resolve: vi.fn(), reject: vi.fn() };
+      kernelQueue.subscriptions.set(asKRef('kp1'), spies);
       (kernelStore.getKernelPromise as unknown as MockInstance).mockReturnValue(
-        {
-          state: 'fulfilled',
-          value: fulfilledValue,
-        },
+        { state: 'unresolved', decider: 'v1', subscribers: [] },
       );
-      const mockItem: RunQueueItem = {
-        type: 'send',
-        target: asKRef('ko1'),
-        message: {} as KernelMessage,
-      };
-      (kernelStore.runQueueLength as unknown as MockInstance)
-        .mockReturnValueOnce(1)
-        .mockReturnValue(0);
-      (kernelStore.dequeueRun as unknown as MockInstance).mockReturnValueOnce(
-        mockItem,
-      );
-      const deliver = vi.fn().mockResolvedValue(undefined);
-      // The second crank, so the first runs to its flush: the subscription
-      // callbacks come after the audit now.
-      (kernelStore.startCrank as unknown as MockInstance)
-        .mockImplementationOnce(() => undefined)
-        .mockImplementation(() => {
-          throw new Error(KILL_RUN_LOOP);
+      const fault = new Error('store fault');
+      // The crank reads it once too; the fault is for the read after the commit.
+      (kernelStore.isResultHeld as unknown as MockInstance)
+        .mockReturnValueOnce(false)
+        .mockImplementationOnce(() => {
+          throw fault;
         });
-      await expect(kernelQueue.run(deliver)).rejects.toThrow(KILL_RUN_LOOP);
-      expect(resolveSpy).toHaveBeenCalledWith(fulfilledValue);
-      expect(rejectSpy).not.toHaveBeenCalled();
+
+      await runACrankWhile(
+        () =>
+          kernelQueue.resolvePromises(
+            v1,
+            [[asKRef('kp1'), false, { body: '"answer"', slots: [] }]],
+            false,
+          ),
+        { diesOf: fault },
+      );
+
+      expect(spies.reject).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          message: expect.stringContaining('Kernel run loop died'),
+        }),
+      );
     });
 
-    it('answers a subscription whose promise was collected before the flush', async () => {
+    it('calls resolve at once when no crank is open', () => {
+      const resolve = vi.fn();
+      kernelQueue.subscriptions.set(asKRef('kp1'), {
+        resolve,
+        reject: vi.fn(),
+      });
+      const value = { body: '"answer"', slots: [] };
+      (kernelStore.getKernelPromise as unknown as MockInstance).mockReturnValue(
+        { state: 'unresolved', decider: 'v1', subscribers: [] },
+      );
+
+      kernelQueue.resolvePromises(v1, [[asKRef('kp1'), false, value]], false);
+
+      expect(resolve).toHaveBeenCalledExactlyOnceWith(value);
+    });
+
+    it('answers a subscription whose promise was collected before the commit', async () => {
       const resolveSpy = vi.fn();
       kernelQueue.subscriptions.set(asKRef('kp1'), {
         resolve: resolveSpy,
@@ -2260,7 +2306,7 @@ describe('KernelQueue', () => {
         message: {} as KernelMessage,
       });
       // The vat resolves the promise mid-crank, so the answer waits for the
-      // flush.
+      // commit.
       const deliver = vi.fn().mockImplementation(async () => {
         kernelQueue.resolvePromises(
           v1,

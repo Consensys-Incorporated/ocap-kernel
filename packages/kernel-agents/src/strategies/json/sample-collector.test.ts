@@ -1,6 +1,6 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
 
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { makeSampleCollector } from './sample-collector.ts';

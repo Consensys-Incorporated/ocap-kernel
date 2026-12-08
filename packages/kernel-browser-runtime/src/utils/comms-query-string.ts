@@ -1,5 +1,5 @@
-import { Logger } from '@metamask/logger';
-import type { RemoteCommsOptions } from '@metamask/ocap-kernel';
+import { Logger } from '@consensys/logger';
+import type { RemoteCommsOptions } from '@consensys/ocap-kernel';
 import { array, integer, is, min, string } from '@metamask/superstruct';
 
 /**

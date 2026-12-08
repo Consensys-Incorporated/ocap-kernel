@@ -1,4 +1,4 @@
-import type { Tool } from '@metamask/kernel-language-model-service';
+import type { Tool } from '@consensys/kernel-language-model-service';
 
 import type { ChatPrompt, State } from './messages.ts';
 import { extractCapabilitySchemas } from '../../capabilities/capability.ts';

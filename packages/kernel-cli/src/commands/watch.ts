@@ -1,6 +1,6 @@
 import { makePromiseKit } from '@endo/promise-kit';
 import type { PromiseKit } from '@endo/promise-kit';
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import { watch } from 'chokidar';
 import type { FSWatcher, MatchFunction } from 'chokidar';
 import { unlink } from 'node:fs/promises';

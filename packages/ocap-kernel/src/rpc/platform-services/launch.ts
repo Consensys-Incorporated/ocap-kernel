@@ -1,4 +1,4 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
 import { literal, object } from '@metamask/superstruct';
 
 import { VatIdStruct, VatConfigStruct } from '../../types.ts';

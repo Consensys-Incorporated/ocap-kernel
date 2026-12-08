@@ -1,9 +1,9 @@
 import { E } from '@endo/eventual-send';
 import { M } from '@endo/patterns';
-import { makeDiscoverableExo } from '@metamask/kernel-utils/discoverable';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import { Logger } from '@metamask/logger';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDiscoverableExo } from '@consensys/kernel-utils/discoverable';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import { Logger } from '@consensys/logger';
+import type { Baggage } from '@consensys/ocap-kernel';
 import type { SignedAuthorization } from 'viem';
 
 import {

@@ -1,6 +1,6 @@
 import { E } from '@endo/eventual-send';
 import type { ERef } from '@endo/eventual-send';
-import { ifDefined } from '@metamask/kernel-utils';
+import { ifDefined } from '@consensys/kernel-utils';
 
 import type {
   ChatParams,

@@ -1,9 +1,9 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import type {
   KRef,
   SubclusterId,
   SubclusterLaunchResult,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import type { Json } from '@metamask/utils';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 

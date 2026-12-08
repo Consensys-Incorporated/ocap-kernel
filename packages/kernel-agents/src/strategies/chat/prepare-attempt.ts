@@ -1,5 +1,5 @@
-import type { ChatResult } from '@metamask/kernel-language-model-service';
-import type { Logger } from '@metamask/logger';
+import type { ChatResult } from '@consensys/kernel-language-model-service';
+import type { Logger } from '@consensys/logger';
 
 import { makeEvaluator } from './evaluator.ts';
 import { ChatTurn } from './messages.ts';

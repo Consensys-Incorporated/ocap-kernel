@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 
 import type { Message, MessageTypeBase } from './messages.ts';
 import type { Context, Experience, Objective } from './task.ts';

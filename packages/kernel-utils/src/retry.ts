@@ -1,4 +1,4 @@
-import { AbortError } from '@metamask/kernel-errors';
+import { AbortError } from '@consensys/kernel-errors';
 
 import { abortableDelay } from './misc.ts';
 

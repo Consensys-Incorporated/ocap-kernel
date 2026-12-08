@@ -5,8 +5,8 @@ import type {
   KRef,
   SubclusterId,
   VatId,
-} from '@metamask/ocap-kernel';
-import { makeKernelFacet, kslot } from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
+import { makeKernelFacet, kslot } from '@consensys/ocap-kernel';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { makeKernelCapTP } from './kernel-captp.ts';

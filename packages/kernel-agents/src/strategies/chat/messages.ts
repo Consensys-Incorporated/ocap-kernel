@@ -2,7 +2,7 @@ import type {
   ChatMessage,
   ChatResult,
   Tool,
-} from '@metamask/kernel-language-model-service';
+} from '@consensys/kernel-language-model-service';
 
 import { Message } from '../../types/messages.ts';
 

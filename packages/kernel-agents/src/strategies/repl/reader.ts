@@ -1,5 +1,5 @@
-import { SampleGenerationError } from '@metamask/kernel-errors';
-import type { Logger } from '@metamask/logger';
+import { SampleGenerationError } from '@consensys/kernel-errors';
+import type { Logger } from '@consensys/logger';
 
 import { ifDefined, withAbort, gatherStreamingResponse } from '../../utils.ts';
 import { StatementMessage } from './messages.ts';

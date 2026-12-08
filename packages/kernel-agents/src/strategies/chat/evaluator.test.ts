@@ -1,5 +1,5 @@
-import type { ToolCall } from '@metamask/kernel-language-model-service';
-import { S } from '@metamask/kernel-utils';
+import type { ToolCall } from '@consensys/kernel-language-model-service';
+import { S } from '@consensys/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 import { makeEvaluator } from './evaluator.ts';

@@ -1,5 +1,5 @@
 import { makePromiseKit } from '@endo/promise-kit';
-import { delay } from '@metamask/kernel-utils';
+import { delay } from '@consensys/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 import {

@@ -2,7 +2,7 @@
 
 OpenClaw plugin that lets an LLM agent discover and consume services via a
 service matcher, using the contact protocol from
-`@metamask/service-discovery-types`.
+`@ocap/service-discovery-types`.
 
 ## Install
 

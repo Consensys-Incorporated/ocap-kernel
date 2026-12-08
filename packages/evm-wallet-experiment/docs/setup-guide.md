@@ -418,9 +418,9 @@ From the monorepo root:
 
 ```bash
 yarn install
-yarn workspace @metamask/ocap-kernel build
-yarn workspace @metamask/kernel-node-runtime build
-yarn workspace @metamask/kernel-cli build
+yarn workspace @consensys/ocap-kernel build
+yarn workspace @consensys/kernel-node-runtime build
+yarn workspace @consensys/kernel-cli build
 yarn workspace @ocap/evm-wallet-experiment build
 ```
 

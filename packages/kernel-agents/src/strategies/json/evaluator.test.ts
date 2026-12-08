@@ -1,4 +1,4 @@
-import { S } from '@metamask/kernel-utils';
+import { S } from '@consensys/kernel-utils';
 import { describe, it, expect } from 'vitest';
 
 import { makeEvaluator } from './evaluator.ts';

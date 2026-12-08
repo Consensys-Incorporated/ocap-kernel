@@ -1,6 +1,6 @@
-import type { ToolCall } from '@metamask/kernel-language-model-service';
-import { parseToolArguments } from '@metamask/kernel-language-model-service/utils/parse-tool-arguments';
-import type { Logger } from '@metamask/logger';
+import type { ToolCall } from '@consensys/kernel-language-model-service';
+import { parseToolArguments } from '@consensys/kernel-language-model-service/utils/parse-tool-arguments';
+import type { Logger } from '@consensys/logger';
 
 import { ChatTurn, ToolResults } from './messages.ts';
 import type { Action, Observation, State } from './messages.ts';

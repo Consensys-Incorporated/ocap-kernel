@@ -1,7 +1,7 @@
 import { GET_INTERFACE_GUARD } from '@endo/exo';
 import { M, getInterfaceGuardPayload } from '@endo/patterns';
-import { GET_DESCRIPTION } from '@metamask/kernel-utils';
-import type { MethodSchema } from '@metamask/kernel-utils';
+import { GET_DESCRIPTION } from '@consensys/kernel-utils';
+import type { MethodSchema } from '@consensys/kernel-utils';
 import { describe, it, expect } from 'vitest';
 
 import { collectSheafGuard } from './guard.ts';

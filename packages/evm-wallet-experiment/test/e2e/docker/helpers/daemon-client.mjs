@@ -1,7 +1,7 @@
 /* oxlint-disable */
-import { readLine, writeLine } from '@metamask/kernel-node-runtime/daemon';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import { kunser } from '@metamask/ocap-kernel';
+import { readLine, writeLine } from '@consensys/kernel-node-runtime/daemon';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { kunser } from '@consensys/ocap-kernel';
 import * as net from 'node:net';
 
 let rpcId = 0;
