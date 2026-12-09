@@ -1,49 +1,25 @@
-import type {
-  ChatMessage,
-  ChatResult,
-} from '@consensys/kernel-language-model-service';
 import { describe, it, expect, vi } from 'vitest';
 
-import type { BoundChat } from './session.ts';
+import type { BoundChatStream } from './session.ts';
 import { startTask } from './task.ts';
 import type { AgentEvent, FsExo } from './types.ts';
+import { makeStreamingChat } from '../../test/streaming-chat.ts';
+import type { StreamedReply } from '../../test/streaming-chat.ts';
 
-const reply = (message: Omit<ChatMessage & { role: 'assistant' }, 'role'>) =>
-  ({
-    id: 'r',
-    model: 'm',
-    choices: [
-      {
-        message: { role: 'assistant', ...message },
-        index: 0,
-        finish_reason: 'stop',
-      },
-    ],
-    usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
-  }) as ChatResult;
+const reply = (text: string): StreamedReply => ({ content: [text] });
 
-const writeCall = reply({
-  content: null,
-  tool_calls: [
+const writeCall: StreamedReply = {
+  toolCalls: [
     {
       id: 'c1',
-      type: 'function',
-      function: {
-        name: 'write_file',
-        arguments: JSON.stringify({ path: '/a/out.txt', content: 'hi' }),
-      },
+      name: 'write_file',
+      args: { path: '/a/out.txt', content: 'hi' },
     },
   ],
-});
+};
 
-const makeChat = (replies: ChatResult[]): BoundChat =>
-  vi.fn(async () => {
-    const next = replies.shift();
-    if (!next) {
-      throw new Error('no more replies');
-    }
-    return next;
-  });
+const makeChat = (replies: StreamedReply[]): BoundChatStream =>
+  makeStreamingChat(replies).chatStream;
 
 const makeFs = (): FsExo => ({
   readFile: vi.fn(),
@@ -76,7 +52,7 @@ const readUntil = async (
 describe('startTask', () => {
   it('runs the first message, then a follow-up', async () => {
     const task = startTask({
-      chat: makeChat([reply({ content: 'One.' }), reply({ content: 'Two.' })]),
+      chatStream: makeChat([reply('One.'), reply('Two.')]),
       directories: [],
       permissions: {},
       message: 'First',
@@ -89,12 +65,14 @@ describe('startTask', () => {
     expect({ first, second }).toStrictEqual({
       first: [
         { type: 'user', text: 'First' },
-        { type: 'assistant', text: 'One.' },
+        { type: 'reply', text: 'One.' },
+        { type: 'step-end' },
         { type: 'turn-end' },
       ],
       second: [
         { type: 'user', text: 'Second' },
-        { type: 'assistant', text: 'Two.' },
+        { type: 'reply', text: 'Two.' },
+        { type: 'step-end' },
         { type: 'turn-end' },
       ],
     });
@@ -102,7 +80,7 @@ describe('startTask', () => {
 
   it('refuses a follow-up while the agent is answering', () => {
     const task = startTask({
-      chat: makeChat([reply({ content: 'One.' })]),
+      chatStream: makeChat([reply('One.')]),
       directories: [],
       permissions: {},
       message: 'First',
@@ -116,7 +94,7 @@ describe('startTask', () => {
   it('waits for the answer to an approval request', async () => {
     const fs = makeFs();
     const task = startTask({
-      chat: makeChat([writeCall, reply({ content: 'Wrote it.' })]),
+      chatStream: makeChat([writeCall, reply('Wrote it.')]),
       directories: [{ path: '/a', fs }],
       permissions: { '/a': { read: 'on', write: 'ask' } },
       message: 'Write hi',
@@ -137,14 +115,14 @@ describe('startTask', () => {
         op: 'write',
         path: '/a/out.txt',
       },
-      rest: ['approval', 'tool-result', 'assistant', 'turn-end'],
+      rest: ['approval', 'tool-result', 'reply', 'step-end', 'turn-end'],
       written: [[['a', 'out.txt'], 'hi', 'utf8']],
     });
   });
 
   it('refuses an answer to no request', () => {
     const task = startTask({
-      chat: makeChat([reply({ content: 'One.' })]),
+      chatStream: makeChat([reply('One.')]),
       directories: [],
       permissions: {},
       message: 'First',
@@ -158,7 +136,7 @@ describe('startTask', () => {
   it('declines waiting requests and ends the events on close', async () => {
     const fs = makeFs();
     const task = startTask({
-      chat: makeChat([writeCall, reply({ content: 'Could not.' })]),
+      chatStream: makeChat([writeCall, reply('Could not.')]),
       directories: [{ path: '/a', fs }],
       permissions: { '/a': { read: 'on', write: 'ask' } },
       message: 'Write hi',
@@ -179,7 +157,7 @@ describe('startTask', () => {
 
   it('reports a failed turn as an error', async () => {
     const task = startTask({
-      chat: makeChat([]),
+      chatStream: makeChat([]),
       directories: [],
       permissions: {},
       message: 'First',

@@ -11,10 +11,16 @@ export type Mode = 'on' | 'ask' | 'off';
 /** What a task may do in each shared directory, by its path. */
 export type Permissions = Record<string, { read: Mode; write: Mode }>;
 
-/** What happens in a task, as the harness reports it. */
+/**
+ * What happens in a task, as the harness reports it. The model's thinking and
+ * reply stream in pieces: consecutive `thinking` or `reply` events continue
+ * one another, until a `step-end`.
+ */
 export type AgentEvent =
   | { type: 'user'; text: string }
-  | { type: 'assistant'; text: string }
+  | { type: 'thinking'; text: string }
+  | { type: 'reply'; text: string }
+  | { type: 'step-end' }
   | {
       type: 'tool-call';
       id: string;

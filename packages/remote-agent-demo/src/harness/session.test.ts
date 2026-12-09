@@ -1,53 +1,8 @@
-import type {
-  ChatMessage,
-  ChatResult,
-} from '@consensys/kernel-language-model-service';
 import { describe, it, expect, vi } from 'vitest';
 
 import { makeAgentSession } from './session.ts';
-import type { BoundChat } from './session.ts';
 import type { AgentEvent, AgentTool } from './types.ts';
-
-/**
- * @param message - The assistant's reply.
- * @returns A chat result carrying it.
- */
-const reply = (message: Omit<ChatMessage & { role: 'assistant' }, 'role'>) =>
-  ({
-    id: 'r',
-    model: 'm',
-    choices: [
-      {
-        message: { role: 'assistant', ...message },
-        index: 0,
-        finish_reason: 'stop',
-      },
-    ],
-    usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
-  }) as ChatResult;
-
-const toolCall = (id: string, name: string, args: object) => ({
-  id,
-  type: 'function' as const,
-  function: { name, arguments: JSON.stringify(args) },
-});
-
-/**
- * @param replies - What the model replies, in order.
- * @returns A chat that replies so, recording each request's messages.
- */
-const makeChat = (replies: ChatResult[]) => {
-  const requests: ChatMessage[][] = [];
-  const chat: BoundChat = vi.fn(async ({ messages }) => {
-    requests.push(messages);
-    const next = replies.shift();
-    if (!next) {
-      throw new Error('no more replies');
-    }
-    return next;
-  });
-  return { chat, requests };
-};
+import { makeStreamingChat } from '../../test/streaming-chat.ts';
 
 const echo: AgentTool = {
   name: 'echo',
@@ -71,37 +26,74 @@ const record = () => {
 };
 
 describe('makeAgentSession', () => {
-  it('runs tool calls until the model replies without any', async () => {
-    const { chat } = makeChat([
-      reply({
-        content: null,
-        tool_calls: [toolCall('c1', 'echo', { text: 'hi' })],
-      }),
-      reply({ content: 'Done.' }),
+  it('streams the thinking and reply, and runs tool calls until the model replies without any', async () => {
+    const { chatStream } = makeStreamingChat([
+      {
+        thinking: ['I should ', 'echo.'],
+        toolCalls: [{ id: 'c1', name: 'echo', args: { text: 'hi' } }],
+      },
+      { content: ['Do', 'ne.'] },
     ]);
     const { events, emit } = record();
 
-    await makeAgentSession({ chat, tools: [echo] }).turn('Say hi', emit);
+    await makeAgentSession({ chatStream, tools: [echo] }).turn('Say hi', emit);
 
     expect(events).toStrictEqual([
       { type: 'user', text: 'Say hi' },
+      { type: 'thinking', text: 'I should ' },
+      { type: 'thinking', text: 'echo.' },
+      { type: 'step-end' },
       { type: 'tool-call', id: 'c1', name: 'echo', args: { text: 'hi' } },
       { type: 'tool-result', id: 'c1', ok: true, text: 'echo: hi' },
-      { type: 'assistant', text: 'Done.' },
+      { type: 'reply', text: 'Do' },
+      { type: 'reply', text: 'ne.' },
+      { type: 'step-end' },
+    ]);
+  });
+
+  it('puts the streamed reply and tool calls into the conversation', async () => {
+    const { chatStream, requests } = makeStreamingChat([
+      {
+        content: ['Echoing.'],
+        toolCalls: [{ id: 'c1', name: 'echo', args: { text: 'hi' } }],
+      },
+      { content: ['Done.'] },
+    ]);
+
+    await makeAgentSession({ chatStream, tools: [echo] }).turn(
+      'Say hi',
+      () => undefined,
+    );
+
+    expect(requests[1]?.slice(1)).toStrictEqual([
+      {
+        role: 'assistant',
+        content: 'Echoing.',
+        tool_calls: [
+          {
+            id: 'c1',
+            type: 'function',
+            function: { name: 'echo', arguments: '{"text":"hi"}' },
+          },
+        ],
+      },
+      { role: 'tool', tool_call_id: 'c1', content: 'echo: hi' },
     ]);
   });
 
   it('reports a failing or unknown tool to the model as an error', async () => {
-    const { chat, requests } = makeChat([
-      reply({
-        content: null,
-        tool_calls: [toolCall('c1', 'fail', {}), toolCall('c2', 'nosuch', {})],
-      }),
-      reply({ content: 'Sorry.' }),
+    const { chatStream, requests } = makeStreamingChat([
+      {
+        toolCalls: [
+          { id: 'c1', name: 'fail', args: {} },
+          { id: 'c2', name: 'nosuch', args: {} },
+        ],
+      },
+      { content: ['Sorry.'] },
     ]);
     const { events, emit } = record();
 
-    await makeAgentSession({ chat, tools: [failing] }).turn('Try', emit);
+    await makeAgentSession({ chatStream, tools: [failing] }).turn('Try', emit);
 
     expect({
       results: events.filter(({ type }) => type === 'tool-result'),
@@ -124,11 +116,15 @@ describe('makeAgentSession', () => {
   });
 
   it('keeps the conversation across turns, after the system prompt', async () => {
-    const { chat, requests } = makeChat([
-      reply({ content: 'First.' }),
-      reply({ content: 'Second.' }),
+    const { chatStream, requests } = makeStreamingChat([
+      { content: ['First.'] },
+      { content: ['Second.'] },
     ]);
-    const session = makeAgentSession({ chat, tools: [], system: 'Be brief.' });
+    const session = makeAgentSession({
+      chatStream,
+      tools: [],
+      system: 'Be brief.',
+    });
 
     await session.turn('One', () => undefined);
     await session.turn('Two', () => undefined);
@@ -142,11 +138,14 @@ describe('makeAgentSession', () => {
   });
 
   it('offers the tools to the model, with every argument required', async () => {
-    const { chat } = makeChat([reply({ content: 'ok' })]);
+    const { chatStream } = makeStreamingChat([{ content: ['ok'] }]);
 
-    await makeAgentSession({ chat, tools: [echo] }).turn('x', () => undefined);
+    await makeAgentSession({ chatStream, tools: [echo] }).turn(
+      'x',
+      () => undefined,
+    );
 
-    expect(vi.mocked(chat).mock.calls[0]?.[0].tools).toStrictEqual([
+    expect(vi.mocked(chatStream).mock.calls[0]?.[0].tools).toStrictEqual([
       {
         type: 'function',
         function: {
@@ -163,15 +162,13 @@ describe('makeAgentSession', () => {
   });
 
   it('stops a turn after its most model calls', async () => {
-    const loop = () =>
-      reply({
-        content: null,
-        tool_calls: [toolCall('c', 'echo', { text: '' })],
-      });
-    const { chat } = makeChat([loop(), loop(), loop()]);
+    const loop = {
+      toolCalls: [{ id: 'c', name: 'echo', args: { text: '' } }],
+    };
+    const { chatStream } = makeStreamingChat([loop, loop, loop]);
 
     await expect(
-      makeAgentSession({ chat, tools: [echo], maxSteps: 2 }).turn(
+      makeAgentSession({ chatStream, tools: [echo], maxSteps: 2 }).turn(
         'Loop',
         () => undefined,
       ),

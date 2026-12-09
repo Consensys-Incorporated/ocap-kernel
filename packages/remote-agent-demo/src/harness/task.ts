@@ -3,7 +3,7 @@ import type { EventChannel } from './event-channel.ts';
 import { describeDirectories, makeFileTools } from './file-tools.ts';
 import type { SharedDirectory } from './file-tools.ts';
 import { makeAgentSession } from './session.ts';
-import type { BoundChat } from './session.ts';
+import type { BoundChatStream } from './session.ts';
 import type { AgentEvent, FileOperation, Permissions } from './types.ts';
 
 export type Task = {
@@ -44,19 +44,19 @@ const makeSystemPrompt = (permissions: string): string =>
  * directories as far as `permissions` allow, beginning with `message`.
  *
  * @param options - Options.
- * @param options.chat - Asks the model.
+ * @param options.chatStream - Asks the model, streaming its answer.
  * @param options.directories - The shared directories.
  * @param options.permissions - What the task may do in each.
  * @param options.message - The user's first message.
  * @returns The task.
  */
 export const startTask = ({
-  chat,
+  chatStream,
   directories,
   permissions,
   message,
 }: {
-  chat: BoundChat;
+  chatStream: BoundChatStream;
   directories: SharedDirectory[];
   permissions: Permissions;
   message: string;
@@ -82,7 +82,7 @@ export const startTask = ({
   };
 
   const session = makeAgentSession({
-    chat,
+    chatStream,
     tools: makeFileTools({ directories, permissions, requestApproval }),
     system: makeSystemPrompt(
       describeDirectories({

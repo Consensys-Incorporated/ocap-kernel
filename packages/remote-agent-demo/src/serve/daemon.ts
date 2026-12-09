@@ -90,6 +90,10 @@ export const startDaemon = async ({
   return { callDaemon, peerId: status.remoteComms?.peerId };
 };
 
+// Raised when the vats change in a way a running subcluster cannot take up, so
+// that the scripts launch the vats anew.
+const VATS_VERSION = 2;
+
 type Launched = { subclusterId: string; rootKref: string; key: string };
 
 /**
@@ -116,6 +120,7 @@ export const ensureSubcluster = async ({
   config: ClusterConfig;
 }): Promise<string> => {
   const recordPath = join(getOcapHome(), 'remote-agent-demo.json');
+  const versioned = `v${VATS_VERSION}:${key}`;
   const records: Record<string, Launched> = await readFile(recordPath, 'utf8')
     .then((text) => JSON.parse(text) as Record<string, Launched>)
     .catch(() => ({}));
@@ -124,7 +129,7 @@ export const ensureSubcluster = async ({
   const running =
     existing !== undefined &&
     subclusters.some(({ id }) => id === existing.subclusterId);
-  if (running && existing.key === key) {
+  if (running && existing.key === versioned) {
     return existing.rootKref;
   }
   if (running) {
@@ -135,7 +140,7 @@ export const ensureSubcluster = async ({
     { config },
     120_000,
   )) as { subclusterId: string; rootKref: string };
-  records[name] = { subclusterId, rootKref, key };
+  records[name] = { subclusterId, rootKref, key: versioned };
   await writeFile(recordPath, `${JSON.stringify(records, null, 2)}\n`);
   return rootKref;
 };

@@ -73,7 +73,7 @@ const savedUrls = (): PanelStorage =>
  */
 const setEvents = (events: AgentEvent[]): void => {
   vi.mocked(readReader).mockImplementation(async function* () {
-    yield* events as never[];
+    yield events as never;
     await new Promise(() => undefined);
   });
 };
@@ -168,7 +168,7 @@ describe('AgentConsole', () => {
         args: { path: '/srv/notes' },
       },
       { type: 'tool-result', id: 'c1', ok: true, text: 'a.txt' },
-      { type: 'assistant', text: 'All tidy.' },
+      { type: 'reply', text: 'All tidy.' },
       { type: 'turn-end' },
     ]);
     render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
@@ -190,6 +190,52 @@ describe('AgentConsole', () => {
       },
       log: '> Tidy up→ list_directory /srv/notes✓ a.txtAll tidy.',
     });
+  });
+
+  it('joins the streamed thinking and reply of each step, and folds the thinking away once done', async () => {
+    setEvents([
+      { type: 'user', text: 'Think' },
+      { type: 'thinking', text: 'Hmm, ' },
+      { type: 'thinking', text: 'fifty topics.' },
+      { type: 'step-end' },
+      { type: 'tool-call', id: 'c1', name: 'list_directory', args: {} },
+      { type: 'tool-result', id: 'c1', ok: true, text: 'a.txt' },
+      { type: 'thinking', text: 'Now pick.' },
+      { type: 'reply', text: 'Here ' },
+      { type: 'reply', text: 'they are.' },
+      { type: 'step-end' },
+      { type: 'turn-end' },
+    ]);
+    render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
+    await connected();
+    startWith('Think');
+
+    expect(await screen.findByText('Here they are.')).toBeInTheDocument();
+    expect(
+      screen.getAllByTestId('agent-thinking').map((block) => ({
+        text: block.querySelector('p')?.textContent,
+        open: (block as HTMLDetailsElement).open,
+      })),
+    ).toStrictEqual([
+      { text: 'Hmm, fifty topics.', open: false },
+      { text: 'Now pick.', open: false },
+    ]);
+  });
+
+  it('keeps the thinking open while it streams', async () => {
+    setEvents([
+      { type: 'user', text: 'Think' },
+      { type: 'thinking', text: 'Still going' },
+    ]);
+    render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
+    await connected();
+    startWith('Think');
+
+    const block = await screen.findByTestId('agent-thinking');
+    expect({
+      open: (block as HTMLDetailsElement).open,
+      summary: block.querySelector('summary')?.textContent,
+    }).toStrictEqual({ open: true, summary: 'Thinking…' });
   });
 
   it('picks up the task that was running when the panel opens', async () => {
@@ -236,7 +282,7 @@ describe('AgentConsole', () => {
   it('sends a follow-up through the console, and closes the task for a new one', async () => {
     setEvents([
       { type: 'user', text: 'One' },
-      { type: 'assistant', text: 'Done one.' },
+      { type: 'reply', text: 'Done one.' },
       { type: 'turn-end' },
     ]);
     render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);

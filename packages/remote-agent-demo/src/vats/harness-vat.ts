@@ -1,12 +1,13 @@
 import { E } from '@endo/eventual-send';
 import type { ERef } from '@endo/eventual-send';
-import type {
-  ChatParams,
-  ChatResult,
-} from '@consensys/kernel-language-model-service';
+import { makeChatStreamClient } from '@consensys/kernel-language-model-service';
+import type { ChatStreamService } from '@consensys/kernel-language-model-service';
 import { narrow, pathUnder } from '@consensys/kernel-utils';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
-import { makeIteratorRef } from '@consensys/kernel-utils/iterators';
+import {
+  makeBatchingIterator,
+  makeIteratorRef,
+} from '@consensys/kernel-utils/iterators';
 import type { Baggage } from '@consensys/ocap-kernel';
 import { enums, object, record, string, validate } from '@metamask/superstruct';
 
@@ -19,9 +20,9 @@ import { makeMemory } from './memory.ts';
 /** The vat's fs endowment, rooted at a directory holding every shared one. */
 declare const fs: FsExo;
 
-type Model = {
+/** The inference vat's model: `chatStream` as the language model service's. */
+type Model = ChatStreamService & {
   describe: () => Promise<{ model: string }>;
-  chat: (params: Omit<ChatParams, 'model'>) => Promise<ChatResult>;
 };
 
 type Redemption = { redeem: (url: string) => Promise<unknown> };
@@ -138,13 +139,19 @@ export function buildRootObject(
       if (connected === undefined) {
         throw new Error('No model is connected');
       }
+      const client = makeChatStreamClient(
+        connected,
+        memory.recall<string>('modelName'),
+      );
       const task = startTask({
-        chat: async (params) => E(connected).chat(harden(params)),
+        chatStream: (params) => client.stream(params),
         directories: await getShared(),
         permissions,
         message,
       });
-      const events = makeIteratorRef(task.events);
+      // In batches: the model's thinking and reply stream a token at a time,
+      // and a reader in another kernel pays a round trip per `next`.
+      const events = makeIteratorRef(makeBatchingIterator(task.events));
       return makeDefaultExo('task', {
         async events() {
           return events;

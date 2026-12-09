@@ -61,17 +61,50 @@ const getLocalStorage = (): PanelStorage | undefined => {
 };
 
 /**
+ * Join the streamed pieces of the model's thinking and reply into one entry
+ * each, as far as the step they belong to, and drop the markers between steps
+ * and turns.
+ *
+ * @param events - The task's events.
+ * @returns The entries of the log.
+ */
+export const toLogEntries = (events: AgentEvent[]): AgentEvent[] => {
+  const entries: AgentEvent[] = [];
+  for (const event of events) {
+    const last = entries.at(-1);
+    if (
+      (event.type === 'thinking' || event.type === 'reply') &&
+      last?.type === event.type
+    ) {
+      entries[entries.length - 1] = {
+        type: event.type,
+        text: last.text + event.text,
+      };
+    } else {
+      // A step's or turn's end stays until the end, to part what streams
+      // either side of it.
+      entries.push(event);
+    }
+  }
+  return entries.filter(
+    ({ type }) => type !== 'step-end' && type !== 'turn-end',
+  );
+};
+
+/**
  * @param props - Props.
- * @param props.event - An event of the task.
+ * @param props.event - An entry of the log.
  * @param props.pending - Whether it is an approval request awaiting an answer.
+ * @param props.streaming - Whether it is thinking still streaming.
  * @param props.onAnswer - Answers it.
- * @returns The event, as a line of the log.
+ * @returns The entry, as a line of the log.
  */
 const EventLine: React.FC<{
   event: AgentEvent;
   pending: boolean;
+  streaming: boolean;
   onAnswer: (id: string, approved: boolean) => void;
-}> = ({ event, pending, onAnswer }) => {
+}> = ({ event, pending, streaming, onAnswer }) => {
   switch (event.type) {
     case 'user':
       return (
@@ -79,7 +112,20 @@ const EventLine: React.FC<{
           &gt; {event.text}
         </p>
       );
-    case 'assistant':
+    case 'thinking':
+      return (
+        <details
+          className="my-1 text-xs text-text-alternative"
+          open={streaming}
+          data-testid="agent-thinking"
+        >
+          <summary className="cursor-pointer select-none">
+            {streaming ? 'Thinking…' : 'Thinking'}
+          </summary>
+          <p className="m-0 mt-1 whitespace-pre-wrap italic">{event.text}</p>
+        </details>
+      );
+    case 'reply':
       return (
         <p className="m-0 mt-2 whitespace-pre-wrap text-text-default">
           {event.text}
@@ -205,14 +251,14 @@ export const AgentConsole: React.FC<{
         consoleRoot,
       });
       try {
-        for await (const event of readReader<AgentEvent>({
+        for await (const batch of readReader<AgentEvent[]>({
           callKernelMethod,
           reader,
         })) {
           if (generation.current !== mine) {
             break;
           }
-          setEvents((previous) => [...previous, event]);
+          setEvents((previous) => [...previous, ...batch]);
         }
       } finally {
         await releaseResult({ callKernelMethod, kpid: hold });
@@ -346,6 +392,7 @@ export const AgentConsole: React.FC<{
   const lastOf = (type: AgentEvent['type']): number =>
     events.map((event) => event.type).lastIndexOf(type);
   const isRunning = isSending || lastOf('user') > lastOf('turn-end');
+  const entries = toLogEntries(events);
 
   const answered = new Set(
     events.flatMap((event) => (event.type === 'approval' ? [event.id] : [])),
@@ -464,12 +511,17 @@ export const AgentConsole: React.FC<{
                 fixed once it starts.
               </p>
             )}
-            {events.map((event, index) => (
+            {entries.map((event, index) => (
               <EventLine
                 key={index}
                 event={event}
                 pending={
                   event.type === 'approval-request' && !answered.has(event.id)
+                }
+                streaming={
+                  isRunning &&
+                  event.type === 'thinking' &&
+                  index === entries.length - 1
                 }
                 onAnswer={answer}
               />

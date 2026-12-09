@@ -3,6 +3,7 @@ import { makeMockChat } from '@consensys/kernel-language-model-service/test-util
 import type { MockChatTurn } from '@consensys/kernel-language-model-service/test-utils';
 import { krefOf, kunser } from '@consensys/ocap-kernel';
 import type { Kernel, KRef, SlotValue } from '@consensys/ocap-kernel';
+import type { ChatStreamChunk } from '@consensys/kernel-language-model-service';
 import type { AgentEvent, Permissions } from '@ocap/remote-agent-demo';
 import {
   access,
@@ -52,6 +53,52 @@ const makeDirectories = async (): Promise<Directories> => {
 };
 
 /**
+ * A model that streams `turns`, in order. Each call thinks `(thinking N)`,
+ * then streams its reply in two pieces, or its tool calls.
+ *
+ * @param turns - What the model replies, in order.
+ * @returns The streaming backend.
+ */
+const streamTurns = (turns: MockChatTurn[]) => {
+  let index = 0;
+  return async function* (): AsyncGenerator<ChatStreamChunk> {
+    const turn = turns[index] ?? '';
+    index += 1;
+    const chunk = (delta: object): ChatStreamChunk =>
+      harden({
+        id: `chat-${index}`,
+        model: 'test-model',
+        choices: [
+          {
+            index: 0,
+            finish_reason: null,
+            delta: { role: 'assistant', ...delta },
+          },
+        ],
+      });
+    yield chunk({ reasoning: `(thinking ${index})` });
+    if (typeof turn === 'string') {
+      const half = Math.ceil(turn.length / 2);
+      yield chunk({ content: turn.slice(0, half) });
+      yield chunk({ content: turn.slice(half) });
+      return;
+    }
+    for (const [callIndex, { id, name, args }] of turn.entries()) {
+      yield chunk({
+        tool_calls: [
+          {
+            index: callIndex,
+            id: id ?? `call-${index}-${callIndex}`,
+            type: 'function',
+            function: { name, arguments: JSON.stringify(args) },
+          },
+        ],
+      });
+    }
+  };
+};
+
+/**
  * Run the inference and harness vats in one kernel, on a model that takes
  * the turns `makeTurns` gives for the shared directories.
  *
@@ -69,6 +116,7 @@ const launch = async (
     kernelServices: [
       makeKernelLanguageModelService({
         chat: makeMockChat(makeTurns(directories)),
+        chatStream: streamTurns(makeTurns(directories)),
       }),
     ],
   });
@@ -141,48 +189,81 @@ const readTurn = async ({
 }): Promise<AgentEvent[]> => {
   const read: AgentEvent[] = [];
   for (;;) {
-    const { done, value } = (await send(
+    const { done, value: batch } = (await send(
       kernel,
       events,
       'next',
-    )) as IteratorResult<AgentEvent>;
+    )) as IteratorResult<AgentEvent[]>;
     if (done) {
       return read;
     }
-    read.push(value);
-    if (value.type === 'approval-request') {
-      await send(kernel, task, 'answer', [value.id, approve]);
-    }
-    if (value.type === 'turn-end') {
-      return read;
+    for (const event of batch) {
+      read.push(event);
+      if (event.type === 'approval-request') {
+        await send(kernel, task, 'answer', [event.id, approve]);
+      }
+      if (event.type === 'turn-end') {
+        return read;
+      }
     }
   }
 };
 
 /**
+ * Summarize a task's events a line each. The streamed pieces of the model's
+ * thinking and reply are joined; the thinking is left out unless asked for.
+ *
  * @param directories - The shared directories, to shorten in the summary.
  * @param directories.root - Their parent.
- * @returns A function from an event to a one-line summary of it.
+ * @param options - Options.
+ * @param options.thinking - Whether to include the thinking.
+ * @returns A function from events to their summary.
  */
 const summarize =
-  ({ root }: Directories) =>
-  (event: AgentEvent): string => {
+  ({ root }: Directories, { thinking = false } = {}) =>
+  (events: AgentEvent[]): string[] => {
     const short = (text: string): string => text.split(root).join('');
-    switch (event.type) {
-      case 'tool-result':
-        return `result ${event.id} ${event.ok ? 'ok' : 'error'}: ${short(event.text)}`;
-      case 'approval-request':
-        return `asked ${event.op} ${short(event.path)}`;
-      case 'approval':
-        return `answered ${String(event.approved)}`;
-      case 'user':
-      case 'assistant':
-        return `${event.type}: ${event.text}`;
-      case 'tool-call':
-        return `call ${event.id}`;
-      default:
-        return event.type;
+    const lines: string[] = [];
+    let streaming: 'thinking' | 'reply' | undefined;
+    for (const event of events) {
+      if (event.type === 'thinking' || event.type === 'reply') {
+        if (event.type === 'thinking' && !thinking) {
+          continue;
+        }
+        if (streaming === event.type) {
+          lines[lines.length - 1] += event.text;
+        } else {
+          lines.push(`${event.type}: ${event.text}`);
+        }
+        streaming = event.type;
+        continue;
+      }
+      streaming = undefined;
+      switch (event.type) {
+        case 'step-end':
+          break;
+        case 'tool-result':
+          lines.push(
+            `result ${event.id} ${event.ok ? 'ok' : 'error'}: ${short(event.text)}`,
+          );
+          break;
+        case 'approval-request':
+          lines.push(`asked ${event.op} ${short(event.path)}`);
+          break;
+        case 'approval':
+          lines.push(`answered ${String(event.approved)}`);
+          break;
+        case 'user':
+          lines.push(`user: ${event.text}`);
+          break;
+        case 'tool-call':
+          lines.push(`call ${event.id}`);
+          break;
+        default:
+          lines.push(event.type);
+      }
     }
+    return lines;
   };
 
 /**
@@ -251,8 +332,8 @@ describe('remote agent demo', () => {
 
     expect({
       model,
-      first: first.map(summarize(directories)),
-      second: second.map(summarize(directories)),
+      first: summarize(directories)(first),
+      second: summarize(directories)(second),
       summary: await readFile(join(target, 'summary.txt'), 'utf8'),
     }).toStrictEqual({
       model: { model: 'test-model' },
@@ -266,14 +347,14 @@ describe('remote agent demo', () => {
         'result write ok: Wrote 17 characters to /target/summary.txt',
         'call off',
         'result off error: Error: Not permitted to write in /source',
-        'assistant: Done.',
+        'reply: Done.',
         'turn-end',
       ],
       second: [
         'user: And hidden?',
         'call list',
         'result list error: Error: Not permitted to read in /hidden',
-        'assistant: I may not look in hidden.',
+        'reply: I may not look in hidden.',
         'turn-end',
       ],
       summary: 'source says hello',
@@ -302,7 +383,7 @@ describe('remote agent demo', () => {
     });
     const turn = await readTurn({ kernel, task, events, approve: false });
 
-    expect(turn.map(summarize(directories))).toContain(
+    expect(summarize(directories)(turn)).toContain(
       'result write error: Error: The user declined to let you write /target/summary.txt',
     );
     await expect(access(join(target, 'summary.txt'))).rejects.toThrow('ENOENT');
@@ -356,13 +437,13 @@ describe('remote agent demo', () => {
     expect({
       id,
       current: await send(kernel, root, 'currentTask'),
-      replayed: replay.map(summarize(directories)),
+      replayed: replay,
       connected,
-      turn: turn.map(summarize(directories)),
+      turn: summarize(directories, { thinking: true })(turn),
     }).toStrictEqual({
       id: 1,
-      current: { id: 1, events: 5 },
-      replayed: turn.map(summarize(directories)),
+      current: { id: 1, events: turn.length },
+      replayed: turn,
       connected: {
         model: 'test-model',
         directories: [
@@ -371,11 +452,15 @@ describe('remote agent demo', () => {
           directories.hidden,
         ],
       },
+      // The model's thinking streams from the language model service,
+      // through the inference vat, the harness and the console.
       turn: [
         'user: What is in source?',
+        'thinking: (thinking 1)',
         'call list',
         'result list ok: notes.txt',
-        'assistant: One note.',
+        'thinking: (thinking 2)',
+        'reply: One note.',
         'turn-end',
       ],
     });
@@ -406,8 +491,8 @@ describe('remote agent demo', () => {
       const events = krefOf(
         (await send(kernel, root, 'watch', [0])) as SlotValue,
       );
-      return (await readTurn({ kernel, task: root, events })).map(
-        summarize(directories),
+      return summarize(directories)(
+        await readTurn({ kernel, task: root, events }),
       );
     };
 
@@ -424,7 +509,7 @@ describe('remote agent demo', () => {
     const after = await runTask('What is in source?');
 
     expect({ before, reconnected, after }).toStrictEqual({
-      before: ['user: Hello', 'assistant: Before.', 'turn-end'],
+      before: ['user: Hello', 'reply: Before.', 'turn-end'],
       reconnected: {
         model: 'test-model',
         directories: [
@@ -437,7 +522,7 @@ describe('remote agent demo', () => {
         'user: What is in source?',
         'call list',
         'result list ok: notes.txt',
-        'assistant: After.',
+        'reply: After.',
         'turn-end',
       ],
     });

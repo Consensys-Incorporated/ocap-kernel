@@ -4,8 +4,13 @@ import type {
   ChatParams,
   ChatResult,
   ChatService,
+  ChatStreamService,
 } from '@consensys/kernel-language-model-service';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import {
+  makeIteratorRef,
+  makeRefIterator,
+} from '@consensys/kernel-utils/iterators';
 import type { Baggage } from '@consensys/ocap-kernel';
 
 import { makeMemory } from './memory.ts';
@@ -28,8 +33,10 @@ export function buildRootObject(
 ) {
   const memory = makeMemory(baggage);
 
-  const service = (): ERef<ChatService> => {
-    const kept = memory.recall<ERef<ChatService>>('languageModelService');
+  const service = (): ERef<ChatService & ChatStreamService> => {
+    const kept = memory.recall<ERef<ChatService & ChatStreamService>>(
+      'languageModelService',
+    );
     if (kept === undefined) {
       throw new Error('The inference vat has no language model service');
     }
@@ -39,7 +46,7 @@ export function buildRootObject(
   return makeDefaultExo('model', {
     async bootstrap(
       _vats: unknown,
-      services: { languageModelService: ERef<ChatService> },
+      services: { languageModelService: ERef<ChatService & ChatStreamService> },
     ) {
       memory.remember('languageModelService', services.languageModelService);
     },
@@ -63,6 +70,24 @@ export function buildRootObject(
       return E(service()).chat(
         harden({ ...request, model: request.model ?? model }),
       );
+    },
+
+    /**
+     * Ask the model for a chat completion, streamed.
+     *
+     * @param params - The request; `model` defaults to this vat's.
+     * @returns A reader of the completion's chunks, a batch at a time, with
+     * the model's thinking as `reasoning` where the model sends it. Returning
+     * it stops the request.
+     */
+    async chatStream(params: ChatParams) {
+      const { stream: _stream, ...request } = params;
+      const reader = await E(service()).chatStream(
+        harden({ ...request, model: request.model ?? model }),
+      );
+      // Handed on from this vat, which holds the service's reader for as long
+      // as the caller reads.
+      return makeIteratorRef(makeRefIterator(reader));
     },
   });
 }

@@ -79,22 +79,41 @@ const send = async ({
   return kunser({ body: result.body, slots: result.slots } as never);
 };
 
-const describeEvent = (event: AgentEvent): string => {
+const dim = (text: string): string => `\x1b[2m${text}\x1b[22m`;
+
+/**
+ * Describe an event for the terminal. The thinking and reply stream in
+ * pieces, which continue the line; anything else starts one.
+ *
+ * @param event - The event.
+ * @param previous - The event before it.
+ * @returns What to print.
+ */
+const describeEvent = (
+  event: AgentEvent,
+  previous: AgentEvent['type'] | undefined,
+): string => {
   switch (event.type) {
     case 'user':
-      return `\n> ${event.text}`;
-    case 'assistant':
-      return `\n${event.text}`;
+      return `\n> ${event.text}\n`;
+    case 'thinking':
+      return previous === 'thinking'
+        ? dim(event.text)
+        : `\n${dim(`thinking: ${event.text}`)}`;
+    case 'reply':
+      return previous === 'reply' ? event.text : `\n${event.text}`;
+    case 'step-end':
+      return '\n';
     case 'tool-call':
-      return `  → ${event.name} ${JSON.stringify(event.args)}`;
+      return `  → ${event.name} ${JSON.stringify(event.args)}\n`;
     case 'tool-result':
-      return `  ${event.ok ? '✓' : '✗'} ${event.text.split('\n')[0] ?? ''}`;
+      return `  ${event.ok ? '✓' : '✗'} ${event.text.split('\n')[0] ?? ''}\n`;
     case 'approval-request':
-      return `  ? ${event.op} ${event.path}`;
+      return `  ? ${event.op} ${event.path}\n`;
     case 'approval':
-      return `  ${event.approved ? 'approved' : 'declined'}`;
+      return `  ${event.approved ? 'approved' : 'declined'}\n`;
     case 'error':
-      return `  error: ${event.message}`;
+      return `  error: ${event.message}\n`;
     default:
       return '';
   }
@@ -169,35 +188,38 @@ const main = async (): Promise<void> => {
     input: process.stdin,
     output: process.stderr,
   });
+  let previous: AgentEvent['type'] | undefined;
   try {
     for (;;) {
-      const { done, value } = (await send({
+      const { done, value: batch } = (await send({
         callDaemon,
         target: events,
         method: 'next',
-      })) as IteratorResult<AgentEvent>;
+      })) as IteratorResult<AgentEvent[]>;
       if (done) {
         return;
       }
-      const line = describeEvent(value);
-      if (line) {
-        process.stdout.write(`${line}\n`);
-      }
-      if (value.type === 'approval-request') {
-        const approved =
-          values.yes ||
-          /^y/iu.test(
-            await prompt.question(`  Allow ${value.op} ${value.path}? [y/N] `),
-          );
-        await send({
-          callDaemon,
-          target: consoleRoot,
-          method: 'answer',
-          args: [value.id, approved],
-        });
-      }
-      if (value.type === 'turn-end') {
-        await send({ callDaemon, target: consoleRoot, method: 'closeTask' });
+      for (const event of batch) {
+        process.stdout.write(describeEvent(event, previous));
+        previous = event.type;
+        if (event.type === 'approval-request') {
+          const approved =
+            values.yes ||
+            /^y/iu.test(
+              await prompt.question(
+                `  Allow ${event.op} ${event.path}? [y/N] `,
+              ),
+            );
+          await send({
+            callDaemon,
+            target: consoleRoot,
+            method: 'answer',
+            args: [event.id, approved],
+          });
+        }
+        if (event.type === 'turn-end') {
+          await send({ callDaemon, target: consoleRoot, method: 'closeTask' });
+        }
       }
     }
   } finally {

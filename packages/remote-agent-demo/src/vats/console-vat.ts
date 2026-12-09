@@ -11,7 +11,7 @@ import type { AgentEvent, Permissions } from '../harness/types.ts';
 import { makeMemory } from './memory.ts';
 
 type Task = {
-  events: () => Promise<ERef<AsyncIterator<AgentEvent>>>;
+  events: () => Promise<ERef<AsyncIterator<AgentEvent[]>>>;
   send: (message: string) => Promise<void>;
   answer: (id: string, approved: boolean) => Promise<void>;
   close: () => Promise<void>;
@@ -102,8 +102,8 @@ export function buildRootObject(
   const record = async (entry: Current): Promise<void> => {
     try {
       const events = await E(entry.task).events();
-      for await (const event of makeRefIterator(events)) {
-        entry.log.push(event);
+      for await (const batch of makeRefIterator(events)) {
+        entry.log.push(...batch);
         wake(entry);
       }
     } catch (error) {
@@ -117,17 +117,21 @@ export function buildRootObject(
   /**
    * @param entry - The task.
    * @param from - The first event to yield.
-   * @yields The task's events from `from`, as they happen, until it ends.
+   * @yields The task's events from `from`, as they happen, until it ends:
+   * each time, every event since the last, so a reader pays one round trip
+   * however fast the model streams.
    */
   async function* watch(
     entry: Current,
     from: number,
-  ): AsyncGenerator<AgentEvent> {
+  ): AsyncGenerator<AgentEvent[]> {
     let index = from;
     for (;;) {
-      while (index < entry.log.length) {
-        yield entry.log[index] as AgentEvent;
-        index += 1;
+      if (index < entry.log.length) {
+        const batch = entry.log.slice(index);
+        index = entry.log.length;
+        yield harden(batch);
+        continue;
       }
       if (entry.ended) {
         return;
@@ -218,7 +222,7 @@ export function buildRootObject(
      *
      * @param from - The first event to read; 0 replays the task from its
      * start.
-     * @returns A reader of its events, from `from`, as they happen.
+     * @returns A reader of its events, from `from`, in batches as they happen.
      */
     async watch(from = 0) {
       return makeIteratorRef(watch(running(), from));

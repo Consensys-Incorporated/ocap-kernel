@@ -10,10 +10,16 @@ export type Permissions = Record<string, DirectoryPermission>;
 /** An operation on a file or directory that a permission governs. */
 export type FileOperation = 'read' | 'write';
 
-/** What happens in a task, in order, as the extension shows it. */
+/**
+ * What happens in a task, in order, as the extension shows it. The model's
+ * thinking and reply stream in pieces: consecutive `thinking` or `reply`
+ * events continue one another, until a `step-end`.
+ */
 export type AgentEvent =
   | { type: 'user'; text: string }
-  | { type: 'assistant'; text: string }
+  | { type: 'thinking'; text: string }
+  | { type: 'reply'; text: string }
+  | { type: 'step-end' }
   | {
       type: 'tool-call';
       id: string;
