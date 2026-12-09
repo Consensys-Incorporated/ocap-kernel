@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Export the daemon's client side from `@consensys/kernel-cli/daemon` (`ensureDaemon`, `sendCommand`, `pingDaemon`, `getSocketPath`, `getOcapHome`, `getRelayAddrPath`), for scripts that start a daemon and drive it
 - The daemon's `languageModelService` streams chat completions with `chatStream`, and logs a failed stream unless the vat stopped it ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
 
 ### Changed

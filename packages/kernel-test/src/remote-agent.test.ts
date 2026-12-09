@@ -308,6 +308,66 @@ describe('remote agent demo', () => {
     await expect(access(join(target, 'summary.txt'))).rejects.toThrow('ENOENT');
   });
 
+  it('introduces the harness to the model through the console vat', async () => {
+    const { kernel, harness, modelUrl, directories } = await launch(
+      ({ source }) => [
+        [
+          {
+            id: 'list',
+            name: 'list_directory',
+            args: { path: source },
+          },
+        ],
+        'One note.',
+      ],
+    );
+    const consoleSubcluster = await kernel.launchSubcluster({
+      bootstrap: 'console',
+      services: ['ocapURLRedemptionService'],
+      vats: { console: { bundleSpec: demoBundle('console-vat') } },
+    });
+    const harnessUrl = await kernel.issueOcapURL(harness);
+
+    const connected = await send(
+      kernel,
+      consoleSubcluster.rootKref,
+      'connect',
+      [{ harnessUrl, modelUrl }],
+    );
+    const task = krefOf(
+      (await send(kernel, consoleSubcluster.rootKref, 'startTask', [
+        {
+          message: 'What is in source?',
+          permissions: { [directories.source]: { read: 'on', write: 'off' } },
+        },
+      ])) as SlotValue,
+    );
+    const events = krefOf((await send(kernel, task, 'events')) as SlotValue);
+
+    expect({
+      connected,
+      turn: (await readTurn({ kernel, task, events })).map(
+        summarize(directories),
+      ),
+    }).toStrictEqual({
+      connected: {
+        model: 'test-model',
+        directories: [
+          directories.source,
+          directories.target,
+          directories.hidden,
+        ],
+      },
+      turn: [
+        'user: What is in source?',
+        'call list',
+        'result list ok: notes.txt',
+        'assistant: One note.',
+        'turn-end',
+      ],
+    });
+  });
+
   it('refuses a task before a model is connected', async () => {
     const { kernel, harness } = await launch(() => []);
 
