@@ -109,14 +109,10 @@ export function makeSegmentIssuer({
         holder,
         peerId,
       });
-      let from: string | undefined;
-      if (isRemoteId(owner)) {
-        try {
-          from = kernelStore.getRemoteInfo(owner).peerId;
-        } catch {
-          from = undefined;
-        }
-      }
+      const from =
+        isRemoteId(owner) && kernelStore.isRemoteKnown(owner)
+          ? kernelStore.getRemoteInfo(owner).peerId
+          : undefined;
       const own = await signer.sign<SegmentPayload>({
         kind: 'segment',
         ref,
