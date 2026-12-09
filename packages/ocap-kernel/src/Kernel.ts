@@ -731,6 +731,26 @@ export class Kernel {
   }
 
   /**
+   * Read the kernel's accountability records, in the order written, in a
+   * crank of its own.
+   *
+   * @param filter - Which records; all of them if omitted.
+   * @returns The records.
+   */
+  async getAccountabilityRecords(
+    filter?: AccountabilityRecordFilter,
+  ): Promise<AccountabilityRecord[]> {
+    assert(filter ?? {}, AccountabilityRecordFilterStruct);
+    return this.#kernelQueue.enqueueInbox(
+      'read accountability records',
+      async () =>
+        attempt(() =>
+          harden(this.#kernelStore.getAccountabilityRecords(filter)),
+        ),
+    );
+  }
+
+  /**
    * Read the kernel's accountability records, in the order written, with
    * the attestations the kernel holds, as a bundle signed by the kernel.
    * Read in a crank of its own, so a record an open crank may still roll

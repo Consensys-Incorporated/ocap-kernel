@@ -1,7 +1,8 @@
 import type { CapData } from '@endo/marshal';
-import type { AccountabilityRecordFilter } from '@consensys/kernel-store';
+import type { AccountabilityRecordFilter as StoreRecordFilter } from '@consensys/kernel-store';
 import {
   boolean,
+  enums,
   exactOptional,
   integer,
   literal,
@@ -19,15 +20,23 @@ import { JsonStruct } from '@metamask/utils';
 import type { Cause, EndpointId, ERef, KRef, Sender, VatId } from '../types.ts';
 
 /**
+ * The layer vouching for a record. The kernel saw what a kernel-witnessed
+ * record describes on its own paths. Liveslots runs in the vat process, where
+ * the vat could in principle have interfered with it. A vat-witnessed record
+ * is the vat's own assertion.
+ */
+export const witnesses = ['kernel', 'liveslots', 'vat'] as const;
+
+export type Witness = (typeof witnesses)[number];
+
+/**
  * A filter as a host may pass one: a field it gives is a condition, and a
  * field it leaves out is none, so a misspelled or undefined field cannot
  * select everything.
  */
 export const AccountabilityRecordFilterStruct = object({
   kind: exactOptional(string()),
-  witness: exactOptional(
-    union([literal('kernel'), literal('liveslots'), literal('vat')]),
-  ),
+  witness: exactOptional(enums(witnesses)),
   kref: exactOptional(string()),
   endpoint: exactOptional(string()),
   sender: exactOptional(string()),
@@ -39,13 +48,15 @@ export const AccountabilityRecordFilterStruct = object({
   limit: exactOptional(min(integer(), 0)),
 });
 
+export type AccountabilityRecordFilter = Infer<
+  typeof AccountabilityRecordFilterStruct
+>;
+
 type Satisfies<Check extends true> = Check;
 
-/** Fails to compile if the struct leaves a field of the filter unchecked. */
+/** Fails to compile if the struct leaves a field of the store's filter unchecked. */
 export type AccountabilityRecordFilterStructIsComplete = Satisfies<
-  [keyof AccountabilityRecordFilter] extends [
-    keyof Infer<typeof AccountabilityRecordFilterStruct>,
-  ]
+  [keyof StoreRecordFilter] extends [keyof AccountabilityRecordFilter]
     ? true
     : false
 >;
@@ -171,14 +182,6 @@ export const QueueMessageOptionsStruct = object({
 
 export type QueueMessageOptions = Infer<typeof QueueMessageOptionsStruct>;
 
-/**
- * The layer vouching for a record. The kernel saw what a kernel-witnessed
- * record describes on its own paths. Liveslots runs in the vat process, where
- * the vat could in principle have interfered with it. A vat-witnessed record
- * is the vat's own assertion.
- */
-export type Witness = 'kernel' | 'liveslots' | 'vat';
-
 type AccountabilityRecordBase = {
   /** The record's place in the kernel's records, in the order written. */
   seq: number;
@@ -298,6 +301,24 @@ export type AccountabilityRecord =
   | ResolutionRecord
   | IncorporationRecord
   | ExerciseRecord;
+
+export const recordKinds = [
+  'introduction',
+  'delivery',
+  'conveyance',
+  'resolution',
+  'incorporation',
+  'exercise',
+] as const;
+
+/** Fails to compile if the kinds listed are not exactly the records' kinds. */
+export type RecordKindsAreComplete = Satisfies<
+  [AccountabilityRecord['kind']] extends [(typeof recordKinds)[number]]
+    ? [(typeof recordKinds)[number]] extends [AccountabilityRecord['kind']]
+      ? true
+      : false
+    : false
+>;
 
 /** A record as written, before the store numbers and stamps it. */
 export type AccountabilityRecordInput<
