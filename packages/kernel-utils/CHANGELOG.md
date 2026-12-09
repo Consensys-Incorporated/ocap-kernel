@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `makeAccounting(service)` under `./accountable`, which gives a vat `accountable(exo)`, a wrapper that reports each invocation of a method of it to the kernel's `accountability` service as an exercise, and `convey(obj, to)`, which reports a hand-off the vat declares; both on the vat's own word ([#1330](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1330))
+
 ## [0.6.0]
 
 ### Added

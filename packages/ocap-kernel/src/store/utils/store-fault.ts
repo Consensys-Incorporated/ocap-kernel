@@ -60,6 +60,7 @@ export function markStoreFaults(kv: KVStore): KVStore {
 export function markVatStoreFaults(vatStore: VatStore): VatStore {
   return harden({
     getKVData: () => marking(() => vatStore.getKVData()),
+    getKVValue: (key) => marking(() => vatStore.getKVValue(key)),
     updateKVData: (sets, deletes) =>
       marking(() => vatStore.updateKVData(sets, deletes)),
   });

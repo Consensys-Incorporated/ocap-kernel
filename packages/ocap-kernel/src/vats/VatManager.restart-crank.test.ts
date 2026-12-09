@@ -165,6 +165,7 @@ describe('a restart whose relaunch hits a store fault', () => {
       getKVData: () => {
         throw new Error('disk I/O error');
       },
+      getKVValue: () => undefined,
       updateKVData: () => undefined,
     });
 

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **BREAKING:** `KernelDatabase` gains a required `accountabilityRecords` member, an `AccountabilityRecordStore` over an `accountability_records` table: `append`, `query` and `delete`, the last two by an `AccountabilityRecordFilter`. `clear` empties it with the rest ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308), [#1316](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1316))
+- **BREAKING:** `VatStore` gains a required `getKVValue(key)`, which reads one entry, and `AccountabilityRecordFilter` takes `witness` ([#1330](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1330))
 
 ## [0.7.0]
 

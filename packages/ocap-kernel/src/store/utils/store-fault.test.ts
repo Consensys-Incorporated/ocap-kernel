@@ -85,6 +85,7 @@ describe('markVatStoreFaults', () => {
       const fault = new Error('disk I/O error');
       const vatStore = markVatStoreFaults({
         getKVData: () => [],
+        getKVValue: () => undefined,
         updateKVData: () => undefined,
         [method]: () => {
           throw fault;
@@ -96,10 +97,25 @@ describe('markVatStoreFaults', () => {
     },
   );
 
+  it('marks what getKVValue throws', () => {
+    const fault = new Error('disk I/O error');
+    const vatStore = markVatStoreFaults({
+      getKVData: () => [],
+      getKVValue: () => {
+        throw fault;
+      },
+      updateKVData: () => undefined,
+    });
+
+    expect(() => vatStore.getKVValue('key')).toThrow(fault);
+    expect(isStoreFault(fault)).toBe(true);
+  });
+
   it('passes calls through', () => {
     const updateKVData = vi.fn();
     const vatStore = markVatStoreFaults({
       getKVData: () => [['key', 'value']],
+      getKVValue: (key) => (key === 'key' ? 'value' : undefined),
       updateKVData,
     });
     vatStore.updateKVData([['other', 'value']], ['key']);
