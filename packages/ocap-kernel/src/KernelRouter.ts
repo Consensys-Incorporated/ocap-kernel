@@ -728,6 +728,9 @@ export class KernelRouter {
     // several: the first.
     let trace: TraceContext | undefined;
     let sender: Sender = 'kernel';
+    // Written once the notify is delivered: a remote's failure, which the
+    // crank survives, leaves no record of a notification it never took.
+    const records: (() => void)[] = [];
     for (const toResolve of targets) {
       const tPromise = this.#kernelStore.getKernelPromise(toResolve);
       if (tPromise.state === 'unresolved') {
@@ -744,23 +747,27 @@ export class KernelRouter {
         sender,
         ...(tPromise.trace === undefined ? {} : { trace: tPromise.trace }),
       });
-      if (tPromise.trace !== undefined) {
-        this.#kernelStore.recordResolution({
-          kpid: toResolve,
-          endpoint: endpointId,
-          sender,
-          rejected: tPromise.state === 'rejected',
-          slots: [...new Set(tPromise.value.slots)],
+      const resolvedBy = sender;
+      const settled = tPromise.value;
+      records.push(() => {
+        if (tPromise.trace !== undefined) {
+          this.#kernelStore.recordResolution({
+            kpid: toResolve,
+            endpoint: endpointId,
+            sender: resolvedBy,
+            rejected: tPromise.state === 'rejected',
+            slots: [...new Set(settled.slots)],
+            trace: tPromise.trace,
+          });
+        }
+        this.#recordConveyances({
+          slots: settled.slots,
+          sender: resolvedBy,
+          to: endpointId,
+          via: 'notify',
+          carrier: toResolve,
           trace: tPromise.trace,
         });
-      }
-      this.#recordConveyances({
-        slots: tPromise.value.slots,
-        sender,
-        to: endpointId,
-        via: 'notify',
-        carrier: toResolve,
-        trace: tPromise.trace,
       });
       const eref = this.#kernelStore.translateRefKtoE(
         endpointId,
@@ -788,11 +795,16 @@ export class KernelRouter {
     return await this.#deliverOrDrop({
       endpointId,
       what: `notify of ${kpid}`,
-      deliver: async () =>
-        endpoint.deliverNotify(
+      deliver: async () => {
+        const result = await endpoint.deliverNotify(
           resolutions,
           Object.keys(traces).length === 0 ? {} : { traces },
-        ),
+        );
+        for (const record of records) {
+          record();
+        }
+        return result;
+      },
     });
   }
 
