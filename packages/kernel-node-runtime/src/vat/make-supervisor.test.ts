@@ -1,15 +1,15 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
-import type { VatId } from '@metamask/ocap-kernel';
+import type { VatId } from '@consensys/ocap-kernel';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@metamask/logger', () => ({
+vi.mock('@consensys/logger', () => ({
   makeStreamTransport: vi.fn(() => ({ id: 'transport' })),
   Logger: vi.fn(function () {
     return { debug: vi.fn() };
   }),
 }));
 
-vi.mock('@metamask/ocap-kernel', () => ({
+vi.mock('@consensys/ocap-kernel', () => ({
   VatSupervisor: vi.fn(function () {
     return { id: 'test-vat-id' };
   }),

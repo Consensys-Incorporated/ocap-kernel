@@ -1,4 +1,4 @@
-import type { IOListenerFactory, IOConfig } from '@metamask/ocap-kernel';
+import type { IOListenerFactory, IOConfig } from '@consensys/ocap-kernel';
 
 import { makeSocketIOListener } from './socket-listener.ts';
 

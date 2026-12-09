@@ -1,7 +1,7 @@
-import { RpcClient, RpcService } from '@metamask/kernel-rpc-methods';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { isJsonRpcMessage, stringify } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { RpcClient, RpcService } from '@consensys/kernel-rpc-methods';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { isJsonRpcMessage, stringify } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import type {
   PlatformServices,
   RemoteMessageHandler,
@@ -9,21 +9,21 @@ import type {
   VatConfig,
   RemoteCommsOptions,
   OnIncarnationChange,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import {
   platformServicesMethodSpecs,
   kernelRemoteHandlers,
-} from '@metamask/ocap-kernel/rpc';
+} from '@consensys/ocap-kernel/rpc';
 import { serializeError } from '@metamask/rpc-errors';
-import type { DuplexStream } from '@metamask/streams';
+import type { DuplexStream } from '@consensys/streams';
 import {
   MessagePortDuplexStream,
   PostMessageDuplexStream,
-} from '@metamask/streams/browser';
+} from '@consensys/streams/browser';
 import type {
   PostMessageEnvelope,
   PostMessageTarget,
-} from '@metamask/streams/browser';
+} from '@consensys/streams/browser';
 import { isJsonRpcResponse, isJsonRpcRequest } from '@metamask/utils';
 import type { JsonRpcRequest } from '@metamask/utils';
 import type { JsonRpcId } from '@metamask/utils';

@@ -1,21 +1,21 @@
 /// <reference types="vite/client" />
 
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { stringify, waitUntilQuiescent } from '@metamask/kernel-utils';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { stringify, waitUntilQuiescent } from '@consensys/kernel-utils';
 import {
   Logger,
   makeArrayTransport,
   makeConsoleTransport,
-} from '@metamask/logger';
-import type { LogEntry } from '@metamask/logger';
-import { Kernel, kunser } from '@metamask/ocap-kernel';
+} from '@consensys/logger';
+import type { LogEntry } from '@consensys/logger';
+import { Kernel, kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
   KRef,
   OnRunLoopFailure,
   PlatformServices,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { afterEach, vi } from 'vitest';
 
 /**

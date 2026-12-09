@@ -1,5 +1,5 @@
-import { insistKRef } from '@metamask/ocap-kernel';
-import type { KRef } from '@metamask/ocap-kernel';
+import { insistKRef } from '@consensys/ocap-kernel';
+import type { KRef } from '@consensys/ocap-kernel';
 
 import type {
   ObjectRegistry,

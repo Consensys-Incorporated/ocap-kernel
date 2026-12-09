@@ -1,6 +1,6 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Logger } from '@metamask/logger';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Logger } from '@consensys/logger';
+import type { Baggage } from '@consensys/ocap-kernel';
 import type { SignedAuthorization } from 'viem';
 
 import { makeKeyring } from '../lib/keyring.ts';

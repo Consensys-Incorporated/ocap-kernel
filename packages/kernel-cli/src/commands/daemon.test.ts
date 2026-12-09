@@ -1,4 +1,4 @@
-import '@metamask/kernel-shims/endoify';
+import '@consensys/kernel-shims/endoify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { rm } from 'node:fs/promises';
@@ -11,12 +11,12 @@ import {
 } from './daemon.ts';
 import { isProcessAlive, readPidFile } from '../utils.ts';
 
-vi.mock('@metamask/kernel-node-runtime/daemon', () => ({
+vi.mock('@consensys/kernel-node-runtime/daemon', () => ({
   deleteDaemonState: vi.fn(),
 }));
 
-vi.mock('@metamask/kernel-utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@metamask/kernel-utils')>()),
+vi.mock('@consensys/kernel-utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@consensys/kernel-utils')>()),
   prettifySmallcaps: vi.fn((val: unknown) => val),
 }));
 
@@ -335,7 +335,7 @@ describe('handleDaemonQueueMessage', () => {
       result: { body: '#"hello"', slots: [] },
     });
 
-    const { prettifySmallcaps } = await import('@metamask/kernel-utils');
+    const { prettifySmallcaps } = await import('@consensys/kernel-utils');
     vi.mocked(prettifySmallcaps).mockReturnValueOnce('hello');
 
     const stdoutSpy = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
@@ -361,7 +361,7 @@ describe('handleDaemonQueueMessage', () => {
       id: '1',
       result: { body: '#"$0.Alleged: token"', slots: ['ko7'], kpid: 'kp3' },
     });
-    const { prettifySmallcaps } = await import('@metamask/kernel-utils');
+    const { prettifySmallcaps } = await import('@consensys/kernel-utils');
     vi.mocked(prettifySmallcaps).mockReturnValueOnce('<ko7>');
     const stdoutSpy = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
 

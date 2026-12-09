@@ -1,5 +1,5 @@
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import type { DuplexStream } from '@metamask/streams';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import type { DuplexStream } from '@consensys/streams';
 import { describe, expect, it, vi } from 'vitest';
 
 import { logLevels } from './constants.ts';

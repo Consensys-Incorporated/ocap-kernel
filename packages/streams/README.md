@@ -4,11 +4,11 @@ SES-compatible streams, in the lineage of [gtor](https://github.com/kriskowal/gt
 
 ## Installation
 
-`yarn add @metamask/streams`
+`yarn add @consensys/streams`
 
 or
 
-`npm install @metamask/streams`
+`npm install @consensys/streams`
 
 ## Contributing
 

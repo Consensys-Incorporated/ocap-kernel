@@ -1,15 +1,15 @@
 import { makePromiseKit } from '@endo/promise-kit';
 import { JsonRpcServer } from '@metamask/json-rpc-engine/v2';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/wasm';
-import { isJsonRpcMessage, stringify } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import { Kernel } from '@metamask/ocap-kernel';
-import type { PostMessageTarget } from '@metamask/streams/browser';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/wasm';
+import { isJsonRpcMessage, stringify } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import { Kernel } from '@consensys/ocap-kernel';
+import type { PostMessageTarget } from '@consensys/streams/browser';
 import {
   MessagePortDuplexStream,
   receiveMessagePort,
-} from '@metamask/streams/browser';
+} from '@consensys/streams/browser';
 
 import {
   isCapTPNotification,

@@ -33,9 +33,9 @@ To initialize the OCAP Kernel, you need the following components:
 Here's a basic example for browser environments:
 
 ```typescript
-import { Kernel } from '@metamask/ocap-kernel';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/wasm';
-import { PlatformServicesClient } from '@metamask/kernel-browser-runtime';
+import { Kernel } from '@consensys/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/wasm';
+import { PlatformServicesClient } from '@consensys/kernel-browser-runtime';
 
 // Initialize kernel dependencies
 const platformServices = await PlatformServicesClient.make(globalThis);
@@ -51,13 +51,13 @@ const kernel = await Kernel.make(platformServices, kernelDatabase, {
 
 #### Configuring Remote Comms for Workers
 
-When creating kernel workers with relay and other remote comms options, use the utilities from `@metamask/kernel-browser-runtime`:
+When creating kernel workers with relay and other remote comms options, use the utilities from `@consensys/kernel-browser-runtime`:
 
 ```typescript
 import {
   createCommsQueryString,
   getCommsParamsFromCurrentLocation,
-} from '@metamask/kernel-browser-runtime';
+} from '@consensys/kernel-browser-runtime';
 
 // Define relay addresses and other RemoteCommsOptions (allowedWsHosts, maxQueue, directListenAddresses, etc.)
 const commsParams = {
@@ -84,7 +84,7 @@ await kernel.initRemoteComms(options);
 For Node.js environments, you can use the provided utility function:
 
 ```typescript
-import { makeKernel } from '@metamask/kernel-node-runtime';
+import { makeKernel } from '@consensys/kernel-node-runtime';
 import { MessageChannel } from 'node:worker_threads';
 
 // Create a message channel for kernel communication
@@ -102,9 +102,9 @@ const kernel = await makeKernel({
 Alternatively, you can manually set up the Node.js components:
 
 ```typescript
-import { Kernel } from '@metamask/ocap-kernel';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
+import { Kernel } from '@consensys/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
 
 // Initialize kernel database with Node.js SQLite implementation
 const kernelDatabase = await makeSQLKernelDatabase({
@@ -125,12 +125,12 @@ const kernel = await Kernel.make(platformServices, kernelDatabase, {
 Vats execute JavaScript code bundled into a specific format. To create a vat bundle:
 
 1. Write your vat code with a root object that exports methods
-2. Bundle the code using the `@metamask/kernel-cli` with `yarn ocap bundle ./path/to/vat.js`
+2. Bundle the code using the `@consensys/kernel-cli` with `yarn ocap bundle ./path/to/vat.js`
 
 Example vat code:
 
 ```javascript
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 /**
  * Build function for a vat.
@@ -207,7 +207,7 @@ A vat can also request host/Web API globals (timers, `Date`, `crypto`, `URL`, â€
 }
 ```
 
-Network access is not a global. A vat is granted the `http` platform capability scoped to some domains, and wraps it as a `fetch` with `makeFetch` from `@metamask/kernel-platforms`, which needs the `URL`, `Request`, `Headers`, and `Response` globals:
+Network access is not a global. A vat is granted the `http` platform capability scoped to some domains, and wraps it as a `fetch` with `makeFetch` from `@consensys/kernel-platforms`, which needs the `URL`, `Request`, `Headers`, and `Response` globals:
 
 ```json
 {
@@ -256,7 +256,7 @@ const result = await kernel.queueMessage(
 );
 
 // Parse the result
-import { kunser } from '@metamask/ocap-kernel';
+import { kunser } from '@consensys/ocap-kernel';
 const parsedResult = kunser(result);
 ```
 
@@ -312,7 +312,7 @@ const status = await kernel.getStatus();
 The kernel supports BIP39 mnemonic phrases for backing up and recovering kernel identity. This enables users to restore their kernel's peer ID on a new device.
 
 ```typescript
-import { generateMnemonic, isValidMnemonic } from '@metamask/ocap-kernel';
+import { generateMnemonic, isValidMnemonic } from '@consensys/ocap-kernel';
 
 // Generate a mnemonic for the user to back up BEFORE initializing
 const mnemonic = generateMnemonic();
@@ -408,7 +408,7 @@ For in-depth coverage of writing vat code, kernel services, system subclusters, 
 Vats use Endo's implementation of the object capability security model through `makeDefaultExo` to create shareable objects:
 
 ```javascript
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 /**
  * Build function for a vat.
@@ -453,7 +453,7 @@ export function buildRootObject(vatPowers, parameters, _baggage) {
 Vats communicate asynchronously using the `E()` notation for eventual sends:
 
 ```javascript
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { E } from '@endo/eventual-send';
 
 // In another vat that wants to use the service
@@ -496,7 +496,7 @@ The project uses TypeDoc to generate API documentation from source code comments
 yarn build:docs
 
 # Build documentation for a specific package
-yarn workspace @metamask/ocap-kernel build:docs
+yarn workspace @consensys/ocap-kernel build:docs
 ```
 
 This will generate documentation in the `docs` directory of each package. To view the documentation:
@@ -512,7 +512,7 @@ For a comprehensive overview of the API:
 
 ### CLI Tools
 
-The `@metamask/kernel-cli` package provides tools for working with vat bundles:
+The `@consensys/kernel-cli` package provides tools for working with vat bundles:
 
 ```bash
 # Bundle a vat file
@@ -527,7 +527,7 @@ yarn ocap serve ./path/to/bundles
 For testing vats and kernel integration, the project uses Vitest:
 
 ```typescript
-import { makeKernel } from '@metamask/kernel-node-runtime';
+import { makeKernel } from '@consensys/kernel-node-runtime';
 import { MessageChannel } from 'node:worker_threads';
 import { describe, it, expect } from 'vitest';
 
@@ -619,10 +619,10 @@ Here's a complete example of implementing the OCAP Kernel in both browser and No
 ### Browser Implementation
 
 ```typescript
-import { Kernel, ClusterConfigStruct } from '@metamask/ocap-kernel';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/wasm';
-import { fetchValidatedJson } from '@metamask/kernel-utils';
-import { PlatformServicesClient } from '@metamask/kernel-browser-runtime';
+import { Kernel, ClusterConfigStruct } from '@consensys/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/wasm';
+import { fetchValidatedJson } from '@consensys/kernel-utils';
+import { PlatformServicesClient } from '@consensys/kernel-browser-runtime';
 
 async function initBrowserKernel() {
   // Create client end of the platform services
@@ -656,8 +656,8 @@ async function run() {
 ### Node.js Implementation
 
 ```typescript
-import { makeKernel } from '@metamask/kernel-node-runtime';
-import { ClusterConfigStruct } from '@metamask/ocap-kernel';
+import { makeKernel } from '@consensys/kernel-node-runtime';
+import { ClusterConfigStruct } from '@consensys/ocap-kernel';
 import { MessageChannel } from 'node:worker_threads';
 import fs from 'node:fs/promises';
 

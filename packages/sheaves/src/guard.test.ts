@@ -2,7 +2,7 @@ import { M, matches } from '@endo/patterns';
 import {
   getInterfaceMethodGuards,
   getMethodPayload,
-} from '@metamask/kernel-utils';
+} from '@consensys/kernel-utils';
 import { describe, it, expect } from 'vitest';
 
 import { collectSheafGuard } from './guard.ts';

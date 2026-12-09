@@ -1,11 +1,11 @@
 import { generateKeyPairFromSeed } from '@libp2p/crypto/keys';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { toHex } from '@metamask/kernel-utils';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { toHex } from '@consensys/kernel-utils';
 import {
   attestationSigningBytes,
   kunser,
   verifyKernelSignature,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import type {
   AccountabilityRecordView,
   AttestationClaim,
@@ -16,7 +16,7 @@ import type {
   KRef,
   Receipt,
   VatId,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 

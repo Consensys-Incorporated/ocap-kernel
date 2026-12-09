@@ -1,14 +1,14 @@
-# `@metamask/kernel-ui`
+# `@consensys/kernel-ui`
 
 Kernel control panel UI
 
 ## Installation
 
-`yarn add @metamask/kernel-ui`
+`yarn add @consensys/kernel-ui`
 
 or
 
-`npm install @metamask/kernel-ui`
+`npm install @consensys/kernel-ui`
 
 ## Contributing
 

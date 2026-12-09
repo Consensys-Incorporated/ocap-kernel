@@ -1,7 +1,7 @@
 import type { CapData } from '@endo/marshal';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { isCapData } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { isCapData } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { assert } from '@metamask/superstruct';
 
 import { IOManager } from './io/IOManager.ts';
@@ -289,6 +289,7 @@ export class Kernel {
     if (options.ioListenerFactory) {
       this.#ioManager = new IOManager({
         factory: options.ioListenerFactory,
+        kernelQueue: this.#kernelQueue,
         registerService:
           this.#kernelServiceManager.registerKernelServiceObject.bind(
             this.#kernelServiceManager,
@@ -433,7 +434,7 @@ export class Kernel {
     // Always provide the kernel facet, even when there are no system subcluster
     // configs. The run queue may contain messages targeting the kernel facet kref
     // from a previous incarnation's system subclusters. If the facet is not
-    // registered, invokeKernelService throws and crashes the kernel queue.
+    // registered, their results are rejected as unreachable.
     // Ideally, orphaned messages would be purged before the queue starts, but
     // the run queue has no selective removal capability.
     this.provideFacet();
@@ -524,6 +525,7 @@ export class Kernel {
           stopError,
         ),
       );
+    await this.#ioManager?.closeAllListeners();
   }
 
   /**
@@ -1021,16 +1023,20 @@ export class Kernel {
   async clearStorage(): Promise<void> {
     await this.#kernelQueue.enqueueInbox('clearStorage', () => {
       this.#kernelStore.clear();
-      this.#abandonQueuedWork(
-        new Error('Kernel storage was cleared; queued work was abandoned'),
-      );
-      return { value: undefined };
+      return {
+        value: undefined,
+        afterCommit: async () =>
+          this.#abandonQueuedWork(
+            new Error('Kernel storage was cleared; queued work was abandoned'),
+          ),
+      };
     });
   }
 
   /**
-   * Reject everyone waiting on queued work and drop it, for a kernel wiping its
-   * store.
+   * Reject everyone waiting on queued work and drop it, for a kernel that has
+   * wiped its store. Called once the wipe commits: one that rolls back leaves
+   * the work for the next start, and its callers to hear the run loop died.
    *
    * @param abandoned - What to tell them.
    */
@@ -1263,12 +1269,13 @@ export class Kernel {
       await this.#vatManager.terminateAllVats();
       this.#subclusterManager.clearSystemSubclusters();
       this.#resetKernelState();
-      // Last, after every await, so a request made during the reset is
-      // abandoned with the rest.
-      this.#abandonQueuedWork(
-        new Error('Kernel was reset; queued work was abandoned'),
-      );
-      return { value: undefined };
+      return {
+        value: undefined,
+        afterCommit: async () =>
+          this.#abandonQueuedWork(
+            new Error('Kernel was reset; queued work was abandoned'),
+          ),
+      };
     });
   }
 
@@ -1328,7 +1335,8 @@ export class Kernel {
   }
 
   /**
-   * Stop remote comms and the vat workers, and close the database.
+   * Close the IO listeners, stop remote comms and the vat workers, and close
+   * the database.
    */
   async #tearDown(): Promise<void> {
     // Each step runs even if an earlier one failed: a remote's timers left
@@ -1336,6 +1344,10 @@ export class Kernel {
     // would outlive the kernel.
     const failures: { step: string; error: unknown }[] = [];
     for (const [step, run] of [
+      [
+        'closing IO listeners',
+        async () => this.#ioManager?.closeAllListeners(),
+      ],
       ['stopRemoteComms', async () => this.#platformServices.stopRemoteComms()],
       ['remote cleanup', async () => this.#remoteManager.cleanup()],
       ['terminateAll', async () => this.#platformServices.terminateAll()],

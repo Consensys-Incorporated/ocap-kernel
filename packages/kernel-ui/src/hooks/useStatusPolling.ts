@@ -1,5 +1,5 @@
-import { stringify } from '@metamask/kernel-utils';
-import type { KernelStatus } from '@metamask/ocap-kernel';
+import { stringify } from '@consensys/kernel-utils';
+import type { KernelStatus } from '@consensys/ocap-kernel';
 import { hasProperty } from '@metamask/utils';
 import { useEffect, useRef, useState } from 'react';
 

@@ -1,5 +1,5 @@
-import { Logger, makeArrayTransport } from '@metamask/logger';
-import type { LogEntry } from '@metamask/logger';
+import { Logger, makeArrayTransport } from '@consensys/logger';
+import type { LogEntry } from '@consensys/logger';
 import type { Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 

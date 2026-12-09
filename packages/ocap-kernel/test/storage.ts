@@ -5,7 +5,7 @@ import type {
   AccountabilityRecordRow,
   AccountabilityRecordStore,
   VatStore,
-} from '@metamask/kernel-store';
+} from '@consensys/kernel-store';
 
 import { markStoreFaults } from '../src/store/utils/store-fault.ts';
 import { keySearch } from '../src/utils/key-search.ts';

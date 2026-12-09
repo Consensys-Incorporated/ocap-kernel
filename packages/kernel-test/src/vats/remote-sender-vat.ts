@@ -1,9 +1,9 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import type {
   OcapURLIssuerService,
   OcapURLRedemptionService,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 import type { TestPowers } from '../test-powers.ts';
 

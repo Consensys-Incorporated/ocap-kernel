@@ -1,4 +1,4 @@
-import { stringify } from '@metamask/kernel-utils';
+import { stringify } from '@consensys/kernel-utils';
 import { makeErrorMatcherFactory } from '@ocap/repo-tools/test-utils';
 import { describe, expect, it } from 'vitest';
 

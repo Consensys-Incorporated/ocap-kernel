@@ -1,4 +1,4 @@
-import { makeDefaultExo } from '@metamask/kernel-utils';
+import { makeDefaultExo } from '@consensys/kernel-utils';
 
 import type { Kernel } from './Kernel.ts';
 import type { KRef, QueueMessageResult } from './types.ts';

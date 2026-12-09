@@ -1,6 +1,6 @@
 import { defineExoClass } from '@endo/exo';
 import { M } from '@endo/patterns';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 const TokenI = M.interface('Token', {
   ping: M.call().returns(M.string()),

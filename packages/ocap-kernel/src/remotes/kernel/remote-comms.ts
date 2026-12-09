@@ -1,8 +1,8 @@
 import { AES_GCM } from '@libp2p/crypto/ciphers';
 import { generateKeyPairFromSeed } from '@libp2p/crypto/keys';
 import { peerIdFromPrivateKey } from '@libp2p/peer-id';
-import { toHex, fromHex } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import { toHex, fromHex } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 import { base58btc } from 'multiformats/bases/base58';
 
 import type { KernelStore, RelayEntry } from '../../store/index.ts';

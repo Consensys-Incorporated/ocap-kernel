@@ -1,5 +1,5 @@
 import { UnexpectedEOFError } from '@libp2p/utils';
-import { AbortError } from '@metamask/kernel-errors';
+import { AbortError } from '@consensys/kernel-errors';
 import { makeAbortSignalMock } from '@ocap/repo-tools/test-utils';
 import {
   describe,
@@ -109,7 +109,7 @@ const mockLogger = {
   error: vi.fn(),
 };
 
-vi.mock('@metamask/logger', () => {
+vi.mock('@consensys/logger', () => {
   class MockLogger {
     log = mockLogger.log;
 
@@ -121,7 +121,7 @@ vi.mock('@metamask/logger', () => {
 });
 
 // Mock kernel-utils
-vi.mock('@metamask/kernel-utils', () => {
+vi.mock('@consensys/kernel-utils', () => {
   return {
     abortableDelay: vi.fn(),
     installWakeDetector: vi.fn(() => vi.fn()),
@@ -130,7 +130,7 @@ vi.mock('@metamask/kernel-utils', () => {
 });
 
 // Mock kernel-errors
-vi.mock('@metamask/kernel-errors', () => ({
+vi.mock('@consensys/kernel-errors', () => ({
   AbortError: class MockAbortError extends Error {
     constructor() {
       super('Aborted');
@@ -805,7 +805,7 @@ describe('transport.initTransport', () => {
       mockReconnectionManager.incrementAttempt.mockReturnValue(1);
       mockReconnectionManager.calculateBackoff.mockReturnValue(0); // No delay
 
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       // Setup for reconnection scenario
@@ -921,7 +921,7 @@ describe('transport.initTransport', () => {
     });
 
     it('aborts ongoing reconnection on stop', async () => {
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
 
       (abortableDelay as ReturnType<typeof vi.fn>).mockImplementation(
         // oxlint-disable-next-line typescript/promise-function-async, typescript/no-misused-promises
@@ -1165,7 +1165,7 @@ describe('transport.initTransport', () => {
     });
 
     it('reconnects peer with provided hints', async () => {
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       // Set up reconnection state
@@ -1214,7 +1214,7 @@ describe('transport.initTransport', () => {
     });
 
     it('reconnects peer with empty hints when not provided', async () => {
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       // Set up reconnection state
@@ -1351,7 +1351,7 @@ describe('transport.initTransport', () => {
 
   describe('wake from sleep', () => {
     it('installs wake detector and handles wake events', async () => {
-      const { installWakeDetector } = await import('@metamask/kernel-utils');
+      const { installWakeDetector } = await import('@consensys/kernel-utils');
       let wakeHandler: (() => void) | undefined;
 
       (installWakeDetector as ReturnType<typeof vi.fn>).mockImplementation(
@@ -1373,7 +1373,7 @@ describe('transport.initTransport', () => {
 
     it('cleans up wake detector on stop', async () => {
       const cleanupFn = vi.fn();
-      const { installWakeDetector } = await import('@metamask/kernel-utils');
+      const { installWakeDetector } = await import('@consensys/kernel-utils');
       (installWakeDetector as ReturnType<typeof vi.fn>).mockReturnValue(
         cleanupFn,
       );
@@ -1452,7 +1452,7 @@ describe('transport.initTransport', () => {
         .mockReturnValueOnce(true) // First attempt - allows loop to stay active for second handleConnectionLoss
         .mockReturnValue(false); // After flush completes, stop to prevent infinite loop
 
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       // Fail initial dial to trigger first handleConnectionLoss, then allow reconnection loop to succeed
@@ -1635,7 +1635,7 @@ describe('transport.initTransport', () => {
         reconnecting = false;
       });
 
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       const mockChannel = createMockChannel('peer-1');
@@ -1690,7 +1690,7 @@ describe('transport.initTransport', () => {
         reconnecting = false;
       });
 
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       const mockChannel = createMockChannel('peer-1');
@@ -1755,7 +1755,7 @@ describe('transport.initTransport', () => {
       });
       mockReconnectionManager.isPermanentlyFailed.mockReturnValue(false);
 
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       // All dial attempts fail with retryable error
@@ -1812,11 +1812,11 @@ describe('transport.initTransport', () => {
       });
       mockReconnectionManager.isPermanentlyFailed.mockReturnValue(false);
 
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       const { isRetryableNetworkError } =
-        await import('@metamask/kernel-errors');
+        await import('@consensys/kernel-errors');
       vi.mocked(isRetryableNetworkError).mockReturnValue(false);
 
       // Initial dial fails with retryable error, reconnection dial fails with non-retryable
@@ -1902,7 +1902,7 @@ describe('transport.initTransport', () => {
       mockReconnectionManager.shouldRetry.mockReturnValue(true);
       mockReconnectionManager.calculateBackoff.mockReturnValue(0);
 
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       const mockChannel = createMockChannel('peer-1');
@@ -3169,7 +3169,7 @@ describe('transport.initTransport', () => {
         reconnecting = false;
       });
       mockReconnectionManager.calculateBackoff.mockReturnValue(0);
-      const { abortableDelay } = await import('@metamask/kernel-utils');
+      const { abortableDelay } = await import('@consensys/kernel-utils');
       (abortableDelay as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
       const handshakeAck = new TextEncoder().encode(

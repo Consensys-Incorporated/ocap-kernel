@@ -1,10 +1,10 @@
 import { makePromiseKit } from '@endo/promise-kit';
-import { VatNotFoundError } from '@metamask/kernel-errors';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { delay, waitUntilQuiescent } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { DuplexStream } from '@metamask/streams';
+import { VatNotFoundError } from '@consensys/kernel-errors';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { delay, waitUntilQuiescent } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { DuplexStream } from '@consensys/streams';
 import type { Mocked, MockInstance } from 'vitest';
 import { assert, describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -128,6 +128,7 @@ const mocks = vi.hoisted(() => {
           this.killRunLoop(error as Error);
           throw error;
         }
+        await outcome.afterCommit?.();
         if ('failure' in outcome) {
           throw outcome.failure;
         }
@@ -205,6 +206,8 @@ const mocks = vi.hoisted(() => {
         });
       }
     });
+
+    throwIfPanicked = vi.fn();
 
     assertInboxOpen = vi.fn((what: string) => {
       this.assertRunLoopAlive(what);
@@ -437,10 +440,23 @@ describe('Kernel', () => {
       'stops the workers it started and rejects when a termination at boot fails and the stop $outcome',
       async ({ stopError }) => {
         const db = makeMapKernelDatabase();
-        const kernel1 = await Kernel.make(mockPlatformServices, db);
+        const makeListener = () => ({
+          accept: async () => null,
+          close: vi.fn(async () => undefined),
+        });
+        const listeners: ReturnType<typeof makeListener>[] = [];
+        const ioListenerFactory = async () => {
+          const listener = makeListener();
+          listeners.push(listener);
+          return listener;
+        };
+        const kernel1 = await Kernel.make(mockPlatformServices, db, {
+          ioListenerFactory,
+        });
         await kernel1.launchSubcluster({
           bootstrap: 'broken',
           vats: { broken: makeMockVatConfig(), other: makeMockVatConfig() },
+          io: { repl: { type: 'console' } },
         });
         await kernel1.stop();
         vatHandles.length = 0;
@@ -468,7 +484,7 @@ describe('Kernel', () => {
           'Failed to stop the vat workers of a kernel that did not start:';
 
         await expect(
-          Kernel.make(mockPlatformServices, db, { logger }),
+          Kernel.make(mockPlatformServices, db, { logger, ioListenerFactory }),
         ).rejects.toBe(refusal);
 
         // Told first, or the stop would end its channel as a lost vat's and
@@ -480,6 +496,9 @@ describe('Kernel', () => {
             (other?.expectClose.mock.invocationCallOrder[0] ?? Infinity) <
             (terminateAll.mock.invocationCallOrder[0] ?? 0),
           terminateAll: terminateAll.mock.calls.length,
+          listenersClosed: listeners.map(
+            (listener) => listener.close.mock.calls.length,
+          ),
           runLoopStarted: mocks.KernelQueue.lastInstance.run.mock.calls.length,
           stopLogged: logError.mock.calls
             .filter(([message]) => message === stopFailure)
@@ -488,6 +507,8 @@ describe('Kernel', () => {
           handles: 1,
           toldBeforeStop: true,
           terminateAll: 1,
+          // The first kernel's, at its stop, and the one this boot restored.
+          listenersClosed: [1, 1],
           runLoopStarted: 0,
           stopLogged: stopError ? [stopError] : [],
         });
@@ -1157,6 +1178,26 @@ describe('Kernel', () => {
       expect(stopRemoteCommsMock).toHaveBeenCalledOnce();
       expect(remoteManagerInstance.cleanup).toHaveBeenCalledOnce();
       expect(workerTerminateAllMock).toHaveBeenCalledOnce();
+    });
+
+    it('closes the IO listeners of every subcluster', async () => {
+      const listener = {
+        accept: vi.fn(async () => null),
+        close: vi.fn(async () => undefined),
+      };
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        makeMapKernelDatabase(),
+        { ioListenerFactory: async () => listener },
+      );
+      await kernel.launchSubcluster({
+        ...makeSingleVatClusterConfig(),
+        io: { repl: { type: 'console' } },
+      });
+
+      await kernel.stop();
+
+      expect(listener.close).toHaveBeenCalledOnce();
     });
 
     it('tells each vat its channel is closing only once the run loop has ended', async () => {

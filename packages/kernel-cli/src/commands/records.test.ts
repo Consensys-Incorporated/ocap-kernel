@@ -1,8 +1,8 @@
-import '@metamask/kernel-shims/endoify';
+import '@consensys/kernel-shims/endoify';
 import type {
   AccountabilityExport,
   AccountabilityRecord,
-} from '@metamask/ocap-kernel/accountability';
+} from '@consensys/ocap-kernel/accountability';
 import type { Json, JsonRpcSuccess } from '@metamask/utils';
 import { open } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
