@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A kernel in which nothing is tracked looks nothing up for the accountability records it would never produce: the store counts the tracked objects, `KernelStore.hasTrackedObjects()` reads the count, and `recordDelivery` takes `recordArgs` ([#1389](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1389))
 - **BREAKING:** `Kernel.exportAccountabilityRecords` returns one signed page at a time, as many records as the filter's `limit`, 1000 by default, with `previous`, the signature of the page before, and `complete` on the payload and the attestations on the first page only; a page size below one is refused. The `exportAccountabilityRecords` RPC method takes `{ filter?, previous? }`. `verifyAccountabilityExport`, from the root and from `@consensys/ocap-kernel/accountability`, checks the pages as one export ([#1388](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1388))
 - **BREAKING:** `KernelQueue.enqueueSend` takes an options bag naming the `sender`, `resolveKernelPromise` takes one naming the `resolver`, `enqueuePromiseMessage` and the promise queues carry each message with its provenance, and `invokeKernelService` takes the sender ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
 - The kernel registers an `accountability` service at construction, so every kernel object it creates after that has a kref one higher than before ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
