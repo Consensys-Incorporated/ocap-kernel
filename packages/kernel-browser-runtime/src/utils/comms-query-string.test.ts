@@ -7,7 +7,7 @@ import {
 } from './comms-query-string.ts';
 
 // Mock the logger module
-vi.mock('@metamask/logger', () => ({
+vi.mock('@consensys/logger', () => ({
   Logger: vi.fn().mockImplementation(function () {
     return {
       error: vi.fn(),

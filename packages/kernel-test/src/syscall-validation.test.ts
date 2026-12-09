@@ -1,7 +1,7 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import type { KRef, VatId } from '@metamask/ocap-kernel';
-import { kslot, makeKernelStore } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import type { KRef, VatId } from '@consensys/ocap-kernel';
+import { kslot, makeKernelStore } from '@consensys/ocap-kernel';
 import { describe, expect, it, beforeEach } from 'vitest';
 
 import {

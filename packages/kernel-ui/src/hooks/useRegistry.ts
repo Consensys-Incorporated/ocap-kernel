@@ -1,4 +1,4 @@
-import type { KRef } from '@metamask/ocap-kernel';
+import type { KRef } from '@consensys/ocap-kernel';
 import { useCallback } from 'react';
 
 import { useDatabase } from './useDatabase.ts';

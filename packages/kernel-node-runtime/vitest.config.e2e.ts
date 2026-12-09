@@ -17,7 +17,7 @@ export default defineConfig((args) => {
         fileParallelism: false,
         setupFiles: [
           fileURLToPath(
-            import.meta.resolve('@metamask/kernel-shims/endoify-node'),
+            import.meta.resolve('@consensys/kernel-shims/endoify-node'),
           ),
           fileURLToPath(
             new URL(

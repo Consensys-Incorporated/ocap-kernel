@@ -11,12 +11,12 @@
  */
 
 // SES lockdown must be the first thing that runs.
-import '@metamask/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify-node';
 
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import { Kernel, kunser } from '@metamask/ocap-kernel';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { Kernel, kunser } from '@consensys/ocap-kernel';
 
 import { makeWalletClusterConfig } from '../../src/cluster-config.ts';
 

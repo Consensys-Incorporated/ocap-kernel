@@ -1,6 +1,6 @@
 /**
  * One-way converter from the `MethodSchema`/`JsonSchema` types used by
- * `makeDiscoverableExo` (in `@metamask/kernel-utils`) into the richer
+ * `makeDiscoverableExo` (in `@consensys/kernel-utils`) into the richer
  * `TypeSpec` / `ObjectSpec` / `RemotableSpec` / `MethodSpec` shape used in
  * {@link ServiceDescription}.
  *
@@ -17,7 +17,7 @@
  *   to `RemotableTypeSpec`.
  */
 
-import type { JsonSchema, MethodSchema } from '@metamask/kernel-utils';
+import type { JsonSchema, MethodSchema } from '@consensys/kernel-utils';
 
 import type {
   MethodSpec,

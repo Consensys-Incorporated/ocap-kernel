@@ -2,13 +2,13 @@ import { E } from '@endo/eventual-send';
 import type { ERef } from '@endo/eventual-send';
 import { makePromiseKit } from '@endo/promise-kit';
 import type { PromiseKit } from '@endo/promise-kit';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import { Logger } from '@metamask/logger';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import { Logger } from '@consensys/logger';
 import type {
   Baggage,
   ClusterConfig,
   SubclusterLaunchResult,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 import { makeBaggageStorageAdapter } from './storage/baggage-adapter.ts';
 import { CapletController } from '../controllers/caplet/caplet-controller.ts';

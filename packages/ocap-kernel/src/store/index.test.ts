@@ -1,4 +1,4 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
+import type { KernelDatabase } from '@consensys/kernel-store';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { makeKernelStore } from './index.ts';
@@ -9,8 +9,9 @@ import {
   asVatId,
   asVRef,
 } from '../../test/branded.ts';
+import { isStoreFault } from './utils/store-fault.ts';
 import { makeMapKernelDatabase } from '../../test/storage.ts';
-import type { RunQueueItem } from '../types.ts';
+import type { ERef, RunQueueItem } from '../types.ts';
 
 const v1 = asVatId('v1');
 
@@ -64,6 +65,7 @@ describe('kernel store', () => {
         'cleanupTerminatedVat',
         'clear',
         'clearEmptySubclusters',
+        'clearPromiseDecider',
         'clearReachableFlag',
         'clearRemoteSeqState',
         'collectGarbage',
@@ -447,6 +449,20 @@ describe('kernel store', () => {
       expect(ks.hasCListEntry(asRemoteId('r7'), ko42)).toBe(true);
       expect(ks.hasCListEntry(asVatId('v2'), ko42)).toBe(false); // We forgot this one
     });
+
+    it.each(['ro+abc', 'o+42', 'ko1'])(
+      'refuses %s as a ref from a remote',
+      (eref) => {
+        const ks = makeKernelStore(mockKernelDatabase);
+        const r1 = asRemoteId('r1');
+        // The kref-to-eref half of this entry would answer for `ko1`.
+        ks.addCListEntry(r1, ks.initKernelObject(v1), asRRef('ro-1'));
+
+        expect(() => ks.translateRefEtoK(r1, eref as ERef)).toThrow(
+          'not a valid RRef',
+        );
+      },
+    );
   });
 
   describe('ocap URL retention', () => {
@@ -647,6 +663,22 @@ describe('kernel store', () => {
       expect(ks.getNextVatId()).toBe('v1');
       expect(ks.getOwner(koId)).toBeUndefined();
       expect(mockKernelDatabase.kernelKVStore.get('customKey')).toBeUndefined();
+    });
+  });
+
+  describe('makeVatStore', () => {
+    it("marks a vat store's faults", () => {
+      const fault = new Error('disk I/O error');
+      vi.spyOn(mockKernelDatabase, 'makeVatStore').mockReturnValue({
+        getKVData: () => {
+          throw fault;
+        },
+        updateKVData: () => undefined,
+      });
+      const vatStore = makeKernelStore(mockKernelDatabase).makeVatStore(v1);
+
+      expect(() => vatStore.getKVData()).toThrow(fault);
+      expect(isStoreFault(fault)).toBe(true);
     });
   });
 

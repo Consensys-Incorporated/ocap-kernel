@@ -5,18 +5,18 @@ import {
   setupConsoleForwarding,
   isConsoleForwardMessage,
   isIframeWindow,
-} from '@metamask/kernel-browser-runtime';
-import { delay, isJsonRpcMessage } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { SystemSubclusterConfig } from '@metamask/ocap-kernel';
-import type { DuplexStream } from '@metamask/streams';
+} from '@consensys/kernel-browser-runtime';
+import { delay, isJsonRpcMessage } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { SystemSubclusterConfig } from '@consensys/ocap-kernel';
+import type { DuplexStream } from '@consensys/streams';
 import {
   initializeMessageChannel,
   ChromeRuntimeDuplexStream,
   MessagePortDuplexStream,
-} from '@metamask/streams/browser';
-import type { PostMessageTarget } from '@metamask/streams/browser';
+} from '@consensys/streams/browser';
+import type { PostMessageTarget } from '@consensys/streams/browser';
 
 const logger = new Logger('offscreen');
 

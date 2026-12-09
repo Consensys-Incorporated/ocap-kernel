@@ -1,6 +1,6 @@
-import '@metamask/kernel-shims/endoify-node';
-import { Logger } from '@metamask/logger';
-import type { LogEntry } from '@metamask/logger';
+import '@consensys/kernel-shims/endoify-node';
+import { Logger } from '@consensys/logger';
+import type { LogEntry } from '@consensys/logger';
 import path from 'node:path';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';

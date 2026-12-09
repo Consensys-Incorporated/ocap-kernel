@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
@@ -25,11 +25,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('@metamask/kernel-utils/vite-plugins', () => ({
+vi.mock('@consensys/kernel-utils/vite-plugins', () => ({
   bundleVat: mocks.bundleVat,
 }));
 
-vi.mock('@metamask/logger', () => ({
+vi.mock('@consensys/logger', () => ({
   Logger: mocks.Logger,
 }));
 

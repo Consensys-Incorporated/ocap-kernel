@@ -1,7 +1,7 @@
 import type {
   AccountabilityRecordFilter,
   AccountabilityRecordRow,
-} from '@metamask/kernel-store';
+} from '@consensys/kernel-store';
 
 import { getBaseMethods } from './base.ts';
 import { getPinMethods } from './pinned.ts';

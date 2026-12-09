@@ -1,4 +1,4 @@
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 
 import { createDefaultEndowments } from './endowments.ts';

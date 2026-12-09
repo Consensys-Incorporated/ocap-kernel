@@ -1,5 +1,5 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
-import { ifDefined } from '@metamask/kernel-utils';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
+import { ifDefined } from '@consensys/kernel-utils';
 import {
   object,
   literal,

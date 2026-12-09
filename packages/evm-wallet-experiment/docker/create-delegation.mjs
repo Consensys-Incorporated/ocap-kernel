@@ -17,7 +17,7 @@
  * expose `socketPath`, not coordinator krefs or wallet addresses.
  */
 
-import '@metamask/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify-node';
 
 import { existsSync, readFileSync } from 'node:fs';
 

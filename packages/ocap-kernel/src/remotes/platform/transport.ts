@@ -10,9 +10,9 @@ import {
   NetworkStoppedError,
   PeerRestartedError,
   ResourceLimitError,
-} from '@metamask/kernel-errors';
-import { installWakeDetector } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+} from '@consensys/kernel-errors';
+import { installWakeDetector } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { toString as bufToString, fromString } from 'uint8arrays';
 
 import { makeErrorLogger, writeWithTimeout } from './channel-utils.ts';

@@ -1,4 +1,4 @@
-import type { ClusterConfig } from '@metamask/ocap-kernel';
+import type { ClusterConfig } from '@consensys/ocap-kernel';
 
 /**
  * The bootstrap vat name used in the matcher's cluster config. Exported

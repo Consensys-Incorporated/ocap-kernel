@@ -1,7 +1,7 @@
 import { generateKeyPairFromSeed } from '@libp2p/crypto/keys';
 import type { PrivateKey, PublicKey } from '@libp2p/interface';
 import { peerIdFromString } from '@libp2p/peer-id';
-import { fromHex, toHex } from '@metamask/kernel-utils';
+import { fromHex, toHex } from '@consensys/kernel-utils';
 import { hexToBytes } from '@metamask/utils';
 
 import type { KernelStore } from '../store/index.ts';

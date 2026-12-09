@@ -1,10 +1,10 @@
 import { E } from '@endo/eventual-send';
 import { makeExo } from '@endo/exo';
 import { M } from '@endo/patterns';
-import { makeFetch } from '@metamask/kernel-platforms';
-import type { HttpMethods, HttpOptions } from '@metamask/kernel-platforms';
-import { join, narrow, pathUnder } from '@metamask/kernel-utils';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeFetch } from '@consensys/kernel-platforms';
+import type { HttpMethods, HttpOptions } from '@consensys/kernel-platforms';
+import { join, narrow, pathUnder } from '@consensys/kernel-utils';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 /**
  * `stat` is named here although the delta drops it, so that a probe can try to
@@ -18,7 +18,7 @@ type Store = {
 
 /**
  * The fs endowment's shape, claimed here rather than imported from
- * `@metamask/kernel-platforms` so that this file typechecks independently of it.
+ * `@consensys/kernel-platforms` so that this file typechecks independently of it.
  *
  * The encoding is required: `readFile` without one resolves a `Buffer`, and no
  * typed array is Passable, so the result could not cross the exo boundary.

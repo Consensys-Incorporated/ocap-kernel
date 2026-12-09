@@ -1,8 +1,8 @@
 import type { JsonRpcMiddleware } from '@metamask/json-rpc-engine/v2';
-import { RpcService } from '@metamask/kernel-rpc-methods';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import type { Kernel } from '@metamask/ocap-kernel';
-import { rpcHandlers } from '@metamask/ocap-kernel/rpc';
+import { RpcService } from '@consensys/kernel-rpc-methods';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import type { Kernel } from '@consensys/ocap-kernel';
+import { rpcHandlers } from '@consensys/ocap-kernel/rpc';
 import { isJsonRpcRequest } from '@metamask/utils';
 
 /**

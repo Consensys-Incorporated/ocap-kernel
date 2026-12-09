@@ -1,13 +1,13 @@
 import {
   rpcMethodSpecs,
   connectToKernel,
-} from '@metamask/kernel-browser-runtime';
-import type { KernelControlMethod } from '@metamask/kernel-browser-runtime';
-import { RpcClient } from '@metamask/kernel-rpc-methods';
+} from '@consensys/kernel-browser-runtime';
+import type { KernelControlMethod } from '@consensys/kernel-browser-runtime';
+import { RpcClient } from '@consensys/kernel-rpc-methods';
 import type {
   ExtractParams,
   ExtractResult,
-} from '@metamask/kernel-rpc-methods';
+} from '@consensys/kernel-rpc-methods';
 
 import { logger } from './logger.ts';
 

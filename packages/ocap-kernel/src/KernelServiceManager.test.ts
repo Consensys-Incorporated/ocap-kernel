@@ -1,5 +1,5 @@
-import { delay } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { delay } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import type { KernelQueue } from './KernelQueue.ts';
@@ -310,10 +310,10 @@ describe('KernelServiceManager', () => {
         methargs: kser(['testMethod', ['arg1', 'arg2']]),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       await delay();
 
       expect(calls).toStrictEqual([['arg1', 'arg2']]);
@@ -331,10 +331,10 @@ describe('KernelServiceManager', () => {
         methargs: kser(['testMethod', ['arg1']]),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: asVatId('v1'),
         cause: 7,
-      });
+      })?.();
       await delay();
 
       expect(calls).toStrictEqual([[{ caller: 'v1', cause: 7 }, 'arg1']]);
@@ -356,10 +356,10 @@ describe('KernelServiceManager', () => {
         result: asKRef('kp123'),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       expect(mockKernelQueue.enqueueInbox).not.toHaveBeenCalled();
       await delay();
 
@@ -371,6 +371,59 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
         'kernel',
         [['kp123', false, kser('test result')]],
+        false,
+      );
+    });
+
+    it('calls the service only when the returned afterCommit runs', async () => {
+      const { method: testMethod, calls } = makeTrackableMethod();
+      const { kref } = serviceManager.registerKernelServiceObject(
+        'testService',
+        { testMethod },
+      );
+
+      const afterCommit = serviceManager.invokeKernelService(
+        kref,
+        { methargs: kser(['testMethod', ['arg1']]) },
+        { sender: 'kernel', cause: 1 },
+      );
+      await delay();
+      const callsBeforeCommit = [...calls];
+      await afterCommit?.();
+      await delay();
+
+      expect({ callsBeforeCommit, calls }).toStrictEqual({
+        callsBeforeCommit: [],
+        calls: [['arg1']],
+      });
+    });
+
+    it('rejects the result when the service rejects with a reason that cannot be printed', async () => {
+      const { kref } = serviceManager.registerKernelServiceObject(
+        'testService',
+        // oxlint-disable-next-line typescript/prefer-promise-reject-errors
+        { testMethod: async () => Promise.reject(Object.create(null)) },
+      );
+
+      await serviceManager.invokeKernelService(
+        kref,
+        { methargs: kser(['testMethod', []]), result: asKRef('kp123') },
+        { sender: 'kernel', cause: 1 },
+      )?.();
+      await delay();
+
+      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+        'kernel',
+        [
+          [
+            'kp123',
+            true,
+            makeKernelError(
+              'DELIVERY_FAILED',
+              'a reason that cannot be printed',
+            ),
+          ],
+        ],
         false,
       );
     });
@@ -392,10 +445,10 @@ describe('KernelServiceManager', () => {
         result: asKRef('kp123'),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       await delay();
 
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
@@ -428,10 +481,10 @@ describe('KernelServiceManager', () => {
         methargs: kser(['testMethod', []]),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       await delay();
 
       expect(loggerErrorSpy).toHaveBeenCalledWith(
@@ -487,40 +540,70 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).not.toHaveBeenCalled();
     });
 
-    it('handles unknown method with result', async () => {
-      const testService = {
-        existingMethod: () => 'test',
-      };
+    it.each(['unknownMethod', 'name', 'length'])(
+      'rejects the result of a call to %s',
+      async (method) => {
+        const testService = {
+          existingMethod: () => 'test',
+        };
 
-      const registered = serviceManager.registerKernelServiceObject(
-        'testService',
-        testService,
-      );
+        const registered = serviceManager.registerKernelServiceObject(
+          'testService',
+          testService,
+        );
 
-      const message: KernelMessage = {
-        methargs: kser(['unknownMethod', []]),
-        result: asKRef('kp123'),
-      };
+        const message: KernelMessage = {
+          methargs: kser([method, []]),
+          result: asKRef('kp123'),
+        };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
-        sender: 'kernel',
-        cause: 1,
-      });
-      await delay();
+        await serviceManager.invokeKernelService(registered.kref, message, {
+          sender: 'kernel',
+          cause: 1,
+        })?.();
+        await delay();
 
-      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
-        'kernel',
-        [
+        expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+          'kernel',
           [
-            'kp123',
-            true,
-            expect.objectContaining({
-              body: expect.stringContaining('unknownMethod'),
-            }),
+            [
+              'kp123',
+              true,
+              expect.objectContaining({
+                body: expect.stringContaining(method),
+              }),
+            ],
           ],
-        ],
-        false,
+          false,
+        );
+      },
+    );
+
+    it.each([
+      ['a method that is not a string', [42, []]],
+      ['arguments that are not an array', ['testMethod', 'nope']],
+    ])('rejects the result of a message with %s', (_what, methargs) => {
+      const { kref } = serviceManager.registerKernelServiceObject(
+        'testService',
+        { testMethod: () => 'test' },
       );
+
+      const afterCommit = serviceManager.invokeKernelService(
+        kref,
+        { methargs: kser(methargs), result: asKRef('kp123') },
+        { sender: 'kernel', cause: 1 },
+      );
+
+      expect(afterCommit).toBeUndefined();
+      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith('kernel', [
+        [
+          'kp123',
+          true,
+          expect.objectContaining({
+            body: expect.stringContaining('DELIVERY_FAILED'),
+          }),
+        ],
+      ]);
     });
 
     it('handles unknown method without result', async () => {
@@ -538,10 +621,10 @@ describe('KernelServiceManager', () => {
         methargs: kser(['unknownMethod', []]),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       await delay();
 
       expect(loggerErrorSpy).toHaveBeenCalledWith(
@@ -566,10 +649,10 @@ describe('KernelServiceManager', () => {
         result: asKRef('kp123'),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       await delay();
 
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
@@ -613,10 +696,10 @@ describe('KernelServiceManager', () => {
         result: asKRef('kp123'),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       await delay();
 
       expect(calls).toStrictEqual([['arg1']]);
@@ -642,10 +725,10 @@ describe('KernelServiceManager', () => {
         result: asKRef('kp123'),
       };
 
-      serviceManager.invokeKernelService(registered.kref, message, {
+      await serviceManager.invokeKernelService(registered.kref, message, {
         sender: 'kernel',
         cause: 1,
-      });
+      })?.();
       await delay();
 
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
@@ -664,11 +747,11 @@ describe('KernelServiceManager', () => {
         throw new Error('kp123 was already resolved');
       });
 
-      serviceManager.invokeKernelService(
+      await serviceManager.invokeKernelService(
         kref,
         { methargs: kser(['testMethod', []]), result: asKRef('kp123') },
         { sender: 'kernel', cause: 1 },
-      );
+      )?.();
       await delay();
 
       expect(mockKernelQueue.resolvePromises).toHaveBeenLastCalledWith(
@@ -693,11 +776,11 @@ describe('KernelServiceManager', () => {
         { testMethod: () => 'test result' },
       );
 
-      serviceManager.invokeKernelService(
+      await serviceManager.invokeKernelService(
         kref,
         { methargs: kser(['testMethod', []]), result: asKRef('kp123') },
         { sender: 'kernel', cause: 1 },
-      );
+      )?.();
       await delay();
 
       expect(mockKernelQueue.enqueueInbox).toHaveBeenCalledTimes(1);
@@ -762,14 +845,14 @@ describe('KernelServiceManager', () => {
         'io-connection',
       );
 
-      serviceManager.invokeKernelService(
+      await serviceManager.invokeKernelService(
         kref,
         {
           methargs: kser(['ping', ['hello']]),
           result: asKRef('kp200'),
         },
         { sender: 'kernel', cause: 1 },
-      );
+      )?.();
       await delay();
 
       expect(calls).toStrictEqual([['hello']]);

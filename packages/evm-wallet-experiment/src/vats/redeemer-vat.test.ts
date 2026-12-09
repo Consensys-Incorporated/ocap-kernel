@@ -1,4 +1,4 @@
-import type { Baggage } from '@metamask/ocap-kernel';
+import type { Baggage } from '@consensys/ocap-kernel';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -11,7 +11,7 @@ import type {
 import { buildRootObject } from './redeemer-vat.ts';
 import { makeMockBaggage } from '../../test/helpers.ts';
 
-vi.mock('@metamask/kernel-utils/exo', () => ({
+vi.mock('@consensys/kernel-utils/exo', () => ({
   makeDefaultExo: (_name: string, methods: Record<string, unknown>) => methods,
 }));
 
