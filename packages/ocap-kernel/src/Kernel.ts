@@ -216,12 +216,6 @@ export class Kernel {
     if (options.accountability?.recordIntroductions === false) {
       this.#kernelStore.setIntroductionRecording(false);
     }
-    // Set whether given or not, so that a store already past the cap is
-    // warned of at start.
-    this.#kernelStore.setAccountabilityRetention({
-      ...DEFAULT_RETENTION,
-      ...options.accountability?.retention,
-    });
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
     }
@@ -232,6 +226,12 @@ export class Kernel {
       // to allow recovery with the new mnemonic
       this.#resetKernelState({ resetIdentity: Boolean(options.mnemonic) });
     }
+    // Set whether given or not, and after any reset, so that a store still
+    // past the cap is warned of at start.
+    this.#kernelStore.setAccountabilityRetention({
+      ...DEFAULT_RETENTION,
+      ...options.accountability?.retention,
+    });
 
     // `stopVat`, not `terminateVat`: this runs inside a crank, and
     // `terminateVat` would wait for a crank that cannot start until it ends.
