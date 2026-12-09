@@ -1,9 +1,9 @@
-import { Kernel } from '@metamask/ocap-kernel';
+import { Kernel } from '@consensys/ocap-kernel';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeKernel } from './make-kernel.ts';
 
-vi.mock('@metamask/kernel-store/sqlite/nodejs', async () => {
+vi.mock('@consensys/kernel-store/sqlite/nodejs', async () => {
   const { makeMapKernelDatabase } =
     await import('../../../ocap-kernel/test/storage.ts');
   return {
@@ -13,7 +13,7 @@ vi.mock('@metamask/kernel-store/sqlite/nodejs', async () => {
 
 // `harden(Kernel)` freezes the class, so `vi.spyOn(Kernel, 'make')` throws
 // "Cannot redefine property". Replacing the module binding sidesteps that.
-vi.mock('@metamask/ocap-kernel', async (importOriginal) => ({
+vi.mock('@consensys/ocap-kernel', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   Kernel: { make: vi.fn().mockResolvedValue({}) },
 }));

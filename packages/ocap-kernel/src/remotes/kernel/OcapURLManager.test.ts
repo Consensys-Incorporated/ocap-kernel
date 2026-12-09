@@ -1,4 +1,4 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import type { Mock } from 'vitest';
 

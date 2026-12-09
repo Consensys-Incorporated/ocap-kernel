@@ -3,7 +3,7 @@ import {
   isKernelError,
   getKernelErrorCode,
   isFatalKernelError,
-} from '@metamask/kernel-errors';
+} from '@consensys/kernel-errors';
 import { describe, it, expect } from 'vitest';
 
 import {

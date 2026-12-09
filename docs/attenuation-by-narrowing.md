@@ -64,7 +64,7 @@ another — rather than by anticipation.
 
 ## The library
 
-Exported from `@metamask/kernel-utils`:
+Exported from `@consensys/kernel-utils`:
 
 ```ts
 narrow({ name, base, delta }: NarrowOptions): Promise<Exo>
@@ -324,7 +324,7 @@ narrowed while keeping them synchronous.
 
 ## The fs capability
 
-`@metamask/kernel-platforms` vends `fs` as an exo. This replaces the previous
+`@consensys/kernel-platforms` vends `fs` as an exo. This replaces the previous
 `node:fs` lookalike record of caveated functions; there is no compatibility
 shim, and `existsSync` is gone, which the promises-only forwarding requires in
 any case.
@@ -379,7 +379,7 @@ function so that introducing one does not mean rewriting the capability.
 
 ## The http capability
 
-`@metamask/kernel-platforms` vends `http` the same way. Its one method takes the
+`@consensys/kernel-platforms` vends `http` the same way. Its one method takes the
 host's labels reversed, the path's segments, and an options record. Reversed,
 labels run most significant first, as patterns compare, so narrowing to a domain
 is a prefix:
@@ -433,8 +433,8 @@ call, so the shared base following a `Location` would check the hop against no
 holder's bound; the holder re-requests through its own capability instead.
 
 Vat code calls it through `makeFetch(http)`, also from
-`@metamask/kernel-platforms`, which names hosts as `api.example.com` again. It
-is `makeGuardedFetch` from `@metamask/kernel-utils` over a transport that makes
+`@consensys/kernel-platforms`, which names hosts as `api.example.com` again. It
+is `makeGuardedFetch` from `@consensys/kernel-utils` over a transport that makes
 one request through `http`: the guarded fetch walks redirects a hop at a time,
 and each hop is a call on `http`, so the narrowing is the guard. Bodies are
 strings, aborting a `signal` rejects the `fetch` though a request already sent

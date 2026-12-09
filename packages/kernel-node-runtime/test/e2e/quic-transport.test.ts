@@ -1,5 +1,5 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { Kernel, makeKernelStore } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { Kernel, makeKernelStore } from '@consensys/ocap-kernel';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 

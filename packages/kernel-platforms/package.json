@@ -1,6 +1,6 @@
 {
-  "name": "@metamask/kernel-platforms",
-  "version": "0.1.0",
+  "name": "@consensys/kernel-platforms",
+  "version": "0.2.0",
   "description": "Specifications and implementations of capabilities across platforms",
   "homepage": "https://github.com/Consensys-Incorporated/ocap-kernel/tree/main/packages/kernel-platforms#readme",
   "bugs": {
@@ -32,8 +32,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-platforms",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-platforms",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-platforms --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-platforms@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-platforms --version-before-package-rename 0.1.0 --tag-prefix-before-package-rename @metamask/kernel-platforms@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -63,15 +63,15 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@consensys/kernel-utils": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
     "@endo/exo": "^1.7.0",
     "@endo/patterns": "^1.9.1",
-    "@metamask/kernel-utils": "workspace:^",
     "@metamask/superstruct": "^3.4.1",
     "ses": "^2.3.0"
   },
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],

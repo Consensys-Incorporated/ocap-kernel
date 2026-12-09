@@ -1,5 +1,5 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
-import { EmptyJsonArray } from '@metamask/kernel-utils';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
+import { EmptyJsonArray } from '@consensys/kernel-utils';
 import { string } from '@metamask/superstruct';
 
 export type PingSpec = MethodSpec<'ping', EmptyJsonArray, string>;

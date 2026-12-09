@@ -6,8 +6,8 @@ import {
   Text as TextComponent,
   TextVariant,
 } from '@metamask/design-system-react';
-import { stringify } from '@metamask/kernel-utils';
-import type { SubclusterId, VatId } from '@metamask/ocap-kernel';
+import { stringify } from '@consensys/kernel-utils';
+import type { SubclusterId, VatId } from '@consensys/ocap-kernel';
 import { useMemo, useState } from 'react';
 
 import type { VatRecord } from '../types.ts';

@@ -1,10 +1,10 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import {
   Logger,
   makeArrayTransport,
   makeConsoleTransport,
-} from '@metamask/logger';
-import type { LogEntry } from '@metamask/logger';
+} from '@consensys/logger';
+import type { LogEntry } from '@consensys/logger';
 
 import { agentVatLogs, launchAgentVat } from '../agent-driver.ts';
 import { makeKernel } from '../utils.ts';

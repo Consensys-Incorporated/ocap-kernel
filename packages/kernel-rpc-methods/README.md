@@ -1,14 +1,14 @@
-# `@metamask/kernel-rpc-methods`
+# `@consensys/kernel-rpc-methods`
 
 Utilities for implementing Ocap Kernel JSON-RPC methods.
 
 ## Installation
 
-`yarn add @metamask/kernel-rpc-methods`
+`yarn add @consensys/kernel-rpc-methods`
 
 or
 
-`npm install @metamask/kernel-rpc-methods`
+`npm install @consensys/kernel-rpc-methods`
 
 ## Contributing
 

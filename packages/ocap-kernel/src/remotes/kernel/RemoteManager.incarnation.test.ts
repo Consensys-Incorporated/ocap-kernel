@@ -1,6 +1,6 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { delay } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { delay } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 
 import { startRemoteComms } from './remote-comms.ts';

@@ -1,5 +1,5 @@
-import { makeMockChat } from '@metamask/kernel-language-model-service/test-utils';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
+import { makeMockChat } from '@consensys/kernel-language-model-service/test-utils';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { describe, expect, it } from 'vitest';
 
 import {

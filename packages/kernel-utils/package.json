@@ -1,9 +1,9 @@
 {
-  "name": "@metamask/kernel-utils",
-  "version": "0.5.0",
+  "name": "@consensys/kernel-utils",
+  "version": "0.6.0",
   "description": "A kitchen drawer of Ocap Kernel utilities",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -61,8 +61,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-utils",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-utils",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-utils --version-before-package-rename 0.5.0 --tag-prefix-before-package-rename @metamask/kernel-utils@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-utils --version-before-package-rename 0.5.0 --tag-prefix-before-package-rename @metamask/kernel-utils@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -100,9 +100,9 @@
     "setimmediate": "^1.0.5"
   },
   "devDependencies": {
+    "@consensys/kernel-errors": "workspace:^",
     "@endo/evasive-transform": "^2.3.1",
     "@metamask/auto-changelog": "^7.0.1",
-    "@metamask/kernel-errors": "workspace:^",
     "@ocap/repo-tools": "workspace:^",
     "@types/setimmediate": "^1.0.4",
     "jsdom": "^29.0.2",

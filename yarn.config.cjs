@@ -78,7 +78,7 @@ module.exports = defineConfig({
         expectWorkspaceField(
           workspace,
           'name',
-          `@${isPrivate ? 'ocap' : 'metamask'}/${workspaceBasename}`,
+          `@${isPrivate ? 'ocap' : 'consensys'}/${workspaceBasename}`,
         );
 
         // All non-root packages must have a version.
@@ -90,7 +90,7 @@ module.exports = defineConfig({
         if (!isPrivate) {
           // All non-root packages must have the same set of NPM keywords.
           expectWorkspaceField(workspace, 'keywords', [
-            'MetaMask',
+            'Consensys',
             'object capabilities',
             'ocap',
           ]);
@@ -871,24 +871,21 @@ function expectNoPatchProtocolProductionDependencies(Yarn, workspace) {
 async function expectReadme(workspace, workspaceBasename) {
   const readme = await getWorkspaceFile(workspace, 'README.md');
 
-  if (
-    workspaceBasename !== 'metamask-module-template' &&
-    readme.includes('## Template Instructions')
-  ) {
+  if (readme.includes('## Template Instructions')) {
     workspace.error(
       'The README.md contains template instructions. These instructions should be removed.',
     );
   }
 
-  if (!readme.includes(`yarn add @metamask/${workspaceBasename}`)) {
+  if (!readme.includes(`yarn add @consensys/${workspaceBasename}`)) {
     workspace.error(
-      `The README.md does not contain an example of how to install the package using Yarn (\`yarn add @metamask/${workspaceBasename}\`). Please add an example.`,
+      `The README.md does not contain an example of how to install the package using Yarn (\`yarn add @consensys/${workspaceBasename}\`). Please add an example.`,
     );
   }
 
-  if (!readme.includes(`npm install @metamask/${workspaceBasename}`)) {
+  if (!readme.includes(`npm install @consensys/${workspaceBasename}`)) {
     workspace.error(
-      `The README.md does not contain an example of how to install the package using npm (\`npm install @metamask/${workspaceBasename}\`). Please add an example.`,
+      `The README.md does not contain an example of how to install the package using npm (\`npm install @consensys/${workspaceBasename}\`). Please add an example.`,
     );
   }
 }

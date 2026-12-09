@@ -1,6 +1,6 @@
 import { E } from '@endo/eventual-send';
-import type { ExpectedKernelErrorCode } from '@metamask/kernel-errors';
-import type { Logger } from '@metamask/logger';
+import type { ExpectedKernelErrorCode } from '@consensys/kernel-errors';
+import type { Logger } from '@consensys/logger';
 
 import { attempt } from './KernelQueue.ts';
 import type { KernelQueue } from './KernelQueue.ts';

@@ -1,14 +1,14 @@
-# `@metamask/kernel-cli`
+# `@consensys/kernel-cli`
 
 Ocap Kernel CLI tool for bundling and serving vat bundles.
 
 ## Installation
 
-`yarn add @metamask/kernel-cli`
+`yarn add @consensys/kernel-cli`
 
 or
 
-`npm install @metamask/kernel-cli`
+`npm install @consensys/kernel-cli`
 
 ## Commands
 

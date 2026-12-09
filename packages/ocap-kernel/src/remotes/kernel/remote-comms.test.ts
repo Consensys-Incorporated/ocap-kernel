@@ -1,7 +1,7 @@
 import { generateKeyPairFromSeed } from '@libp2p/crypto/keys';
 import { peerIdFromPrivateKey } from '@libp2p/peer-id';
-import { fromHex } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import { fromHex } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import {

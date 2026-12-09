@@ -1,4 +1,4 @@
-import { readLine, writeLine } from '@metamask/kernel-node-runtime/daemon';
+import { readLine, writeLine } from '@consensys/kernel-node-runtime/daemon';
 import type { JsonRpcResponse } from '@metamask/utils';
 import { assertIsJsonRpcResponse } from '@metamask/utils';
 import { randomUUID } from 'node:crypto';

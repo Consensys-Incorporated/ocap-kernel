@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import { literal, string, tuple, type, union } from '@metamask/superstruct';
 import { jsonrpc2 } from '@metamask/utils';
 import { describe, it, vi, expect } from 'vitest';

@@ -1,6 +1,6 @@
 import { makeCapTP } from '@endo/captp';
-import type { JsonRpcMessage, JsonRpcCall } from '@metamask/kernel-utils';
-import type { KernelFacet } from '@metamask/ocap-kernel';
+import type { JsonRpcMessage, JsonRpcCall } from '@consensys/kernel-utils';
+import type { KernelFacet } from '@consensys/ocap-kernel';
 import type { JsonRpcNotification } from '@metamask/utils';
 
 import type { CapTPMessage } from './types.ts';

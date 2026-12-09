@@ -1,4 +1,4 @@
-import { delay } from '@metamask/kernel-utils';
+import { delay } from '@consensys/kernel-utils';
 import { makeMockMessageTarget } from '@ocap/repo-tools/test-utils';
 import { describe, it, expect, vi } from 'vitest';
 

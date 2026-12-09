@@ -1,5 +1,5 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { delay } from '@metamask/kernel-utils';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { delay } from '@consensys/kernel-utils';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

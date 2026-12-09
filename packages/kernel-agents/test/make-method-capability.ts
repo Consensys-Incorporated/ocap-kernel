@@ -1,5 +1,5 @@
-import { S } from '@metamask/kernel-utils';
-import type { DescribedMethod } from '@metamask/kernel-utils';
+import { S } from '@consensys/kernel-utils';
+import type { DescribedMethod } from '@consensys/kernel-utils';
 
 import { makeInternalCapabilities } from '../src/capabilities/discover.ts';
 import type { CapabilitySpec } from '../src/types.ts';
@@ -14,7 +14,7 @@ import type { CapabilitySpec } from '../src/types.ts';
  * @param method - The method (and capability) name.
  * @param impl - The method implementation (positional arguments).
  * @param described - The method's guard and schema (use `S.method` from
- * `@metamask/kernel-utils`).
+ * `@consensys/kernel-utils`).
  * @returns The capability spec.
  */
 export const makeMethodCapability = (

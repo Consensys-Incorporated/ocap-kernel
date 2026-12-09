@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import type { Json } from '@metamask/utils';
 import { enablePatches, produce, produceWithPatches } from 'immer';
 import type { Patch } from 'immer';

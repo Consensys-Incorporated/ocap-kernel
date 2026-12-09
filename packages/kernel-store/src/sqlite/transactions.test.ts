@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 import { describe, it, expect, vi } from 'vitest';
 
 import { SQL_QUERIES } from './common.ts';

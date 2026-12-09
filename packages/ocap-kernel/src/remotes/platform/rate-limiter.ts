@@ -1,4 +1,4 @@
-import { ResourceLimitError } from '@metamask/kernel-errors';
+import { ResourceLimitError } from '@consensys/kernel-errors';
 
 import {
   DEFAULT_CONNECTION_RATE_LIMIT,
