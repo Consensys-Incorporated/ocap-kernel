@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A vat's `dropImports` or `retireImports` that names anything but an object it imports, or `retireExports` or `abandonExports` that names anything but an object it exports, is an illegal syscall. A vat that retired its own export as an import stopped the kernel at the next message to that object, and again at every start ([#1372](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1372))
+- A vat's `send` that names a result promise the vat has named before is an illegal syscall. A send to a promise that waited on the send's own result was never delivered ([#1372](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1372))
+
 ## [0.8.0]
 
 ### Added
