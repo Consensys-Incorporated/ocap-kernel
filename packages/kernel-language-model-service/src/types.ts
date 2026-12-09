@@ -115,6 +115,11 @@ export type ChatParams = {
   stop?: string | string[];
   seed?: number;
   n?: number;
+  /**
+   * How hard a thinking model thinks. Some servers leave a model's thinking
+   * off unless asked: Ollama does for a model given its own system prompt.
+   */
+  reasoning_effort?: 'low' | 'medium' | 'high';
   /** When `true`, the response is an SSE stream of {@link ChatStreamChunk}s. */
   stream?: boolean;
 };

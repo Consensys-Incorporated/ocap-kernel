@@ -1,5 +1,6 @@
 import type {
   ChatMessage,
+  ChatParams,
   ChatStreamChunk,
   Tool,
   ToolCall,
@@ -12,6 +13,7 @@ import type { AgentTool, Emit } from './types.ts';
 export type BoundChatStream = (params: {
   messages: ChatMessage[];
   tools?: Tool[];
+  reasoning_effort?: NonNullable<ChatParams['reasoning_effort']>;
 }) => AsyncIterable<ChatStreamChunk>;
 
 export type AgentSession = {
@@ -102,6 +104,8 @@ const readStep = async (
  * @param options.tools - The tools the model may call.
  * @param options.system - The system prompt.
  * @param options.maxSteps - Most model calls in one turn.
+ * @param options.reasoningEffort - How hard the model thinks. Asked for
+ * explicitly, since a server may leave a model's thinking off otherwise.
  * @returns The session.
  */
 export const makeAgentSession = ({
@@ -109,11 +113,13 @@ export const makeAgentSession = ({
   tools,
   system,
   maxSteps = 20,
+  reasoningEffort = 'medium',
 }: {
   chatStream: BoundChatStream;
   tools: AgentTool[];
   system?: string;
   maxSteps?: number;
+  reasoningEffort?: NonNullable<ChatParams['reasoning_effort']>;
 }): AgentSession => {
   const history: ChatMessage[] = system
     ? [{ role: 'system', content: system }]
@@ -148,6 +154,7 @@ export const makeAgentSession = ({
         chatStream({
           messages: [...history],
           ...(definitions.length > 0 && { tools: definitions }),
+          reasoning_effort: reasoningEffort,
         }),
         emit,
       );

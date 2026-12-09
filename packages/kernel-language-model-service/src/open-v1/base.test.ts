@@ -322,6 +322,34 @@ describe('OpenV1BaseService', () => {
       );
     });
 
+    it('asks for the reasoning effort given', async () => {
+      const streamFetch = makeMockStreamFetch([makeStreamChunk('hi')]);
+      const streamService = new OpenV1BaseService(
+        streamFetch,
+        'http://localhost:11434',
+      );
+      // oxlint-disable-next-line typescript/no-unused-vars
+      for await (const _ of streamService.chat({
+        model: MODEL,
+        messages: [{ role: 'user', content: 'hi' }],
+        reasoning_effort: 'medium',
+        stream: true,
+      })) {
+        // drain
+      }
+
+      const [, init] = vi.mocked(streamFetch).mock.calls[0] as [
+        string,
+        RequestInit,
+      ];
+      expect(JSON.parse(init.body as string)).toStrictEqual({
+        model: MODEL,
+        messages: [{ role: 'user', content: 'hi' }],
+        reasoning_effort: 'medium',
+        stream: true,
+      });
+    });
+
     it('passes the abort signal to fetch', async () => {
       const streamFetch = makeMockStreamFetch([makeStreamChunk('hi')]);
       const streamService = new OpenV1BaseService(

@@ -1,6 +1,7 @@
 import {
   array,
   boolean,
+  enums,
   literal,
   nullable,
   number,
@@ -86,6 +87,7 @@ export const ChatParamsStruct = object({
   stop: StopStruct,
   seed: optional(number()),
   n: optional(number()),
+  reasoning_effort: optional(enums(['low', 'medium', 'high'])),
   stream: optional(boolean()),
 });
 

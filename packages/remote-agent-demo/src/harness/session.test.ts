@@ -137,7 +137,7 @@ describe('makeAgentSession', () => {
     ]);
   });
 
-  it('offers the tools to the model, with every argument required', async () => {
+  it('asks the model to think, and offers it the tools, with every argument required', async () => {
     const { chatStream } = makeStreamingChat([{ content: ['ok'] }]);
 
     await makeAgentSession({ chatStream, tools: [echo] }).turn(
@@ -145,6 +145,9 @@ describe('makeAgentSession', () => {
       () => undefined,
     );
 
+    expect(vi.mocked(chatStream).mock.calls[0]?.[0].reasoning_effort).toBe(
+      'medium',
+    );
     expect(vi.mocked(chatStream).mock.calls[0]?.[0].tools).toStrictEqual([
       {
         type: 'function',
