@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add an Accountability tab showing the kernel's accountability records, filterable by kind, witness, object, endpoint, trace and crank and limited to 1000 records unless told otherwise, with each object, endpoint and trace in the table a link that narrows the view to it ([#1336](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1336))
 
+### Changed
+
+- The Accountability tab lays records out with `recordRow` and `recordTrace` from `@metamask/ocap-kernel/accountability`, the layout `ocap daemon records` shares, so it needs a kernel that has that entry point ([#1355](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1355))
+
 ## [0.6.0]
 
 ### Added

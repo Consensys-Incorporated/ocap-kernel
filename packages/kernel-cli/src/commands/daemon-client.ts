@@ -1,5 +1,5 @@
 import { readLine, writeLine } from '@consensys/kernel-node-runtime/daemon';
-import type { JsonRpcResponse } from '@metamask/utils';
+import type { JsonRpcFailure, JsonRpcResponse } from '@metamask/utils';
 import { assertIsJsonRpcResponse } from '@metamask/utils';
 import { randomUUID } from 'node:crypto';
 import { createConnection } from 'node:net';
@@ -15,6 +15,18 @@ import { getOcapHome } from '../ocap-home.ts';
  */
 export function getSocketPath(): string {
   return join(getOcapHome(), 'daemon.sock');
+}
+
+/**
+ * Format a JSON-RPC error for stderr and set exit code 1.
+ *
+ * @param response - The failed JSON-RPC response.
+ */
+export function writeRpcError(response: JsonRpcFailure): void {
+  process.stderr.write(
+    `Error: ${response.error.message} (code ${String(response.error.code)})\n`,
+  );
+  process.exitCode = 1;
 }
 
 /**
@@ -45,6 +57,8 @@ type SendCommandOptions = {
   params?: Record<string, unknown> | unknown[] | undefined;
   /** Read timeout in milliseconds (default: no timeout). */
   timeoutMs?: number | undefined;
+  /** What gives up on the request: the socket is destroyed, and the read rejects. */
+  signal?: AbortSignal | undefined;
 };
 
 /**
@@ -59,6 +73,7 @@ type SendCommandOptions = {
  * @param options.method - The RPC method name.
  * @param options.params - Optional method parameters.
  * @param options.timeoutMs - Read timeout in milliseconds (default: no timeout).
+ * @param options.signal - What gives up on the request.
  * @returns The parsed JSON-RPC response.
  */
 export async function sendCommand({
@@ -66,6 +81,7 @@ export async function sendCommand({
   method,
   params,
   timeoutMs,
+  signal,
 }: SendCommandOptions): Promise<JsonRpcResponse> {
   const id = randomUUID();
   const request = {
@@ -76,14 +92,30 @@ export async function sendCommand({
   };
 
   const attempt = async (): Promise<JsonRpcResponse> => {
+    signal?.throwIfAborted();
     const socket = await connectSocket(socketPath);
+    // Destroyed without an error: nothing may be listening for one, and
+    // the write or read in progress fails on its own.
+    const giveUp = (): void => {
+      socket.destroy();
+    };
+    if (signal?.aborted) {
+      // Aborted while connecting, which the listener below would not hear.
+      giveUp();
+      signal.throwIfAborted();
+    }
+    signal?.addEventListener('abort', giveUp, { once: true });
     try {
       await writeLine(socket, JSON.stringify(request));
+      // Told to give up as the write landed: the socket is gone, and a read
+      // of it would wait for nothing.
+      signal?.throwIfAborted();
       const responseLine = await readLine(socket, timeoutMs);
       const parsed: unknown = JSON.parse(responseLine);
       assertIsJsonRpcResponse(parsed);
       return parsed;
     } finally {
+      signal?.removeEventListener('abort', giveUp);
       socket.destroy();
     }
   };

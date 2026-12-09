@@ -61,6 +61,9 @@
       "@consensys/logger/file-transport": [
         "./packages/logger/src/file-transport.ts"
       ],
+      "@consensys/ocap-kernel/accountability": [
+        "./packages/ocap-kernel/src/accountability/index.ts"
+      ],
       "@consensys/ocap-kernel/rpc": ["./packages/ocap-kernel/src/rpc/index.ts"],
       "@consensys/streams/browser": ["./packages/streams/src/browser/index.ts"],
       "@consensys/*": ["./packages/*/src"],

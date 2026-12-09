@@ -1,4 +1,5 @@
 /* oxlint-disable node/no-sync -- existsSync is fine in tests */
+import { verifyKernelSignature } from '@consensys/ocap-kernel/accountability';
 import {
   assertIsJsonRpcFailure,
   assertIsJsonRpcSuccess,
@@ -9,8 +10,14 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import type { TestDaemon } from './helpers.ts';
-import { spawnTestDaemon, waitForDaemonStop } from './helpers.ts';
+import { capture, spawnTestDaemon, waitForDaemonStop } from './helpers.ts';
 import { sendCommand, pingDaemon } from '../../src/commands/daemon-client.ts';
+import { handleDaemonAttestations } from '../../src/commands/attestations.ts';
+import {
+  handleDaemonRecords,
+  handleDaemonRecordsExport,
+  handleDaemonRecordsPrune,
+} from '../../src/commands/records.ts';
 
 // NOTE: `redeem-url` is not tested here because it requires remote comms
 // infrastructure (relay + peer). See unit tests in src/commands/daemon.test.ts.
@@ -54,6 +61,56 @@ describe('Daemon CLI e2e', { timeout: 60_000 }, () => {
       // emitting it would break every `RpcClient` consumer (the UI panel) while
       // this test stayed green. A live daemon reports the loop running.
       expect(result).toHaveProperty('runLoop', { state: 'running' });
+    });
+
+    // A fresh daemon has launched no vat, so it has no records to show and
+    // holds no attestation: the tables are their column names.
+    it('prints the accountability records as a table', async () => {
+      const stdout = await capture(async () =>
+        handleDaemonRecords(daemon.socketPath, {
+          filter: { kind: 'introduction', limit: 5 },
+          timeoutMs: 5_000,
+        }),
+      );
+      expect(stdout).toBe(
+        'Seq  Crank  Kind  Witness  Object  From  To  Detail  Trace\n',
+      );
+    });
+
+    it('prints the attestations as a table', async () => {
+      const stdout = await capture(async () =>
+        handleDaemonAttestations(daemon.socketPath, {
+          filter: {},
+          timeoutMs: 5_000,
+        }),
+      );
+      expect(stdout).toBe('Kind  Subject  Party  Countersigned by\n');
+    });
+
+    it('exports a bundle signed by the kernel', async () => {
+      const stdout = await capture(async () =>
+        handleDaemonRecordsExport(daemon.socketPath, {
+          filter: { kind: 'exercise' },
+          timeoutMs: 5_000,
+        }),
+      );
+      const bundle = JSON.parse(stdout);
+      expect(bundle.payload).toStrictEqual({
+        filter: { kind: 'exercise' },
+        records: [],
+        attestations: [],
+      });
+      expect(await verifyKernelSignature(bundle)).toBe(true);
+    });
+
+    it('prunes the records a filter selects, saying how many', async () => {
+      const stdout = await capture(async () =>
+        handleDaemonRecordsPrune(daemon.socketPath, {
+          filter: { kind: 'exercise' },
+          timeoutMs: 5_000,
+        }),
+      );
+      expect(stdout).toBe('Deleted 0 records.\n');
     });
 
     it('returns error for unknown method', async () => {

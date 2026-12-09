@@ -759,15 +759,17 @@ to be: that kernel's name for one of its own cranks.
 - `kernel.attest(attestation)` stores an implementer or operator attestation
   once its signature checks, countersigning an operator attestation for this
   kernel and requiring the countersignature on one for another;
-  `kernel.getAttestations(filter)` reads them back.
+  `kernel.getAttestations(filter)` reads them back, as does
+  `ocap daemon attestations`.
 - `kernel.getAccountabilityRecords(filter)` reads records for the host, which
-  owns them and sees all of them; `kernel-ui`'s Accountability tab reads
-  through it.
+  owns them and sees all of them; `kernel-ui`'s Accountability tab and
+  `ocap daemon records` read through it.
 - `kernel.exportAccountabilityRecords(filter)` and `kernel.pruneAccountabilityRecords(filter)` are the
-  retention operations. Export produces a signed bundle of the filter, the
-  records it selected and the attestations, which stands on its own; prune is
-  the only operation that deletes records, short of clearing the kernel's
-  storage whole, and it is never implicit.
+  retention operations, with `ocap daemon records export` and `ocap daemon
+  records prune --force` as their command line forms. Export produces a
+  signed bundle of the filter, the records it selected and the attestations,
+  which stands on its own; prune is the only operation that deletes records,
+  short of clearing the kernel's storage whole, and it is never implicit.
 - `kernel.getVatBundleHash(vatId)` is the bundle hash below.
 
 ### Bundle identity
@@ -982,8 +984,20 @@ the service; `history` and `trace` returning records of every witness, and
 because everything it adds is below the trust level of everything before it,
 and the kernel-witnessed design should be shown to carry its weight first.
 
-Each phase ends with its records visible in `kernel-ui`, since a provenance
-chain nobody can look at is not evidence. The orchestration demo is the
+**Phase 6: the command line.** The Node host is the primary platform, so the
+tab gets an analog in `kernel-cli`: `ocap daemon records`, with a flag for
+each field of the record filter, the tab's columns as a text table or the
+records as JSON, and `--follow` to print records as the kernel writes them,
+by polling `afterSeq`. The row layout moves into `ocap-kernel`, so the tab and
+the command show a record the same way. `getAttestations`,
+`exportAccountabilityRecords` and `pruneAccountabilityRecords` gain RPC
+methods and commands of their own: `ocap daemon attestations`, `ocap daemon
+records export` writing the signed bundle to a file, and `ocap daemon records
+prune`, which deletes and so demands `--force` as `daemon purge` does. A
+`chain` command waits on a kernel method for the service's `chain`.
+
+Each phase ends with its records visible in `kernel-ui` and, from Phase 6, on
+the command line, since a provenance chain nobody can look at is not evidence. The orchestration demo is the
 natural first consumer: a service vat tracks the facet it charges for, the
 agent's acts are attributed to the inventor's party identifier through
 `onBehalfOf`, and the receipts become the input to the reputation service rather

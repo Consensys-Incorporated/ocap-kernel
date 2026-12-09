@@ -8,9 +8,17 @@ import {
   executeDBQuerySpec,
 } from './execute-db-query.ts';
 import {
+  exportAccountabilityRecordsHandler,
+  exportAccountabilityRecordsSpec,
+} from './export-accountability-records.ts';
+import {
   getAccountabilityRecordsHandler,
   getAccountabilityRecordsSpec,
 } from './get-accountability-records.ts';
+import {
+  getAttestationsHandler,
+  getAttestationsSpec,
+} from './get-attestations.ts';
 import { getStatusHandler, getStatusSpec } from './get-status.ts';
 import {
   initRemoteCommsHandler,
@@ -23,6 +31,10 @@ import {
   launchSubclusterSpec,
 } from './launch-subcluster.ts';
 import { pingVatHandler, pingVatSpec } from './ping-vat.ts';
+import {
+  pruneAccountabilityRecordsHandler,
+  pruneAccountabilityRecordsSpec,
+} from './prune-accountability-records.ts';
 import { queueMessageHandler, queueMessageSpec } from './queue-message.ts';
 import { redeemOcapURLHandler, redeemOcapURLSpec } from './redeem-ocap-url.ts';
 import {
@@ -48,11 +60,14 @@ import { terminateVatHandler, terminateVatSpec } from './terminate-vat.ts';
 export const rpcHandlers = {
   clearState: clearStateHandler,
   executeDBQuery: executeDBQueryHandler,
+  exportAccountabilityRecords: exportAccountabilityRecordsHandler,
   getAccountabilityRecords: getAccountabilityRecordsHandler,
+  getAttestations: getAttestationsHandler,
   getStatus: getStatusHandler,
   initRemoteComms: initRemoteCommsHandler,
   issueOcapURL: issueOcapURLHandler,
   pingVat: pingVatHandler,
+  pruneAccountabilityRecords: pruneAccountabilityRecordsHandler,
   redeemOcapURL: redeemOcapURLHandler,
   registerLocationHints: registerLocationHintsHandler,
   revoke: revokeHandler,
@@ -68,11 +83,14 @@ export const rpcHandlers = {
 } as {
   clearState: typeof clearStateHandler;
   executeDBQuery: typeof executeDBQueryHandler;
+  exportAccountabilityRecords: typeof exportAccountabilityRecordsHandler;
   getAccountabilityRecords: typeof getAccountabilityRecordsHandler;
+  getAttestations: typeof getAttestationsHandler;
   getStatus: typeof getStatusHandler;
   initRemoteComms: typeof initRemoteCommsHandler;
   issueOcapURL: typeof issueOcapURLHandler;
   pingVat: typeof pingVatHandler;
+  pruneAccountabilityRecords: typeof pruneAccountabilityRecordsHandler;
   redeemOcapURL: typeof redeemOcapURLHandler;
   registerLocationHints: typeof registerLocationHintsHandler;
   revoke: typeof revokeHandler;
@@ -93,11 +111,14 @@ export const rpcHandlers = {
 export const rpcMethodSpecs = {
   clearState: clearStateSpec,
   executeDBQuery: executeDBQuerySpec,
+  exportAccountabilityRecords: exportAccountabilityRecordsSpec,
   getAccountabilityRecords: getAccountabilityRecordsSpec,
+  getAttestations: getAttestationsSpec,
   getStatus: getStatusSpec,
   initRemoteComms: initRemoteCommsSpec,
   issueOcapURL: issueOcapURLSpec,
   pingVat: pingVatSpec,
+  pruneAccountabilityRecords: pruneAccountabilityRecordsSpec,
   redeemOcapURL: redeemOcapURLSpec,
   registerLocationHints: registerLocationHintsSpec,
   revoke: revokeSpec,
@@ -113,11 +134,14 @@ export const rpcMethodSpecs = {
 } as {
   clearState: typeof clearStateSpec;
   executeDBQuery: typeof executeDBQuerySpec;
+  exportAccountabilityRecords: typeof exportAccountabilityRecordsSpec;
   getAccountabilityRecords: typeof getAccountabilityRecordsSpec;
+  getAttestations: typeof getAttestationsSpec;
   getStatus: typeof getStatusSpec;
   initRemoteComms: typeof initRemoteCommsSpec;
   issueOcapURL: typeof issueOcapURLSpec;
   pingVat: typeof pingVatSpec;
+  pruneAccountabilityRecords: typeof pruneAccountabilityRecordsSpec;
   redeemOcapURL: typeof redeemOcapURLSpec;
   registerLocationHints: typeof registerLocationHintsSpec;
   revoke: typeof revokeSpec;

@@ -50,6 +50,7 @@
     "@consensys/kernel-shims": "workspace:^",
     "@consensys/kernel-utils": "workspace:^",
     "@consensys/logger": "workspace:^",
+    "@consensys/ocap-kernel": "workspace:^",
     "@endo/evasive-transform": "^2.3.1",
     "@endo/promise-kit": "^1.2.1",
     "@metamask/superstruct": "^3.4.1",

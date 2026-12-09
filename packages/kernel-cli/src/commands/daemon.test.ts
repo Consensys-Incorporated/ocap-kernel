@@ -33,7 +33,8 @@ vi.mock('../utils.ts', async (importOriginal) => ({
   waitFor: vi.fn(),
 }));
 
-vi.mock('./daemon-client.ts', () => ({
+vi.mock('./daemon-client.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./daemon-client.ts')>()),
   getSocketPath: vi.fn().mockReturnValue('/tmp/test.sock'),
   pingDaemon: vi.fn(),
   sendCommand: vi.fn(),

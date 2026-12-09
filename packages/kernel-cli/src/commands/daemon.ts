@@ -1,6 +1,5 @@
 import { deleteDaemonState } from '@consensys/kernel-node-runtime/daemon';
 import { isCapData, prettifySmallcaps } from '@consensys/kernel-utils';
-import type { JsonRpcFailure } from '@metamask/utils';
 import { isJsonRpcFailure } from '@metamask/utils';
 import { readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -14,24 +13,12 @@ import {
   readPidFile,
   waitFor,
 } from '../utils.ts';
-import { pingDaemon, sendCommand } from './daemon-client.ts';
+import { pingDaemon, sendCommand, writeRpcError } from './daemon-client.ts';
 import { LLM_CONFIG_FILENAME } from './llm-config.ts';
 import { ensureDaemon } from './daemon-spawn.ts';
 import { getRelayAddrPath, getRelayPidPath } from './relay.ts';
 
 const home = homedir();
-
-/**
- * Format a JSON-RPC error for stderr and set exit code 1.
- *
- * @param response - The failed JSON-RPC response.
- */
-function writeRpcError(response: JsonRpcFailure): void {
-  process.stderr.write(
-    `Error: ${response.error.message} (code ${String(response.error.code)})\n`,
-  );
-  process.exitCode = 1;
-}
 
 /**
  * Replace the home directory prefix with `~` for display.

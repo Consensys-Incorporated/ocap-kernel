@@ -605,6 +605,7 @@ __metadata:
     "@consensys/kernel-shims": "workspace:^"
     "@consensys/kernel-utils": "workspace:^"
     "@consensys/logger": "workspace:^"
+    "@consensys/ocap-kernel": "workspace:^"
     "@endo/evasive-transform": "npm:^2.3.1"
     "@endo/promise-kit": "npm:^1.2.1"
     "@metamask/auto-changelog": "npm:^7.0.1"
