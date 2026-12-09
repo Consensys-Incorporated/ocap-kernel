@@ -1,5 +1,6 @@
 import type { RunQueueItem } from '../../types.ts';
 import type { StoreContext } from '../types.ts';
+import { asRunQueueItem } from '../utils/run-queue.ts';
 
 /**
  * Get a queue store object that provides functionality for managing queues.
@@ -55,7 +56,8 @@ export function getQueueMethods(ctx: StoreContext) {
     // in `enqueueRun`.
     runQueueLength();
     ctx.runQueueLengthCache -= 1;
-    return ctx.runQueue.dequeue() as RunQueueItem | undefined;
+    const item = ctx.runQueue.dequeue() as RunQueueItem | undefined;
+    return item === undefined ? undefined : asRunQueueItem(item);
   }
 
   /**

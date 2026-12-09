@@ -1,4 +1,8 @@
-import type { KVStore, VatStore } from '@consensys/kernel-store';
+import type {
+  AccountabilityRecordStore,
+  KVStore,
+  VatStore,
+} from '@consensys/kernel-store';
 
 const storeFaults = new WeakSet<object>();
 
@@ -58,6 +62,23 @@ export function markVatStoreFaults(vatStore: VatStore): VatStore {
     getKVData: () => marking(() => vatStore.getKVData()),
     updateKVData: (sets, deletes) =>
       marking(() => vatStore.updateKVData(sets, deletes)),
+  });
+}
+
+/**
+ * Wrap the accountability records store as {@link markStoreFaults} wraps
+ * the kernel's.
+ *
+ * @param store - The records store.
+ * @returns The wrapped store.
+ */
+export function markAccountabilityRecordStoreFaults(
+  store: AccountabilityRecordStore,
+): AccountabilityRecordStore {
+  return harden({
+    append: (row) => marking(() => store.append(row)),
+    query: (filter) => marking(() => store.query(filter)),
+    delete: (filter) => marking(() => store.delete(filter)),
   });
 }
 
