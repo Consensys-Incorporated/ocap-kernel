@@ -186,6 +186,41 @@ describe('DeliveryContext', () => {
       expect(context.crank).toBe(7);
     });
 
+    it.each([
+      [
+        'iterating over the body',
+        async (body: ReadableStream<Uint8Array>): Promise<string> => {
+          let text = '';
+          for await (const chunk of body) {
+            text += new TextDecoder().decode(chunk);
+          }
+          return text;
+        },
+      ],
+      [
+        'reading a branch of a tee of the body',
+        async (body: ReadableStream<Uint8Array>): Promise<string> => {
+          const [branch] = body.tee();
+          const { value } = await branch.getReader().read();
+          return new TextDecoder().decode(value);
+        },
+      ],
+    ])('charges %s to the crank of the request', async (_how, read) => {
+      const context = new DeliveryContext();
+      const charging = context.fetch(
+        vi.fn(async () => new Response('body')) as unknown as typeof fetch,
+      );
+      const response = await context.deliver(7, async () =>
+        charging('https://example.test/'),
+      );
+      nextMacrotask();
+      expect(context.crank).toBeUndefined();
+      expect(await read(response.body as ReadableStream<Uint8Array>)).toBe(
+        'body',
+      );
+      expect(context.crank).toBe(7);
+    });
+
     it('charges a failed request too', async () => {
       const context = new DeliveryContext();
       const charging = context.fetch(
