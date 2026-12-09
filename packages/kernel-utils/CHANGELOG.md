@@ -7,11 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `makeAccounting(service)` under `./accountable`, which gives a vat `accountable(exo)`, a wrapper that reports each invocation of a method of it to the kernel's `accountability` service as an exercise, and `convey(obj, to)`, which reports a hand-off the vat declares; both on the vat's own word ([#1330](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1330))
+
 ## [0.6.0]
 
 ### Added
 
-- Add `makeAccounting(service)` under `./accountable`, which gives a vat `accountable(exo)`, a wrapper that reports each invocation of a method of it to the kernel's `accountability` service as an exercise, and `convey(obj, to)`, which reports a hand-off the vat declares; both on the vat's own word ([#1330](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1330))
 - Add `raceAbort(promise, signal)`, which settles as `promise` does or rejects with `signal`'s reason if it aborts first ([#1163](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1163))
 - Add `pathUnder(segments)`, which builds an `@endo/patterns` pattern matching segment arrays under a prefix, with `..` excluded past the prefix so that traversal out of it is unrepresentable. Empty `segments` matches every `..`-free segment array. A pattern cannot see inside a segment, so a segment such as `'x/../../etc'` still matches; the capability using the pattern must reject empty, `.`, `..`, and separator-bearing segments itself ([#1134](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1134), [#1135](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1135))
 - Add `narrow({ name, base, delta })`, which reads the base's interface guard over `E()` and returns an exo under the derived guard whose methods forward to the base. Narrowing a narrowing flattens: the result forwards straight to the original base under both deltas conjoined, so a chain of any depth stays one hop deep and costs one guard read. Every method of the result returns a promise, and the delta is hardened. A base built with `makeDefaultExo` names no method guards, so each method the delta names gets its patterns as its whole guard, and a method the base does not implement rejects when called rather than when narrowing ([#1134](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1134))
