@@ -172,7 +172,8 @@ export function makeAccountabilityService({
       return record;
     }
     const { args: _args, ...rest } = record;
-    return kernelStore.getOwner(record.target) === caller ? record : rest;
+    // The endpoint delivered to, not the owner now: the object may be gone.
+    return record.targetEndpoint === caller ? record : rest;
   };
 
   return makeDefaultExo('accountabilityService', {
