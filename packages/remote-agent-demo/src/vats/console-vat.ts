@@ -5,8 +5,10 @@ import {
   makeIteratorRef,
   makeRefIterator,
 } from '@consensys/kernel-utils/iterators';
+import type { Baggage } from '@consensys/ocap-kernel';
 
 import type { AgentEvent, Permissions } from '../harness/types.ts';
+import { makeMemory } from './memory.ts';
 
 type Task = {
   events: () => Promise<ERef<AsyncIterator<AgentEvent>>>;
@@ -46,16 +48,32 @@ type Current = {
  * closes and opens again, as an extension popup does whenever it loses focus,
  * finds the task and replays it.
  *
+ * @param _vatPowers - Unused.
+ * @param _parameters - Unused.
+ * @param baggage - The vat's persistent state: the redemption service and
+ * the harness, kept across a restart. The running task is not.
  * @returns The root object for the new vat.
  */
 // oxlint-disable-next-line typescript/explicit-function-return-type
-export function buildRootObject() {
-  let redemption: ERef<Redemption>;
-  let harness: ERef<Harness> | undefined;
+export function buildRootObject(
+  _vatPowers: unknown,
+  _parameters: unknown,
+  baggage: Baggage,
+) {
+  const memory = makeMemory(baggage);
   let current: Current | undefined;
   let tasks = 0;
 
+  const redemption = (): ERef<Redemption> => {
+    const kept = memory.recall<ERef<Redemption>>('redemption');
+    if (kept === undefined) {
+      throw new Error('The console has no ocap URL redemption service');
+    }
+    return kept;
+  };
+
   const connected = (): ERef<Harness> => {
+    const harness = memory.recall<ERef<Harness>>('harness');
     if (harness === undefined) {
       throw new Error('Not connected to a harness');
     }
@@ -125,7 +143,7 @@ export function buildRootObject() {
       _vats: unknown,
       services: { ocapURLRedemptionService: ERef<Redemption> },
     ) {
-      redemption = services.ocapURLRedemptionService;
+      memory.remember('redemption', services.ocapURLRedemptionService);
     },
 
     /**
@@ -145,12 +163,12 @@ export function buildRootObject() {
       harnessUrl: string;
       modelUrl: string;
     }) {
-      const redeemed = (await E(redemption).redeem(
+      const redeemed = (await E(redemption()).redeem(
         harnessUrl,
       )) as ERef<Harness>;
       const { model } = await E(redeemed).connectModel(modelUrl);
       const { directories } = await E(redeemed).describe();
-      harness = redeemed;
+      memory.remember('harness', redeemed);
       return harden({ directories, model });
     },
 

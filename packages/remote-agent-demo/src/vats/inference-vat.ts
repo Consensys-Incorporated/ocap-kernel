@@ -6,6 +6,9 @@ import type {
   ChatService,
 } from '@consensys/kernel-language-model-service';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
+
+import { makeMemory } from './memory.ts';
 
 /**
  * Build function for the inference vat: it holds the kernel's language model
@@ -14,21 +17,31 @@ import { makeDefaultExo } from '@consensys/kernel-utils/exo';
  * @param _vatPowers - Unused.
  * @param parameters - The vat's parameters.
  * @param parameters.model - The model to ask when a request names none.
+ * @param baggage - The vat's persistent state.
  * @returns The root object for the new vat.
  */
 // oxlint-disable-next-line typescript/explicit-function-return-type
 export function buildRootObject(
   _vatPowers: unknown,
   { model }: { model: string },
+  baggage: Baggage,
 ) {
-  let service: ERef<ChatService>;
+  const memory = makeMemory(baggage);
+
+  const service = (): ERef<ChatService> => {
+    const kept = memory.recall<ERef<ChatService>>('languageModelService');
+    if (kept === undefined) {
+      throw new Error('The inference vat has no language model service');
+    }
+    return kept;
+  };
 
   return makeDefaultExo('model', {
     async bootstrap(
       _vats: unknown,
       services: { languageModelService: ERef<ChatService> },
     ) {
-      service = services.languageModelService;
+      memory.remember('languageModelService', services.languageModelService);
     },
 
     /**
@@ -47,7 +60,7 @@ export function buildRootObject(
     async chat(params: ChatParams): Promise<ChatResult> {
       // `chat` answers whole; a stream goes through `chatStream`.
       const { stream: _stream, ...request } = params;
-      return E(service).chat(
+      return E(service()).chat(
         harden({ ...request, model: request.model ?? model }),
       );
     },

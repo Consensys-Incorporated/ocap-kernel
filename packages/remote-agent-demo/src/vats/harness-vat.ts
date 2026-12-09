@@ -7,12 +7,14 @@ import type {
 import { narrow, pathUnder } from '@consensys/kernel-utils';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { makeIteratorRef } from '@consensys/kernel-utils/iterators';
+import type { Baggage } from '@consensys/ocap-kernel';
 import { enums, object, record, string, validate } from '@metamask/superstruct';
 
 import { toSegments } from '../harness/file-tools.ts';
 import type { SharedDirectory } from '../harness/file-tools.ts';
 import { startTask } from '../harness/task.ts';
 import type { FsExo, Permissions } from '../harness/types.ts';
+import { makeMemory } from './memory.ts';
 
 /** The vat's fs endowment, rooted at a directory holding every shared one. */
 declare const fs: FsExo;
@@ -38,17 +40,26 @@ const permissionsStruct = record(
  * @param _vatPowers - Unused.
  * @param parameters - The vat's parameters.
  * @param parameters.directories - The shared directories' absolute paths.
+ * @param baggage - The vat's persistent state: the redemption service and
+ * the model connected last, kept across a restart.
  * @returns The root object for the new vat.
  */
 // oxlint-disable-next-line typescript/explicit-function-return-type
 export function buildRootObject(
   _vatPowers: unknown,
   { directories }: { directories: string[] },
+  baggage: Baggage,
 ) {
-  let redemption: ERef<Redemption>;
-  let model: ERef<Model> | undefined;
-  let modelName: string | undefined;
+  const memory = makeMemory(baggage);
   let shared: Promise<SharedDirectory[]> | undefined;
+
+  const redemption = (): ERef<Redemption> => {
+    const kept = memory.recall<ERef<Redemption>>('redemption');
+    if (kept === undefined) {
+      throw new Error('The harness has no ocap URL redemption service');
+    }
+    return kept;
+  };
 
   // Each directory gets an fs narrowed to it, so a task's tools can reach no
   // further than the directory they name.
@@ -74,14 +85,17 @@ export function buildRootObject(
       _vats: unknown,
       services: { ocapURLRedemptionService: ERef<Redemption> },
     ) {
-      redemption = services.ocapURLRedemptionService;
+      memory.remember('redemption', services.ocapURLRedemptionService);
     },
 
     /**
      * @returns The shared directories, and the model, once connected.
      */
     async describe() {
-      return harden({ directories, model: modelName ?? null });
+      return harden({
+        directories,
+        model: memory.recall<string>('modelName') ?? null,
+      });
     },
 
     /**
@@ -93,10 +107,10 @@ export function buildRootObject(
      * @returns The model's description.
      */
     async connectModel(url: string) {
-      const redeemed = (await E(redemption).redeem(url)) as ERef<Model>;
+      const redeemed = (await E(redemption()).redeem(url)) as ERef<Model>;
       const description = await E(redeemed).describe();
-      model = redeemed;
-      modelName = description.model;
+      memory.remember('model', redeemed);
+      memory.remember('modelName', description.model);
       return description;
     },
 
@@ -120,7 +134,7 @@ export function buildRootObject(
       if (error) {
         throw new Error(`Invalid permissions: ${error.message}`);
       }
-      const connected = model;
+      const connected = memory.recall<ERef<Model>>('model');
       if (connected === undefined) {
         throw new Error('No model is connected');
       }

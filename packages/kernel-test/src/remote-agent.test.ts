@@ -381,6 +381,68 @@ describe('remote agent demo', () => {
     });
   });
 
+  // A restarted vat runs `buildRootObject` again but not `bootstrap`, as
+  // when the extension reloads or a daemon restarts.
+  it('connects and runs a task after every vat restarts', async () => {
+    const { kernel, harness, modelUrl, directories } = await launch(
+      ({ source }) => [
+        'Before.',
+        [{ id: 'list', name: 'list_directory', args: { path: source } }],
+        'After.',
+      ],
+    );
+    const consoleSubcluster = await kernel.launchSubcluster({
+      bootstrap: 'console',
+      services: ['ocapURLRedemptionService'],
+      vats: { console: { bundleSpec: demoBundle('console-vat') } },
+    });
+    const root = consoleSubcluster.rootKref;
+    const harnessUrl = await kernel.issueOcapURL(harness);
+    const permissions = {
+      [directories.source]: { read: 'on', write: 'off' },
+    };
+    const runTask = async (message: string): Promise<string[]> => {
+      await send(kernel, root, 'startTask', [{ message, permissions }]);
+      const events = krefOf(
+        (await send(kernel, root, 'watch', [0])) as SlotValue,
+      );
+      return (await readTurn({ kernel, task: root, events })).map(
+        summarize(directories),
+      );
+    };
+
+    await send(kernel, root, 'connect', [{ harnessUrl, modelUrl }]);
+    const before = await runTask('Hello');
+    for (const { vats } of (await kernel.getStatus()).subclusters) {
+      for (const vatId of Object.values(vats)) {
+        await kernel.restartVat(vatId);
+      }
+    }
+    const reconnected = await send(kernel, root, 'connect', [
+      { harnessUrl, modelUrl },
+    ]);
+    const after = await runTask('What is in source?');
+
+    expect({ before, reconnected, after }).toStrictEqual({
+      before: ['user: Hello', 'assistant: Before.', 'turn-end'],
+      reconnected: {
+        model: 'test-model',
+        directories: [
+          directories.source,
+          directories.target,
+          directories.hidden,
+        ],
+      },
+      after: [
+        'user: What is in source?',
+        'call list',
+        'result list ok: notes.txt',
+        'assistant: After.',
+        'turn-end',
+      ],
+    });
+  });
+
   it('refuses a task before a model is connected', async () => {
     const { kernel, harness } = await launch(() => []);
 
