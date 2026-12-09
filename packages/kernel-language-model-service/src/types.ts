@@ -133,11 +133,14 @@ export type ChatStreamToolCallDelta = {
 /**
  * Assistant fragment from a streaming `/v1/chat/completions` response after
  * the Open /v1 client normalizes each SSE event. `role` is always `'assistant'`;
- * `content` / `tool_calls` are present only when the wire event included them.
+ * `content` / `reasoning` / `tool_calls` are present only when the wire event
+ * included them.
  */
 export type AssistantStreamDelta = {
   role: 'assistant';
   content?: string;
+  /** The model's thinking, from a server that streams it apart from `content`. */
+  reasoning?: string;
   tool_calls?: ChatStreamToolCallDelta[];
 };
 

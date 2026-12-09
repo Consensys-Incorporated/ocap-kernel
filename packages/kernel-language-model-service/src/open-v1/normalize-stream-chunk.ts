@@ -11,6 +11,10 @@ import type {
 export type ChatStreamDeltaWire = {
   role?: 'assistant';
   content?: string;
+  /** Thinking, as Ollama names it. */
+  reasoning?: string;
+  /** Thinking, as vLLM and DeepSeek name it. */
+  reasoning_content?: string;
   tool_calls?: ChatStreamToolCallDelta[];
 };
 
@@ -40,6 +44,10 @@ export function normalizeAssistantStreamDelta(
     const out: AssistantStreamDelta = { role: 'assistant' };
     if ('content' in delta) {
       out.content = delta.content;
+    }
+    const reasoning = delta.reasoning ?? delta.reasoning_content;
+    if (reasoning !== undefined) {
+      out.reasoning = reasoning;
     }
     if ('tool_calls' in delta) {
       out.tool_calls = delta.tool_calls;
