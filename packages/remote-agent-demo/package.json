@@ -1,0 +1,63 @@
+{
+  "name": "@ocap/remote-agent-demo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Three kernels: a model on one, an agent harness with file access on another, and a browser UI that introduces them",
+  "homepage": "https://github.com/Consensys-Incorporated/ocap-kernel/tree/main/packages/remote-agent-demo#readme",
+  "bugs": {
+    "url": "https://github.com/Consensys-Incorporated/ocap-kernel/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Consensys-Incorporated/ocap-kernel.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/"
+  ],
+  "scripts": {
+    "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
+    "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
+    "changelog:validate": "../../scripts/validate-changelog.sh @ocap/remote-agent-demo",
+    "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs './src/**/*.bundle'",
+    "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
+    "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
+    "lint:oxfmt": "oxfmt --check .",
+    "lint:oxlint": "oxlint .",
+    "test": "vitest run --config vitest.config.ts",
+    "test:clean": "yarn test --no-cache --coverage.clean",
+    "test:dev": "yarn test --mode development",
+    "test:types": "tsc --project tsconfig.json",
+    "test:verbose": "yarn test --reporter verbose",
+    "test:watch": "vitest --config vitest.config.ts",
+    "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent",
+    "build:vats": "ocap bundle src/vats"
+  },
+  "devDependencies": {
+    "@consensys/kernel-cli": "workspace:^",
+    "@metamask/auto-changelog": "^7.0.1",
+    "@ocap/repo-tools": "workspace:^",
+    "oxfmt": "0.74.0",
+    "oxlint": "1.89.0",
+    "rimraf": "^6.0.1",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.3",
+    "vitest": "^4.1.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@consensys/kernel-language-model-service": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
+    "@endo/eventual-send": "^1.5.0",
+    "@metamask/superstruct": "^3.4.1"
+  }
+}

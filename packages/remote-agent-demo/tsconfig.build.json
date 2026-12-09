@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.packages.build.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "types": []
+  },
+  "references": [
+    { "path": "../kernel-language-model-service/tsconfig.build.json" },
+    { "path": "../kernel-utils/tsconfig.build.json" }
+  ],
+  "files": [],
+  "include": ["./src"]
+}

@@ -19,6 +19,7 @@
     { "path": "./packages/ocap-jsonrpc-vat/tsconfig.build.json" },
     { "path": "./packages/ocap-kernel/tsconfig.build.json" },
     { "path": "./packages/omnium-gatherum/tsconfig.build.json" },
+    { "path": "./packages/remote-agent-demo/tsconfig.build.json" },
     { "path": "./packages/remote-iterables/tsconfig.build.json" },
     { "path": "./packages/sample-services/tsconfig.build.json" },
     { "path": "./packages/service-discovery-types/tsconfig.build.json" },
