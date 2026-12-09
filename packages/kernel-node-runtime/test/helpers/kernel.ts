@@ -1,12 +1,12 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import { Kernel, kunser } from '@metamask/ocap-kernel';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import { Kernel, kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
   IOListenerFactory,
   SystemSubclusterConfig,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 import { NodejsPlatformServices } from '../../src/kernel/PlatformServices.ts';
 

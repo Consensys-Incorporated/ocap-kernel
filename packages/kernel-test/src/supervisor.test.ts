@@ -1,7 +1,7 @@
-import { delay } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import type { VatConfig, VatId } from '@metamask/ocap-kernel';
-import { VatSupervisor, kser } from '@metamask/ocap-kernel';
+import { delay } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import type { VatConfig, VatId } from '@consensys/ocap-kernel';
+import { VatSupervisor, kser } from '@consensys/ocap-kernel';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';

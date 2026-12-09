@@ -1,4 +1,4 @@
-import type { Handler, MethodSpec } from '@metamask/kernel-rpc-methods';
+import type { Handler, MethodSpec } from '@consensys/kernel-rpc-methods';
 import {
   tuple,
   literal,

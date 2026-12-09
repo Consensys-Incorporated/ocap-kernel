@@ -6,12 +6,12 @@ import type {
   VatOneResolution,
 } from '@agoric/swingset-liveslots';
 import type { CapData } from '@endo/marshal';
-import type { PlatformConfig } from '@metamask/kernel-platforms';
-import { platformConfigStruct } from '@metamask/kernel-platforms';
-import type { VatCheckpoint } from '@metamask/kernel-store';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { CapDataStruct } from '@metamask/kernel-utils';
-import type { DuplexStream } from '@metamask/streams';
+import type { PlatformConfig } from '@consensys/kernel-platforms';
+import { platformConfigStruct } from '@consensys/kernel-platforms';
+import type { VatCheckpoint } from '@consensys/kernel-store';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { CapDataStruct } from '@consensys/kernel-utils';
+import type { DuplexStream } from '@consensys/streams';
 import {
   assign,
   define,
@@ -63,7 +63,7 @@ import type { AllowedGlobalName } from './vats/endowments.ts';
  * - **Translator layer**: validates endpoint-space refs via `insistERef()`
  *   before translating to kernel-space.
  * - **Persistence reads**: trusted. Data integrity is the responsibility of the
- *   persistence layer (`@metamask/kernel-store`); branded types are applied via
+ *   persistence layer (`@consensys/kernel-store`); branded types are applied via
  *   `as` casts on read. See `./store/README.md` for details.
  * - **Internal construction** (counters, template literals): uses `as` casts
  *   where the format is controlled by the constructor (e.g., `"v1" as VatId`).
@@ -1077,13 +1077,14 @@ export type CrankResult = {
  * crank has committed. A `failure` is for the caller's own error, such as
  * naming a vat that does not exist; the work's writes stand unless `abort`
  * is set too, which rolls them back as a failed delivery's are. `terminate`
- * ends a vat in the crank, as a delivery's does.
+ * ends a vat in the crank, as a delivery's does; `afterCommit` runs once the
+ * crank commits, after an abort too, and before the caller is told.
  */
 export type InboxOutcome<Value> = (
   | { value: Value; failure?: never; abort?: never }
   | { failure: Error; value?: never; abort?: boolean }
 ) &
-  Pick<CrankResult, 'terminate'>;
+  Pick<CrankResult, 'terminate' | 'afterCommit'>;
 
 export type VatDeliveryResult = [VatCheckpoint, string | null];
 

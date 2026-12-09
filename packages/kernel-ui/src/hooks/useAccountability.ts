@@ -1,7 +1,7 @@
 import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { useCallback, useRef, useState } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';

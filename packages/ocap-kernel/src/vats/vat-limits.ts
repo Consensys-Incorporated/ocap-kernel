@@ -1,4 +1,4 @@
-import type { VatCheckpoint } from '@metamask/kernel-store';
+import type { VatCheckpoint } from '@consensys/kernel-store';
 
 /**
  * How much of a vat's text the kernel keeps in a reason or error it builds,

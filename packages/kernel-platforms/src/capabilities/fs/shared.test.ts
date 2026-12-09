@@ -1,7 +1,7 @@
 import { GET_INTERFACE_GUARD } from '@endo/exo';
 import { getInterfaceGuardPayload, M } from '@endo/patterns';
 import type { MethodGuard } from '@endo/patterns';
-import { pathUnder } from '@metamask/kernel-utils';
+import { pathUnder } from '@consensys/kernel-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

@@ -15,7 +15,7 @@ export default defineConfig((args) => {
         name: 'kernel-test:perf',
         setupFiles: [
           fileURLToPath(
-            import.meta.resolve('@metamask/kernel-shims/endoify-node'),
+            import.meta.resolve('@consensys/kernel-shims/endoify-node'),
           ),
         ],
         include: ['./src/**/*.perf.test.ts'],

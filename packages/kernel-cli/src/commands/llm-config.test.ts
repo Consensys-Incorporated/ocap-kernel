@@ -1,4 +1,4 @@
-import '@metamask/kernel-shims/endoify';
+import '@consensys/kernel-shims/endoify';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

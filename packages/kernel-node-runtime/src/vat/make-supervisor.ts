@@ -1,7 +1,7 @@
-import { makePlatform } from '@metamask/kernel-platforms/nodejs';
-import { makeStreamTransport, Logger } from '@metamask/logger';
-import type { VatId } from '@metamask/ocap-kernel';
-import { VatSupervisor } from '@metamask/ocap-kernel';
+import { makePlatform } from '@consensys/kernel-platforms/nodejs';
+import { makeStreamTransport, Logger } from '@consensys/logger';
+import type { VatId } from '@consensys/ocap-kernel';
+import { VatSupervisor } from '@consensys/ocap-kernel';
 
 import { fetchBlob } from './fetch-blob.ts';
 import { makeStreams } from './streams.ts';

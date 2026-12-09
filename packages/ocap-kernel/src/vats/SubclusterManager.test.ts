@@ -1,7 +1,7 @@
 import type { CapData } from '@endo/marshal';
 import { makePromiseKit } from '@endo/promise-kit';
-import { SubclusterNotFoundError } from '@metamask/kernel-errors';
-import { Logger } from '@metamask/logger';
+import { SubclusterNotFoundError } from '@consensys/kernel-errors';
+import { Logger } from '@consensys/logger';
 import type { Mock, Mocked } from 'vitest';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 

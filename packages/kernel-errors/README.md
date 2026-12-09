@@ -1,4 +1,4 @@
-# `@metamask/kernel-errors`
+# `@consensys/kernel-errors`
 
 Error types, utilities, and serialization for the OCAP kernel.
 
@@ -20,7 +20,7 @@ within the kernel, platform services, and agent infrastructure.
 
 Custom JSON serialization (`marshalError` / `unmarshalError`) that preserves
 `.code`, `.data`, `.cause`, and `.stack` across stream and IPC boundaries. Used
-by `@metamask/streams` to transport errors through message ports.
+by `@consensys/streams` to transport errors through message ports.
 
 This is unrelated to the kernel's `@endo/marshal`-based `kser`/`kunser`
 serialization. The two systems operate at different layers and never interact.
@@ -41,11 +41,11 @@ Detection utilities (`isKernelError`, `getKernelErrorCode`,
 
 ## Installation
 
-`yarn add @metamask/kernel-errors`
+`yarn add @consensys/kernel-errors`
 
 or
 
-`npm install @metamask/kernel-errors`
+`npm install @consensys/kernel-errors`
 
 ## Contributing
 

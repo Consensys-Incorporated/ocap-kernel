@@ -1,4 +1,4 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
 import { object, boolean } from '@metamask/superstruct';
 
 import type { Kernel } from '../../Kernel.ts';

@@ -1,10 +1,10 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { Kernel, kunser } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { Kernel, kunser } from '@consensys/ocap-kernel';
 import type {
   SystemSubclusterConfig,
   ClusterConfig,
   KRef,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

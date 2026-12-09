@@ -47,7 +47,7 @@ REPO_ROOT="$(cd "$PKG_ROOT/../.." && pwd)"
 OCAP_BIN="$REPO_ROOT/packages/kernel-cli/dist/app.js"
 
 if [[ ! -f "$OCAP_BIN" ]]; then
-  echo "Error: ocap CLI not found at $OCAP_BIN. Run 'yarn workspace @metamask/kernel-cli build' first." >&2
+  echo "Error: ocap CLI not found at $OCAP_BIN. Run 'yarn workspace @consensys/kernel-cli build' first." >&2
   exit 1
 fi
 

@@ -1,6 +1,6 @@
-import { makeCounter } from '@metamask/kernel-utils';
-import type { VatId } from '@metamask/ocap-kernel';
-import { NodeWorkerDuplexStream } from '@metamask/streams';
+import { makeCounter } from '@consensys/kernel-utils';
+import type { VatId } from '@consensys/ocap-kernel';
+import { NodeWorkerDuplexStream } from '@consensys/streams';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NodejsPlatformServices } from '../../src/kernel/PlatformServices.ts';
@@ -41,7 +41,7 @@ describe('NodejsPlatformServices', () => {
     it('rejects if synchronize fails', async () => {
       const rejected = 'test-reject-value';
 
-      vi.doMock('@metamask/streams', () => ({
+      vi.doMock('@consensys/streams', () => ({
         NodeWorkerDuplexStream: class MockNodeWorkerDuplexStream {
           synchronize = vi.fn().mockRejectedValue(rejected);
         },

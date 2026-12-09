@@ -1,7 +1,7 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { makeDefaultExo, waitUntilQuiescent } from '@metamask/kernel-utils';
-import { Kernel, krefOf } from '@metamask/ocap-kernel';
-import type { KRef, SlotValue } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { makeDefaultExo, waitUntilQuiescent } from '@consensys/kernel-utils';
+import { Kernel, krefOf } from '@consensys/ocap-kernel';
+import type { KRef, SlotValue } from '@consensys/ocap-kernel';
 import { describe, expect, it } from 'vitest';
 
 import {

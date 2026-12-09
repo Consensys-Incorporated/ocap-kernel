@@ -1,5 +1,5 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { kunser } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { kunser } from '@consensys/ocap-kernel';
 import type {
   AccountabilityRecordView,
   Chain,
@@ -8,7 +8,7 @@ import type {
   Kernel,
   KRef,
   VatId,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { describe, expect, it } from 'vitest';
 
 import { getBundleSpec, makeKernel, makeTestLogger } from './utils.ts';

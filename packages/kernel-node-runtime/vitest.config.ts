@@ -13,7 +13,7 @@ export default defineConfig((args) => {
         name: 'nodejs',
         setupFiles: [
           fileURLToPath(
-            import.meta.resolve('@metamask/kernel-shims/endoify-node'),
+            import.meta.resolve('@consensys/kernel-shims/endoify-node'),
           ),
         ],
         include: ['./src/**/*.test.ts'],

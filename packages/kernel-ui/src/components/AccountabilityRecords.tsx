@@ -9,13 +9,13 @@ import {
   FontWeight,
   IconName,
 } from '@metamask/design-system-react';
-import { recordKinds, witnesses } from '@metamask/ocap-kernel';
+import { recordKinds, witnesses } from '@consensys/ocap-kernel';
 import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
   Cause,
   Witness,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Input } from './shared/Input.tsx';

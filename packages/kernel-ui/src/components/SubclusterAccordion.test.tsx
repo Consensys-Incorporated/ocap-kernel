@@ -1,4 +1,4 @@
-import type { SubclusterId, VatId } from '@metamask/ocap-kernel';
+import type { SubclusterId, VatId } from '@consensys/ocap-kernel';
 import { render, screen, cleanup } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';

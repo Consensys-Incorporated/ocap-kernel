@@ -1,4 +1,4 @@
-import { App } from '@metamask/kernel-ui';
+import { App } from '@consensys/kernel-ui';
 import { createRoot } from 'react-dom/client';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -10,7 +10,7 @@ vi.mock('react-dom/client', () => ({
   })),
 }));
 
-vi.mock('@metamask/kernel-ui', () => ({
+vi.mock('@consensys/kernel-ui', () => ({
   App: vi.fn(() => null),
 }));
 

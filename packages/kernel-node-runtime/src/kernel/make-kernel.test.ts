@@ -1,13 +1,13 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { Logger, makeArrayTransport } from '@metamask/logger';
-import type { LogEntry } from '@metamask/logger';
-import { Kernel } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { Logger, makeArrayTransport } from '@consensys/logger';
+import type { LogEntry } from '@consensys/logger';
+import { Kernel } from '@consensys/ocap-kernel';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeKernel } from './make-kernel.ts';
 import { assertSupportedPlatform } from '../platform.ts';
 
-vi.mock('@metamask/kernel-store/sqlite/nodejs', async () => {
+vi.mock('@consensys/kernel-store/sqlite/nodejs', async () => {
   const { makeMapKernelDatabase } =
     await import('../../../ocap-kernel/test/storage.ts');
   return {

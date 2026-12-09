@@ -110,7 +110,7 @@ RNG_BUNDLE="$PKG_DIR/src/random-number-service/index.bundle"
 SERVICES_HOME="${OCAP_SERVICES_HOME:-${HOME}/.ocap-services}"
 
 if [[ ! -f "$OCAP_BIN" ]]; then
-  fail "ocap CLI not found at $OCAP_BIN. Run \`yarn workspace @metamask/kernel-cli build\` first."
+  fail "ocap CLI not found at $OCAP_BIN. Run \`yarn workspace @consensys/kernel-cli build\` first."
 fi
 
 # ---------------------------------------------------------------------------
