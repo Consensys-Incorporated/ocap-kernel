@@ -4,8 +4,8 @@ import { makePromiseKit } from '@endo/promise-kit';
 import {
   isTerminalSendError,
   PeerRestartedError,
-} from '@metamask/kernel-errors';
-import { Logger } from '@metamask/logger';
+} from '@consensys/kernel-errors';
+import { Logger } from '@consensys/logger';
 import { is } from '@metamask/superstruct';
 
 import { TraceContextStruct } from '../../accountability/types.ts';
@@ -40,7 +40,7 @@ const DELAYED_ACK_MS = 50;
 /** Maximum retransmission attempts before giving up. */
 const MAX_RETRIES = 3;
 
-/** Maximum number of pending messages awaiting ACK. */
+/** Unacknowledged messages at which a send or a URL redemption is refused. */
 const MAX_PENDING_MESSAGES = 200;
 
 type RemoteHandleConstructorProps = {
@@ -881,8 +881,8 @@ export class RemoteHandle implements RemoteEndpointHandle {
    * @param messageBase - The delivery to make.
    * @param options - Options bag.
    * @param options.exemptFromCapacityLimit - Whether the pending queue's
-   * capacity limit does not apply. A GC delivery is exempt: refusing one would
-   * kill the run loop, and the remote's c-list bounds how many there can be.
+   * capacity limit does not apply. A notify and a GC delivery are exempt:
+   * neither has a sender to tell of a refusal, and the peer is owed both.
    * @returns This handle's crank result, carrying the send.
    */
   #deliverToPeer(
@@ -1186,11 +1186,14 @@ export class RemoteHandle implements RemoteEndpointHandle {
   ): Promise<CrankResult> {
     const persisted = batchByTrace(resolutions, traces).map(
       ({ batch, trace }) =>
-        this.#persistRemoteCommand({
-          method: 'deliver',
-          params: ['notify', batch],
-          ...(trace === undefined ? {} : { trace }),
-        }),
+        this.#persistRemoteCommand(
+          {
+            method: 'deliver',
+            params: ['notify', batch],
+            ...(trace === undefined ? {} : { trace }),
+          },
+          { exemptFromCapacityLimit: true },
+        ),
     );
     return {
       ...this.#myCrankResult,
@@ -1253,8 +1256,8 @@ export class RemoteHandle implements RemoteEndpointHandle {
       this.#remoteGcRequested = false;
       return this.#myCrankResult;
     }
-    // A reap is a hint, so a full queue skips it rather than refuse it, which
-    // would kill the run loop. Measured as `#persistRemoteCommand` measures.
+    // A reap is a hint, so a full queue skips it. Measured as
+    // `#persistRemoteCommand` measures.
     this.#persistAcknowledged();
     if (countPending(this.#sendWindow) >= MAX_PENDING_MESSAGES) {
       this.#logger.log(

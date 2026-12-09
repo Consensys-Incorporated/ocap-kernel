@@ -1,4 +1,4 @@
-import type { MethodSchema } from '@metamask/kernel-utils';
+import type { MethodSchema } from '@consensys/kernel-utils';
 
 const harden = globalThis.harden ?? (<T>(value: T): T => value);
 

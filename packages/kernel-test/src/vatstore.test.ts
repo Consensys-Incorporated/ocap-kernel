@@ -1,6 +1,6 @@
-import type { VatStore, VatCheckpoint } from '@metamask/kernel-store';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import type { ClusterConfig } from '@metamask/ocap-kernel';
+import type { VatStore, VatCheckpoint } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import type { ClusterConfig } from '@consensys/ocap-kernel';
 import { describe, vi, expect, it } from 'vitest';
 
 import {

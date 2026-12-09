@@ -53,9 +53,9 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@metamask/kernel-node-runtime": "workspace:^",
-    "@metamask/kernel-shims": "workspace:^",
-    "@metamask/logger": "workspace:^",
-    "@metamask/ocap-kernel": "workspace:^"
+    "@consensys/kernel-node-runtime": "workspace:^",
+    "@consensys/kernel-shims": "workspace:^",
+    "@consensys/logger": "workspace:^",
+    "@consensys/ocap-kernel": "workspace:^"
   }
 }

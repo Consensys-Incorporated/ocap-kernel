@@ -1,7 +1,7 @@
 import { makePromiseKit } from '@endo/promise-kit';
-import { makeCounter } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { VatId } from '@metamask/ocap-kernel';
+import { makeCounter } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { VatId } from '@consensys/ocap-kernel';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -71,7 +71,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('@metamask/streams', () => ({
+vi.mock('@consensys/streams', () => ({
   NodeWorkerDuplexStream: vi.fn(function () {
     return mocks.stream;
   }),
@@ -91,8 +91,9 @@ vi.mock('@libp2p/tcp', () => ({
   tcp: () => ({ tag: 'mock-tcp-transport' }),
 }));
 
-vi.mock('@metamask/ocap-kernel', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@metamask/ocap-kernel')>();
+vi.mock('@consensys/ocap-kernel', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@consensys/ocap-kernel')>();
   return {
     ...actual,
     initTransport: vi.fn(async () => ({
@@ -487,7 +488,7 @@ describe('NodejsPlatformServices', () => {
 
         await service.initializeRemoteComms(keySeed, { relays }, remoteHandler);
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           { relays },
@@ -510,7 +511,7 @@ describe('NodejsPlatformServices', () => {
 
         await service.initializeRemoteComms(keySeed, options, remoteHandler);
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           options,
@@ -535,7 +536,7 @@ describe('NodejsPlatformServices', () => {
           giveUpHandler,
         );
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           { relays },
@@ -562,7 +563,7 @@ describe('NodejsPlatformServices', () => {
           incarnationId,
         );
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           { relays },
@@ -591,7 +592,7 @@ describe('NodejsPlatformServices', () => {
           incarnationChangeHandler,
         );
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           { relays },
@@ -645,7 +646,7 @@ describe('NodejsPlatformServices', () => {
           remoteHandler,
         );
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           expect.objectContaining({
@@ -677,7 +678,7 @@ describe('NodejsPlatformServices', () => {
           remoteHandler,
         );
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           expect.objectContaining({
@@ -711,7 +712,7 @@ describe('NodejsPlatformServices', () => {
           remoteHandler,
         );
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         expect(initTransport).toHaveBeenCalledWith(
           keySeed,
           expect.objectContaining({
@@ -756,7 +757,7 @@ describe('NodejsPlatformServices', () => {
 
         await service.initializeRemoteComms(keySeed, { relays }, remoteHandler);
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         const callArgs = (
           initTransport as unknown as ReturnType<typeof vi.fn>
         ).mock.calls.at(-1);
@@ -845,7 +846,7 @@ describe('NodejsPlatformServices', () => {
         // Initialize
         await service.initializeRemoteComms(keySeed, { relays }, remoteHandler);
 
-        const { initTransport } = await import('@metamask/ocap-kernel');
+        const { initTransport } = await import('@consensys/ocap-kernel');
         const initTransportMock = initTransport as unknown as ReturnType<
           typeof vi.fn
         >;

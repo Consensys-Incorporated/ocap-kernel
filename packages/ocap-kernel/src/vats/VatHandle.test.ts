@@ -1,8 +1,8 @@
 import type { VatOneResolution } from '@agoric/swingset-liveslots';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { isJsonRpcMessage } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { isJsonRpcMessage } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 import type { Json } from '@metamask/utils';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { TestDuplexStream } from '@ocap/repo-tools/test-utils/streams';

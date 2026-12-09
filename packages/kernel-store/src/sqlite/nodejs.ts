@@ -1,4 +1,4 @@
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import type { Database as SqliteDatabase } from 'better-sqlite3';
 import Sqlite from 'better-sqlite3';
 import { mkdir } from 'node:fs/promises';

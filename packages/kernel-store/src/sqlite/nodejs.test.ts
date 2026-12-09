@@ -1,5 +1,5 @@
-import { Logger, makeArrayTransport } from '@metamask/logger';
-import type { LogEntry } from '@metamask/logger';
+import { Logger, makeArrayTransport } from '@consensys/logger';
+import type { LogEntry } from '@consensys/logger';
 import Sqlite from 'better-sqlite3';
 import { mkdir } from 'node:fs/promises';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

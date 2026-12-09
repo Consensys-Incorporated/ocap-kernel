@@ -16,7 +16,7 @@ import type {
 
 let lastInterfaceGuard: unknown;
 
-vi.mock('@metamask/kernel-utils/discoverable', () => ({
+vi.mock('@consensys/kernel-utils/discoverable', () => ({
   makeDiscoverableExo: (
     _name: string,
     methods: Record<string, (...args: unknown[]) => unknown>,

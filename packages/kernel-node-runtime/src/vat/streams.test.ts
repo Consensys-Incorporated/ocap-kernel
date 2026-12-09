@@ -21,7 +21,7 @@ const doMockParentPort = (value: unknown): void => {
   }));
 };
 
-vi.mock('@metamask/streams', () => ({
+vi.mock('@consensys/streams', () => ({
   NodeWorkerDuplexStream: mocks.NodeWorkerDuplexStream,
   split: mocks.split,
 }));

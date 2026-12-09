@@ -48,7 +48,7 @@
  * ```
  */
 
-import type { DuplexStream } from '@metamask/streams';
+import type { DuplexStream } from '@consensys/streams';
 
 import { copyData } from './copy.ts';
 import { parseOptions, mergeOptions } from './options.ts';

@@ -1,5 +1,5 @@
-import { makeDiscoverableExo } from '@metamask/kernel-utils/discoverable';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDiscoverableExo } from '@consensys/kernel-utils/discoverable';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 /**
  * Build function for a vat that exports a discoverable exo capability.

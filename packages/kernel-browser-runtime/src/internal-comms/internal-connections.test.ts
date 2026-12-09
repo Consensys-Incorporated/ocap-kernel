@@ -1,7 +1,7 @@
-import type { JsonRpcCall } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { PostMessageTarget } from '@metamask/streams/browser';
-import { PostMessageDuplexStream } from '@metamask/streams/browser';
+import type { JsonRpcCall } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { PostMessageTarget } from '@consensys/streams/browser';
+import { PostMessageDuplexStream } from '@consensys/streams/browser';
 import type { JsonRpcResponse } from '@metamask/utils';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { TestDuplexStream } from '@ocap/repo-tools/test-utils/streams';
@@ -17,7 +17,7 @@ vi.mock('nanoid', () => ({
   nanoid: vi.fn(() => 'test-id'),
 }));
 
-vi.mock('@metamask/streams/browser', async () => {
+vi.mock('@consensys/streams/browser', async () => {
   // oxlint-disable-next-line typescript/no-shadow
   const { TestDuplexStream } =
     await import('@ocap/repo-tools/test-utils/streams');

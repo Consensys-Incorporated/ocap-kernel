@@ -1,6 +1,6 @@
 import { E } from '@endo/eventual-send';
 import type { ERef } from '@endo/eventual-send';
-import { makeGuardedFetch, raceAbort } from '@metamask/kernel-utils';
+import { makeGuardedFetch, raceAbort } from '@consensys/kernel-utils';
 
 import { fromUrl, toHeaderRecord } from './shared.ts';
 import type { HttpCapability, HttpMethods } from './types.ts';

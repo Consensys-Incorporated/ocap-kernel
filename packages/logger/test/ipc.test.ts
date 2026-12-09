@@ -1,7 +1,7 @@
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import type { JsonRpcCall, JsonRpcMessage } from '@metamask/kernel-utils';
-import { NodeWorkerDuplexStream } from '@metamask/streams';
-import type { DuplexStream } from '@metamask/streams';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import type { JsonRpcCall, JsonRpcMessage } from '@consensys/kernel-utils';
+import { NodeWorkerDuplexStream } from '@consensys/streams';
+import type { DuplexStream } from '@consensys/streams';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { describe, it, expect, vi } from 'vitest';
 

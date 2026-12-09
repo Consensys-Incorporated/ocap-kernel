@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 
 import type { CapabilityRecord } from './capability.ts';
 import type { Message, MessageTypeBase, Transcript } from './messages.ts';

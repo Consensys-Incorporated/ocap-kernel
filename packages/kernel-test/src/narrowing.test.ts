@@ -1,7 +1,7 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import { kunser } from '@metamask/ocap-kernel';
-import type { Kernel, KRef, VatConfig } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { kunser } from '@consensys/ocap-kernel';
+import type { Kernel, KRef, VatConfig } from '@consensys/ocap-kernel';
 import { mkdir, mkdtemp, realpath, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';

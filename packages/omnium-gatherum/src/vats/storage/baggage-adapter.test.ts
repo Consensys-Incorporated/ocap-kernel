@@ -1,4 +1,4 @@
-import type { Baggage } from '@metamask/ocap-kernel';
+import type { Baggage } from '@consensys/ocap-kernel';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { makeBaggageStorageAdapter } from './baggage-adapter.ts';

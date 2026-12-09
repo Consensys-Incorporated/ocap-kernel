@@ -1,4 +1,4 @@
-import type { ClusterConfig } from '@metamask/ocap-kernel';
+import type { ClusterConfig } from '@consensys/ocap-kernel';
 
 /**
  * Bootstrap-vat name for the Echo service subcluster. Exported so the

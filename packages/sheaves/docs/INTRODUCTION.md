@@ -1,6 +1,6 @@
 # What a sheaf is
 
-`@metamask/sheaves` lets you stitch a single dispatch surface from a
+`@consensys/sheaves` lets you stitch a single dispatch surface from a
 collection of capabilities that _ought to_ do the same thing — even when
 they don't literally share an implementation.
 

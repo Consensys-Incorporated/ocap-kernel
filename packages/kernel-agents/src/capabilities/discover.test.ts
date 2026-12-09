@@ -1,4 +1,4 @@
-import { S } from '@metamask/kernel-utils';
+import { S } from '@consensys/kernel-utils';
 import { describe, expect, it } from 'vitest';
 
 import { makeInternalCapabilities } from './discover.ts';

@@ -1,4 +1,4 @@
-import { getOcapHome } from '@metamask/kernel-utils/nodejs';
+import { getOcapHome } from '@consensys/kernel-utils/nodejs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 

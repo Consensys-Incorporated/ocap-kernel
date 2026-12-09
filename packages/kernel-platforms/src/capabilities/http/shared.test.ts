@@ -1,8 +1,8 @@
 import { GET_INTERFACE_GUARD } from '@endo/exo';
 import { getInterfaceGuardPayload, M, matches } from '@endo/patterns';
 import type { InterfaceGuard, MethodGuard } from '@endo/patterns';
-import { join, narrow, pathUnder } from '@metamask/kernel-utils';
-import type { NarrowingDelta } from '@metamask/kernel-utils';
+import { join, narrow, pathUnder } from '@consensys/kernel-utils';
+import type { NarrowingDelta } from '@consensys/kernel-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -21,8 +21,8 @@ import type { HttpCapability, HttpOptions, HttpRule } from './types.ts';
 // The narrowed capability is covered in `@ocap/kernel-test`; here `narrow`
 // passes the base through and `join` the first ref, so a request reaches
 // whichever `fetch` the base wraps.
-vi.mock('@metamask/kernel-utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@metamask/kernel-utils')>()),
+vi.mock('@consensys/kernel-utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@consensys/kernel-utils')>()),
   narrow: vi.fn(async ({ base }: { base: unknown }) => base),
   join: vi.fn(async ({ refs }: { refs: unknown[] }) => refs[0]),
 }));

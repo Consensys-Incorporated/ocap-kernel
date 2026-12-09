@@ -1,5 +1,5 @@
 import { MuxerClosedError } from '@libp2p/interface';
-import { AbortError } from '@metamask/kernel-errors';
+import { AbortError } from '@consensys/kernel-errors';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 
 import type { Channel } from '../types.ts';
@@ -68,7 +68,7 @@ function calculateReconnectionBackoff(
   return raw;
 }
 
-vi.mock('@metamask/kernel-utils', () => ({
+vi.mock('@consensys/kernel-utils', () => ({
   fromHex: (_hex: string) => new Uint8Array(_hex.length / 2),
   calculateReconnectionBackoff,
   retryWithBackoff: async <OperationResult>(
@@ -97,7 +97,7 @@ vi.mock('@metamask/kernel-utils', () => ({
   },
 }));
 
-vi.mock('@metamask/kernel-errors', () => ({
+vi.mock('@consensys/kernel-errors', () => ({
   AbortError: class MockAbortError extends Error {
     constructor() {
       super('Operation aborted');
@@ -117,7 +117,7 @@ const mockLoggerError = vi.fn();
 
 const mockLoggerWarn = vi.fn();
 
-vi.mock('@metamask/logger', () => ({
+vi.mock('@consensys/logger', () => ({
   Logger: class {
     log = mockLoggerLog;
 
@@ -349,7 +349,7 @@ describe('ConnectionFactory', () => {
     >
   > {
     const { ConnectionFactory } = await import('./connection-factory.ts');
-    const { Logger } = await import('@metamask/logger');
+    const { Logger } = await import('@consensys/logger');
     return ConnectionFactory.make({
       keySeed,
       knownRelays,
@@ -405,7 +405,7 @@ describe('ConnectionFactory', () => {
       factory = await ConnectionFactory.make({
         keySeed,
         knownRelays: [],
-        logger: new (await import('@metamask/logger')).Logger(),
+        logger: new (await import('@consensys/logger')).Logger(),
         signal: new AbortController().signal,
       });
 
@@ -518,7 +518,7 @@ describe('ConnectionFactory', () => {
 
     it('auto-allows ws:// relay hosts in connectionGater', async () => {
       const { ConnectionFactory } = await import('./connection-factory.ts');
-      const { Logger } = await import('@metamask/logger');
+      const { Logger } = await import('@consensys/logger');
       factory = await ConnectionFactory.make({
         keySeed,
         knownRelays: [
@@ -780,7 +780,7 @@ describe('ConnectionFactory', () => {
       factory = await ConnectionFactory.make({
         keySeed,
         knownRelays: [],
-        logger: new (await import('@metamask/logger')).Logger(),
+        logger: new (await import('@consensys/logger')).Logger(),
         signal: new AbortController().signal,
       });
 
@@ -1041,7 +1041,7 @@ describe('ConnectionFactory', () => {
       factory = await ConnectionFactory.make({
         keySeed,
         knownRelays: [],
-        logger: new (await import('@metamask/logger')).Logger(),
+        logger: new (await import('@consensys/logger')).Logger(),
         signal: new AbortController().signal,
       });
 
@@ -1118,7 +1118,7 @@ describe('ConnectionFactory', () => {
       let attemptCount = 0;
 
       // Override the mock retryWithBackoff to track onRetry calls
-      vi.doMock('@metamask/kernel-utils', () => ({
+      vi.doMock('@consensys/kernel-utils', () => ({
         fromHex: (_hex: string) => new Uint8Array(_hex.length / 2),
         calculateReconnectionBackoff,
         retryWithBackoff: async <OperationResult>(
@@ -1172,7 +1172,7 @@ describe('ConnectionFactory', () => {
       // Re-import ConnectionFactory to use the new mock
       vi.resetModules();
       const { ConnectionFactory } = await import('./connection-factory.ts');
-      const { Logger } = await import('@metamask/logger');
+      const { Logger } = await import('@consensys/logger');
       factory = await ConnectionFactory.make({
         keySeed,
         knownRelays,
@@ -1204,18 +1204,18 @@ describe('ConnectionFactory', () => {
     ])('retries with $option', async ({ options, expected }) => {
       let capturedRetryOptions:
         | Parameters<
-            typeof import('@metamask/kernel-utils').retryWithBackoff
+            typeof import('@consensys/kernel-utils').retryWithBackoff
           >[1]
         | undefined;
 
       // Override the mock retryWithBackoff to capture options
-      vi.doMock('@metamask/kernel-utils', () => ({
+      vi.doMock('@consensys/kernel-utils', () => ({
         fromHex: (_hex: string) => new Uint8Array(_hex.length / 2),
         calculateReconnectionBackoff,
         retryWithBackoff: async <OperationResult>(
           operation: () => Promise<OperationResult>,
           retryOptions?: Parameters<
-            typeof import('@metamask/kernel-utils').retryWithBackoff
+            typeof import('@consensys/kernel-utils').retryWithBackoff
           >[1],
         ) => {
           capturedRetryOptions = retryOptions;
@@ -1241,7 +1241,7 @@ describe('ConnectionFactory', () => {
       // Re-import ConnectionFactory to use the new mock
       vi.resetModules();
       const { ConnectionFactory } = await import('./connection-factory.ts');
-      const { Logger } = await import('@metamask/logger');
+      const { Logger } = await import('@consensys/logger');
       const { signal } = new AbortController();
       factory = await ConnectionFactory.make({
         keySeed,

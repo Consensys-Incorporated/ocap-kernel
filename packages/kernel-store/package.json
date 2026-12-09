@@ -1,9 +1,9 @@
 {
-  "name": "@metamask/kernel-store",
-  "version": "0.6.0",
+  "name": "@consensys/kernel-store",
+  "version": "0.7.0",
   "description": "Ocap Kernel storage abstractions and implementations",
   "keywords": [
-    "MetaMask",
+    "Consensys",
     "object capabilities",
     "ocap"
   ],
@@ -41,8 +41,8 @@
   "scripts": {
     "build": "rimraf --glob ./dist './*.tsbuildinfo' && tsc --project tsconfig.build.json",
     "build:docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
-    "changelog:update": "../../scripts/update-changelog.sh @metamask/kernel-store",
-    "changelog:validate": "../../scripts/validate-changelog.sh @metamask/kernel-store",
+    "changelog:update": "../../scripts/update-changelog.sh @consensys/kernel-store --version-before-package-rename 0.6.0 --tag-prefix-before-package-rename @metamask/kernel-store@",
+    "changelog:validate": "../../scripts/validate-changelog.sh @consensys/kernel-store --version-before-package-rename 0.6.0 --tag-prefix-before-package-rename @metamask/kernel-store@",
     "clean": "rimraf --glob './*.tsbuildinfo' ./coverage ./dist ./.turbo ./logs",
     "lint": "yarn lint:oxlint && yarn lint:oxfmt && yarn constraints",
     "lint:fix": "yarn lint:oxlint --fix && oxfmt . && yarn constraints --fix",
@@ -57,7 +57,7 @@
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
   "dependencies": {
-    "@metamask/logger": "workspace:^",
+    "@consensys/logger": "workspace:^",
     "@sqlite.org/sqlite-wasm": "^3.49.1-build3",
     "better-sqlite3": "^13.0.3",
     "ses": "^2.3.0"

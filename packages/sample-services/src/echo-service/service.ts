@@ -1,4 +1,4 @@
-import { makeDiscoverableExo } from '@metamask/kernel-utils/discoverable';
+import { makeDiscoverableExo } from '@consensys/kernel-utils/discoverable';
 
 export const ECHO_SERVICE_DESCRIPTION =
   'Echoes back whatever text it is given, optionally reversed. Useful for testing connectivity and round-trip latency.';

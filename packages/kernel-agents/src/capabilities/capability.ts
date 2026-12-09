@@ -1,4 +1,4 @@
-import type { MethodSchema } from '@metamask/kernel-utils';
+import type { MethodSchema } from '@consensys/kernel-utils';
 
 import type { CapabilityRecord, CapabilitySpec } from '../types.ts';
 

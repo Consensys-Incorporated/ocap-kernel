@@ -1,4 +1,4 @@
-import type { VatCheckpoint } from '@metamask/kernel-store';
+import type { VatCheckpoint } from '@consensys/kernel-store';
 import type { Struct } from '@metamask/superstruct';
 import { tuple, array, string, union, literal } from '@metamask/superstruct';
 
