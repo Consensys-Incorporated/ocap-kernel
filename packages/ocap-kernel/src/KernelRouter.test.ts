@@ -1240,6 +1240,42 @@ describe('KernelRouter', () => {
         );
       });
 
+      it('records nothing of a notify a remote fails to take', async () => {
+        const kpid = asKRef('kp123');
+        const tracked = asKRef('ko7');
+        const trace = { id: 't', hop: 3, hopLimit: 8 };
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockReturnValue({
+          state: 'fulfilled',
+          value: { body: '#"$0"', slots: [tracked] },
+          resolver: asVatId('v2'),
+          trace,
+        });
+        (kernelStore.krefToEref as unknown as MockInstance).mockReturnValueOnce(
+          'p+123',
+        );
+        (
+          kernelStore.getKpidsToRetire as unknown as MockInstance
+        ).mockReturnValueOnce([kpid]);
+        (kernelStore.isTracked as unknown as MockInstance).mockImplementation(
+          (kref: KRef) => kref === tracked,
+        );
+        (
+          endpointHandle.deliverNotify as unknown as MockInstance
+        ).mockRejectedValueOnce(new Error('send queue full'));
+
+        const result = await kernelRouter.deliver({
+          type: 'notify',
+          endpointId: asRemoteId('r1'),
+          kpid,
+        });
+
+        expect(result).toStrictEqual({ didDelivery: 'r1' });
+        expect(kernelStore.recordResolution).not.toHaveBeenCalled();
+        expect(kernelStore.recordConveyance).not.toHaveBeenCalled();
+      });
+
       it('records each settled promise in a batch on its own trace, and hands the endpoint the first', async () => {
         const kpid = asKRef('kp123');
         const other = asKRef('kp124');

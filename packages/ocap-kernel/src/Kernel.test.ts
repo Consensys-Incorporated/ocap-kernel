@@ -853,9 +853,9 @@ describe('Kernel', () => {
       await kernel.clearStorage();
       expect(clearSpy).toHaveBeenCalledOnce();
       // A cleared store is a new incarnation, and one that can still sign.
-      expect(mockKernelDatabase.kernelKVStore.get('incarnationId')).not.toBe(
-        before,
-      );
+      const after = mockKernelDatabase.kernelKVStore.get('incarnationId');
+      expect(after).toHaveLength(36);
+      expect(after).not.toBe(before);
     });
   });
 
@@ -2153,6 +2153,26 @@ describe('Kernel', () => {
         records: Math.min(2, expected.maxRecords),
         ...expected,
       });
+    });
+
+    it('warns at start of a store already past the default cap', async () => {
+      const warn = vi.fn();
+      const logger = {
+        log: vi.fn(),
+        debug: vi.fn(),
+        info: vi.fn(),
+        error: vi.fn(),
+        warn,
+        subLogger: () => logger,
+      } as unknown as Logger;
+      mockKernelDatabase.kernelKVStore.set(
+        'accountabilityRecordCount',
+        '2000000',
+      );
+      await Kernel.make(mockPlatformServices, mockKernelDatabase, { logger });
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('retention cap of 1000000'),
+      );
     });
 
     it.each([

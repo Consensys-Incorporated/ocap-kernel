@@ -217,12 +217,12 @@ export class Kernel {
     if (options.accountability?.recordIntroductions === false) {
       this.#kernelStore.setIntroductionRecording(false);
     }
-    if (options.accountability?.retention !== undefined) {
-      this.#kernelStore.setAccountabilityRetention({
-        ...DEFAULT_RETENTION,
-        ...options.accountability.retention,
-      });
-    }
+    // Set whether given or not, so that a store already past the cap is
+    // warned of at start.
+    this.#kernelStore.setAccountabilityRetention({
+      ...DEFAULT_RETENTION,
+      ...options.accountability?.retention,
+    });
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
     }

@@ -25,7 +25,10 @@ export function formatTable(
 ): string {
   const cells = rows.map((row) => row.map(plain));
   const widths = columns.map((column, index) =>
-    Math.max(column.length, ...cells.map((row) => row[index]?.length ?? 0)),
+    cells.reduce(
+      (width, row) => Math.max(width, row[index]?.length ?? 0),
+      column.length,
+    ),
   );
   const line = (row: readonly string[]): string =>
     `${row

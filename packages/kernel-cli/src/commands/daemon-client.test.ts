@@ -88,6 +88,34 @@ describe('sendCommand', () => {
     expect(socket.destroyed).toBe(true);
   });
 
+  it('gives up a connection made after it was told to, without writing', async () => {
+    const socket = makeSocket();
+    const controller = new AbortController();
+    vi.mocked(createConnection).mockImplementation(((
+      _path: string,
+      connected: () => void,
+    ) => {
+      // Told to give up while connecting: too late for a listener to hear.
+      controller.abort(new Error('no need'));
+      queueMicrotask(connected);
+      return socket;
+    }) as never);
+    await expect(
+      sendCommand({
+        socketPath: '/tmp/x.sock',
+        method: 'ping',
+        signal: controller.signal,
+      }),
+    ).rejects.toThrow('no need');
+    expect({
+      destroyed: socket.destroyed,
+      written: socket.written,
+    }).toStrictEqual({
+      destroyed: true,
+      written: [],
+    });
+  });
+
   it('does not connect when already told to give up', async () => {
     const controller = new AbortController();
     controller.abort(new Error('no need'));
