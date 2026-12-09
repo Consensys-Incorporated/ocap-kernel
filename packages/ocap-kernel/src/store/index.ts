@@ -203,6 +203,15 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     ) as Record<CachedValueField, StoredValue>;
   }
 
+  // A database from before the count was kept has tracked objects it never
+  // counted.
+  if (kv.get(CACHED_VALUES.trackedCount[0]) === undefined) {
+    kv.set(
+      CACHED_VALUES.trackedCount[0],
+      `${[...getPrefixedKeys('tracked.')].length}`,
+    );
+  }
+
   const context: StoreContext = {
     kv,
     /** The kernel's run queue. */

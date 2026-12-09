@@ -248,6 +248,28 @@ describe('kernel store', () => {
     });
   });
 
+  describe('tracked count', () => {
+    it('counts the tracked objects a database holds from before the count was kept', () => {
+      const kv = mockKernelDatabase.kernelKVStore;
+      kv.set('tracked.ko1', '{"v1":{}}');
+      kv.set('tracked.ko2', '{"v1":{}}');
+      kv.set('tracker.v1.ko1', '');
+      const store = makeKernelStore(mockKernelDatabase);
+      expect([store.hasTrackedObjects(), kv.get('trackedCount')]).toStrictEqual(
+        [true, '2'],
+      );
+      expect(store.getTrackers(asKRef('ko1'))).toStrictEqual({ v1: {} });
+    });
+
+    it('keeps the count a database holds', () => {
+      const kv = mockKernelDatabase.kernelKVStore;
+      kv.set('tracked.ko1', '{"v1":{}}');
+      kv.set('trackedCount', '5');
+      makeKernelStore(mockKernelDatabase);
+      expect(kv.get('trackedCount')).toBe('5');
+    });
+  });
+
   describe('crank numbering', () => {
     /**
      * Run a crank that takes an item, as the run loop numbers them.
