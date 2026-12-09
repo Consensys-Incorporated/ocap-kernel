@@ -230,7 +230,7 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     auditRefCounts: false,
     accountabilityRecords: kdb.accountabilityRecords,
     recordIntroductions: true,
-    retention: DEFAULT_RETENTION,
+    accountabilityRetention: DEFAULT_RETENTION,
     // Logging
     logger: logger?.subLogger({ tags: ['kernel-store'] }),
   };

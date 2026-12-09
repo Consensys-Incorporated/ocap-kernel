@@ -2,6 +2,7 @@ import type {
   AccountabilityRecordFilter,
   AccountabilityRecordRow,
 } from '@metamask/kernel-store';
+import { assert } from '@metamask/superstruct';
 
 import { getBaseMethods } from './base.ts';
 import { getPinMethods } from './pinned.ts';
@@ -22,6 +23,7 @@ import type {
   Trackers,
   Witness,
 } from '../../accountability/types.ts';
+import { AccountabilityRetentionStruct } from '../../accountability/types.ts';
 import type { Segment } from '../../accountability/segments.ts';
 import type { EndpointId, KRef, KernelMessage, Sender } from '../../types.ts';
 import type { StoreContext } from '../types.ts';
@@ -142,9 +144,6 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
     }
   }
 
-  /** Whether the retention cap has been warned of since the count last fell below it. */
-  let warnedOfCap = false;
-
   /**
    * How many records the table holds.
    *
@@ -160,30 +159,37 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @param delta - How many were added, or deleted if negative.
    */
   function adjustRecordCount(delta: number): void {
+    // A table that predates the counter is uncounted, so a prune of it can
+    // delete more than the count holds.
     const count = Math.max(0, getAccountabilityRecordCount() + delta);
     ctx.accountabilityRecordCount.set(`${count}`);
-    if (count <= ctx.retention.maxRecords) {
-      warnedOfCap = false;
-    }
+  }
+
+  /**
+   * Warn that the records exceed the retention cap.
+   */
+  function warnOfCap(): void {
+    ctx.logger?.warn(
+      `Accountability records exceed the retention cap of ${ctx.accountabilityRetention.maxRecords}; prune them, raise accountability.retention.maxRecords, or set accountability.retention.onFull to 'prune'`,
+    );
   }
 
   /**
    * Keep the records within the retention cap, once one more has been
-   * written: delete the oldest past it, or warn once that it was passed.
+   * written: delete the oldest past it, or warn as the cap is passed. The
+   * crossing is the warning, so a crossing that rolls back warns again when
+   * it commits, and no flag outlives the crank.
    */
   function enforceRetention(): void {
-    const { maxRecords, onFull } = ctx.retention;
+    const { maxRecords, onFull } = ctx.accountabilityRetention;
     const excess = getAccountabilityRecordCount() - maxRecords;
     if (excess <= 0) {
       return;
     }
     if (onFull === 'prune') {
       adjustRecordCount(-ctx.accountabilityRecords.delete({ limit: excess }));
-    } else if (!warnedOfCap) {
-      warnedOfCap = true;
-      ctx.logger?.warn(
-        `Accountability records exceed the retention cap of ${maxRecords}; prune them, raise accountability.retention.maxRecords, or set accountability.retention.onFull to 'prune'`,
-      );
+    } else if (excess === 1) {
+      warnOfCap();
     }
   }
 
@@ -459,15 +465,23 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
   }
 
   /**
-   * Set how many records to keep, and what to do past that.
+   * Set how many records to keep, and what to do past that. Records already
+   * past a cap set to warn are warned of now; past one set to prune, they go
+   * with the next record written.
    *
    * @param retention - The retention.
    */
   function setAccountabilityRetention(
     retention: AccountabilityRetention,
   ): void {
-    ctx.retention = retention;
-    warnedOfCap = false;
+    assert(retention, AccountabilityRetentionStruct);
+    ctx.accountabilityRetention = retention;
+    if (
+      retention.onFull === 'warn' &&
+      getAccountabilityRecordCount() > retention.maxRecords
+    ) {
+      warnOfCap();
+    }
   }
 
   /**
@@ -476,7 +490,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @returns The retention.
    */
   function getAccountabilityRetention(): AccountabilityRetention {
-    return ctx.retention;
+    return ctx.accountabilityRetention;
   }
 
   /**

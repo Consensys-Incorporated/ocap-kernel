@@ -31,7 +31,6 @@ import type {
 } from './accountability/types.ts';
 import {
   AccountabilityRecordFilterStruct,
-  AccountabilityRetentionStruct,
   DEFAULT_RETENTION,
   QueueMessageOptionsStruct,
 } from './accountability/types.ts';
@@ -83,11 +82,7 @@ export type AccountabilityOptions = {
    * record per c-list entry. Defaults to `true`.
    */
   recordIntroductions?: boolean;
-  /**
-   * How many records to keep, and what to do once there are more: `warn`
-   * logs once and keeps writing, `prune` deletes the oldest. Defaults to a
-   * million records, about a quarter gigabyte, and `warn`.
-   */
+  /** How many records to keep, and what to do past that, over `DEFAULT_RETENTION`. */
   retention?: Partial<AccountabilityRetention>;
   /**
    * The operator attestation to install at start: a party's signed statement
@@ -222,12 +217,10 @@ export class Kernel {
       this.#kernelStore.setIntroductionRecording(false);
     }
     if (options.accountability?.retention !== undefined) {
-      const retention = {
+      this.#kernelStore.setAccountabilityRetention({
         ...DEFAULT_RETENTION,
         ...options.accountability.retention,
-      };
-      assert(retention, AccountabilityRetentionStruct);
-      this.#kernelStore.setAccountabilityRetention(retention);
+      });
     }
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();

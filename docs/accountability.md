@@ -870,7 +870,7 @@ per record. Age would need a wall clock, which only delivery records carry.
 The default past the cap is a warning, since prune is never implicit;
 `onFull: 'prune'` is the operator saying so once, in advance, and the oldest
 records go in the crank that writes past the cap, so the table never holds
-more than the cap once a crank commits.
+more than the cap once a crank that writes a record commits.
 
 **Record storage.** Records go in a dedicated SQLite table rather than the
 `kv` table. They are append-only, keyed by sequence number, and queried by

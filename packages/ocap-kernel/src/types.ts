@@ -25,7 +25,7 @@ import {
   literal,
   boolean,
   number,
-  enums,
+  integer,
   exactOptional,
   type,
 } from '@metamask/superstruct';
@@ -34,11 +34,11 @@ import type { Json } from '@metamask/utils';
 import { UnsafeJsonStruct } from '@metamask/utils';
 
 import {
+  AccountabilityRetentionStruct,
   AttributionStruct,
   TraceContextStruct,
 } from './accountability/types.ts';
 import type { Segment } from './accountability/segments.ts';
-import { retentionPolicies } from './accountability/types.ts';
 import type { TraceContext } from './accountability/types.ts';
 import type {
   RemoteMessageHandler,
@@ -954,11 +954,7 @@ export const KernelStatusStruct = type({
   runLoop: RunLoopStatusStruct,
   /** How many accountability records the kernel holds, and how many it keeps. */
   accountability: exactOptional(
-    object({
-      records: number(),
-      maxRecords: number(),
-      onFull: enums(retentionPolicies),
-    }),
+    object({ records: integer(), ...AccountabilityRetentionStruct.schema }),
   ),
   remoteComms: exactOptional(
     union([

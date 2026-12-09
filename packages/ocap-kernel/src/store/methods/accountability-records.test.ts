@@ -435,33 +435,93 @@ describe('accountability record methods', () => {
       expect(kernelStore.getAccountabilityRecordCount()).toBe(1);
     });
 
-    it('deletes the oldest past the cap when told to prune', () => {
-      kernelStore.setAccountabilityRetention({
-        maxRecords: 2,
-        onFull: 'prune',
-      });
-      introduce(4);
-      expect(
-        kernelStore.getAccountabilityRecords().map((record) => record.seq),
-      ).toStrictEqual([3, 4]);
-      expect(kernelStore.getAccountabilityRecordCount()).toBe(2);
+    it.each([
+      ['as each record passes it', 0, 4, [3, 4]],
+      ['all at once, when the cap is lowered under them', 5, 1, [5, 6]],
+    ])(
+      'deletes the oldest past the cap when told to prune, %s',
+      (_how, before, after, kept) => {
+        introduce(before);
+        kernelStore.setAccountabilityRetention({
+          maxRecords: 2,
+          onFull: 'prune',
+        });
+        introduce(after);
+        expect(
+          kernelStore.getAccountabilityRecords().map((record) => record.seq),
+        ).toStrictEqual(kept);
+        expect(kernelStore.getAccountabilityRecordCount()).toBe(2);
+      },
+    );
+
+    it('refuses a retention it cannot keep', () => {
+      expect(() =>
+        kernelStore.setAccountabilityRetention({
+          maxRecords: 0,
+          onFull: 'prune',
+        }),
+      ).toThrow(/maxRecords/u);
     });
 
-    it('warns once when the cap is passed, and again once a prune brings the count back under it', () => {
-      const warn = vi.fn();
-      const logger = {
-        warn,
-        subLogger: () => logger,
-      } as unknown as Logger;
-      kernelStore = makeKernelStore(kdb, logger);
-      kernelStore.setAccountabilityRetention({ maxRecords: 2, onFull: 'warn' });
-      introduce(4);
-      expect(kernelStore.getAccountabilityRecordCount()).toBe(4);
-      expect(warn).toHaveBeenCalledOnce();
-      expect(warn.mock.calls[0]?.[0]).toMatch(/retention cap of 2/u);
-      kernelStore.pruneAccountabilityRecords({ limit: 3 });
-      introduce(2);
-      expect(warn).toHaveBeenCalledTimes(2);
+    describe('warning', () => {
+      let warn: ReturnType<typeof vi.fn>;
+
+      beforeEach(() => {
+        warn = vi.fn();
+        const logger = { warn, subLogger: () => logger } as unknown as Logger;
+        kernelStore = makeKernelStore(kdb, logger);
+        ko1 = kernelStore.initKernelObject(v1);
+      });
+
+      it('warns as the cap is passed, and again once a prune brings the count back under it', () => {
+        kernelStore.setAccountabilityRetention({
+          maxRecords: 2,
+          onFull: 'warn',
+        });
+        introduce(4);
+        expect(kernelStore.getAccountabilityRecordCount()).toBe(4);
+        expect(warn).toHaveBeenCalledOnce();
+        expect(warn.mock.calls[0]?.[0]).toMatch(/retention cap of 2/u);
+        kernelStore.pruneAccountabilityRecords({ limit: 3 });
+        introduce(2);
+        expect(warn).toHaveBeenCalledTimes(2);
+      });
+
+      it('warns when a cap is set under the records it already holds', () => {
+        introduce(3);
+        kernelStore.setAccountabilityRetention({
+          maxRecords: 2,
+          onFull: 'warn',
+        });
+        expect(warn).toHaveBeenCalledOnce();
+        introduce(1);
+        expect(warn).toHaveBeenCalledOnce();
+      });
+    });
+
+    it.each(['reset', 'clear'] as const)(
+      'starts the count over when the store is %s',
+      (how) => {
+        introduce(3);
+        kernelStore[how]();
+        expect(kernelStore.getAccountabilityRecordCount()).toBe(0);
+        expect(kernelStore.getAccountabilityRecords()).toStrictEqual([]);
+      },
+    );
+
+    it('counts no lower than nothing, for a table that predates the count', () => {
+      kdb.accountabilityRecords.append({
+        kind: 'introduction',
+        witness: 'kernel',
+        crank: 0,
+        kref: ko1,
+        endpoint: v2,
+        sender: null,
+        trace: null,
+        data: '{}',
+      });
+      expect(kernelStore.pruneAccountabilityRecords()).toBe(1);
+      expect(kernelStore.getAccountabilityRecordCount()).toBe(0);
     });
 
     it('restores the count when a crank rolls back', async () => {

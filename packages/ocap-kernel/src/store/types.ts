@@ -44,7 +44,7 @@ export type StoreContext = {
   auditRefCounts: boolean; // If set, verify refcounts against ground truth every crank
   accountabilityRecords: AccountabilityRecordStore; // The accountability records table
   recordIntroductions: boolean; // If set, record each endpoint's first acquisition of each object
-  retention: AccountabilityRetention; // How many records to keep, and what to do past that
+  accountabilityRetention: AccountabilityRetention; // How many records to keep, and what to do past that
   logger?: Logger | undefined;
 };
 
