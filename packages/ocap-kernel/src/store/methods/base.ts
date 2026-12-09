@@ -1,4 +1,4 @@
-import type { KVStore } from '@metamask/kernel-store';
+import type { KVStore } from '@consensys/kernel-store';
 
 import type { EndpointId, KRef, Ref } from '../../types.ts';
 import type { StoredQueue, StoredValue } from '../types.ts';

@@ -1,6 +1,6 @@
-import { delay, stringify } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { VatId, VatConfig } from '@metamask/ocap-kernel';
+import { delay, stringify } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { VatId, VatConfig } from '@consensys/ocap-kernel';
 import { rpcErrors } from '@metamask/rpc-errors';
 import type { JsonRpcResponse } from '@metamask/utils';
 import { makeMockMessageTarget } from '@ocap/repo-tools/test-utils';
@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { PlatformServicesClientStream } from './PlatformServicesClient.ts';
 import { PlatformServicesClient } from './PlatformServicesClient.ts';
 
-vi.mock('@metamask/streams/browser', async (importOriginal) => {
+vi.mock('@consensys/streams/browser', async (importOriginal) => {
   // oxlint-disable-next-line typescript/no-shadow
   const { TestDuplexStream } =
     await import('@ocap/repo-tools/test-utils/streams');
@@ -182,7 +182,7 @@ describe('PlatformServicesClient', () => {
         await delay(10);
         await stream.receiveInput(makeLaunchReply('m1'));
 
-        // @metamask/streams is mocked
+        // @consensys/streams is mocked
         expect(await result).toBeInstanceOf(TestDuplexStream);
       });
 

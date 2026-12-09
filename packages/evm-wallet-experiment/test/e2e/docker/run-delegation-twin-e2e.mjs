@@ -28,7 +28,7 @@
  *   delegateAddress on-chain delegate address for the delegation
  */
 
-import '@metamask/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify-node';
 
 import { readFile } from 'node:fs/promises';
 

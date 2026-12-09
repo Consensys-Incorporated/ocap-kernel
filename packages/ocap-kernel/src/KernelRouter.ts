@@ -1,7 +1,7 @@
 import type { VatOneResolution } from '@agoric/swingset-liveslots';
 import type { CapData } from '@endo/marshal';
-import { VatNotFoundError } from '@metamask/kernel-errors';
-import { Logger } from '@metamask/logger';
+import { VatNotFoundError } from '@consensys/kernel-errors';
+import { Logger } from '@consensys/logger';
 
 import { KernelQueue } from './KernelQueue.ts';
 import { makeKernelError } from './liveslots/kernel-marshal.ts';
@@ -585,9 +585,11 @@ export class KernelRouter {
     // promise in the batch here, since the endpoint can never refer to a
     // settled promise by that eref again. Left alone for now because the
     // debug UI discovers exported ocap URLs by scanning these entries.
-    return await this.#deliverUnlessLost(endpointId, async () =>
-      endpoint.deliverNotify(resolutions),
-    );
+    return await this.#deliverOrDrop({
+      endpointId,
+      what: `notify of ${kpid}`,
+      deliver: async () => endpoint.deliverNotify(resolutions),
+    });
   }
 
   /**
@@ -638,9 +640,11 @@ export class KernelRouter {
     const delivered = isRemoteId(endpointId)
       ? erefs.map((eref) => this.#kernelStore.invertRRef(eref as RRef))
       : erefs;
-    return await this.#deliverUnlessLost(endpointId, async () =>
-      endpoint[GC_DELIVERY[type]](delivered),
-    );
+    return await this.#deliverOrDrop({
+      endpointId,
+      what: type,
+      deliver: async () => endpoint[GC_DELIVERY[type]](delivered),
+    });
   }
 
   /**
@@ -708,9 +712,44 @@ export class KernelRouter {
     if (!endpoint) {
       return { didDelivery: endpointId };
     }
-    return await this.#deliverUnlessLost(endpointId, async () =>
-      endpoint.deliverBringOutYourDead(),
-    );
+    return await this.#deliverOrDrop({
+      endpointId,
+      what: 'bringOutYourDead',
+      deliver: async () => endpoint.deliverBringOutYourDead(),
+    });
+  }
+
+  /**
+   * Make a delivery that has nobody to report to, and drop one a remote's
+   * handle throws on, unless it is a store fault.
+   *
+   * @param options - Options bag.
+   * @param options.endpointId - The endpoint the delivery is addressed to.
+   * @param options.what - What is being delivered, for the log.
+   * @param options.deliver - Makes the delivery.
+   * @returns The crank outcome.
+   */
+  async #deliverOrDrop({
+    endpointId,
+    what,
+    deliver,
+  }: {
+    endpointId: EndpointId;
+    what: string;
+    deliver: () => Promise<CrankResult>;
+  }): Promise<CrankResult> {
+    try {
+      return await this.#deliverUnlessLost(endpointId, deliver);
+    } catch (error) {
+      if (!isRemoteId(endpointId) || isStoreFault(error)) {
+        throw error;
+      }
+      this.#logger?.error(
+        `Dropped ${what} for ${endpointId}, which could not be delivered:`,
+        error,
+      );
+      return harden({ didDelivery: endpointId });
+    }
   }
 
   /**

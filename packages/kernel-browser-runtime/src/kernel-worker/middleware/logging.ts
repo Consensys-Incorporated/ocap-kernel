@@ -1,5 +1,5 @@
 import type { JsonRpcMiddleware } from '@metamask/json-rpc-engine/v2';
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 
 export const makeLoggingMiddleware =
   (logger: Logger): JsonRpcMiddleware =>

@@ -1,6 +1,6 @@
 {
   "name": "@ocap/monorepo",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -25,7 +25,7 @@
     "lint:fix": "yarn constraints --fix && yarn lint:oxlint --fix && oxfmt && yarn lint:dependencies:fix",
     "lint:oxfmt": "oxfmt --check",
     "lint:oxlint": "oxlint",
-    "postinstall": "simple-git-hooks && yarn rebuild:native",
+    "postinstall": "simple-git-hooks && yarn rebuild:native && ./scripts/playwright-install.sh",
     "rebuild:native": "./scripts/rebuild-native.sh",
     "test": "vitest run",
     "test:dev": "yarn exec turbo run test:dev",
@@ -55,11 +55,11 @@
   },
   "devDependencies": {
     "@agoric/internal": "0.4.0",
+    "@consensys/kernel-cli": "workspace:^",
     "@lavamoat/allow-scripts": "^5.1.0",
     "@lavamoat/preinstall-always-fail": "^3.0.1",
     "@metamask/auto-changelog": "^7.0.1",
     "@metamask/create-release-branch": "^4.2.3",
-    "@metamask/kernel-cli": "workspace:^",
     "@ocap/lint-config": "workspace:^",
     "@types/lodash": "^4.17.16",
     "@types/node": "^22.13.1",
@@ -93,11 +93,10 @@
       "simple-git-hooks": false,
       "tsx>esbuild": false,
       "vite>sass>@parcel/watcher": false,
-      "@metamask/kernel-cli>@metamask/kernel-node-runtime>@metamask/kernel-store>better-sqlite3": false,
-      "@metamask/kernel-cli>@metamask/kernel-shims>@libp2p/webrtc>node-datachannel": false,
+      "@consensys/kernel-cli>@consensys/kernel-node-runtime>@consensys/kernel-store>better-sqlite3": false,
+      "@consensys/kernel-cli>@consensys/kernel-shims>@libp2p/webrtc>node-datachannel": false,
       "@vitest/coverage-v8>@vitest/browser>ws>bufferutil": false,
-      "@vitest/coverage-v8>@vitest/browser>ws>utf-8-validate": false,
-      "@metamask/kernel-cli>@metamask/logger>@metamask/streams#0.6.0": true
+      "@vitest/coverage-v8>@vitest/browser>ws>utf-8-validate": false
     }
   },
   "resolutions": {

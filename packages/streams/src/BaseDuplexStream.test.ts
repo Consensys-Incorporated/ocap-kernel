@@ -1,4 +1,4 @@
-import { delay, stringify } from '@metamask/kernel-utils';
+import { delay, stringify } from '@consensys/kernel-utils';
 import { makeErrorMatcherFactory } from '@ocap/repo-tools/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 

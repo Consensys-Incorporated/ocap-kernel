@@ -1,7 +1,7 @@
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { makeKernelStore } from '@metamask/ocap-kernel';
-import type { KernelStore } from '@metamask/ocap-kernel';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { makeKernelStore } from '@consensys/ocap-kernel';
+import type { KernelStore } from '@consensys/ocap-kernel';
 import { describe, it, expect } from 'vitest';
 
 type RunQueueItem = Parameters<KernelStore['enqueueRun']>[0];

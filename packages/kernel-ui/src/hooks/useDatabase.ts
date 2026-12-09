@@ -1,4 +1,4 @@
-import { stringify } from '@metamask/kernel-utils';
+import { stringify } from '@consensys/kernel-utils';
 import { hasProperty } from '@metamask/utils';
 import { useCallback } from 'react';
 

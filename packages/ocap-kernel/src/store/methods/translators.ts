@@ -174,6 +174,12 @@ export function getTranslators(ctx: StoreContext) {
    * @returns the KRef corresponding to `eref` in this endpoint.
    */
   function translateRefEtoK(endpointId: EndpointId, eref: ERef): KRef {
+    // Ahead of the lookup, which a ref shaped like a kref would satisfy from
+    // the c-list's other direction. A peer's ref stored as it came is thrown
+    // on when the kernel next names it to that peer.
+    if (isRemoteId(endpointId)) {
+      insistRRef(eref);
+    }
     let kref = erefToKref(endpointId, eref);
     kref ??= exportFromEndpoint(endpointId, eref);
     return kref;

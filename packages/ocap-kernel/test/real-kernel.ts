@@ -1,8 +1,8 @@
 import type { VatSyscallObject } from '@agoric/swingset-liveslots';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { TestDuplexStream } from '@ocap/repo-tools/test-utils/streams';
 import { expect, vi } from 'vitest';
 

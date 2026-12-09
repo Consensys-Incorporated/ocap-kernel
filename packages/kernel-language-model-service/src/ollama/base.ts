@@ -1,4 +1,4 @@
-import { ifDefined } from '@metamask/kernel-utils';
+import { ifDefined } from '@consensys/kernel-utils';
 import type {
   AbortableAsyncIterator,
   GenerateResponse,

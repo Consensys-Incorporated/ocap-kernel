@@ -14,7 +14,7 @@
  */
 
 import { makePromiseKit } from '@endo/promise-kit';
-import { stringify } from '@metamask/kernel-utils';
+import { stringify } from '@consensys/kernel-utils';
 import { isObject } from '@metamask/utils';
 
 export const MessageType = {

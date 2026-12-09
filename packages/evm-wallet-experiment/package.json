@@ -70,12 +70,12 @@
     "test:e2e:docker": "vitest run --config vitest.config.docker.ts"
   },
   "dependencies": {
+    "@consensys/kernel-platforms": "workspace:^",
+    "@consensys/kernel-utils": "workspace:^",
+    "@consensys/logger": "workspace:^",
+    "@consensys/ocap-kernel": "workspace:^",
     "@endo/eventual-send": "^1.5.0",
     "@endo/patterns": "^1.9.1",
-    "@metamask/kernel-platforms": "workspace:^",
-    "@metamask/kernel-utils": "workspace:^",
-    "@metamask/logger": "workspace:^",
-    "@metamask/ocap-kernel": "workspace:^",
     "@metamask/sdk": "^0.34.0",
     "@metamask/smart-accounts-kit": "^2.0.0",
     "@metamask/superstruct": "^3.4.1",
@@ -84,11 +84,11 @@
     "viem": "^2.31.4"
   },
   "devDependencies": {
+    "@consensys/kernel-cli": "workspace:^",
+    "@consensys/kernel-node-runtime": "workspace:^",
+    "@consensys/kernel-shims": "workspace:^",
+    "@consensys/kernel-store": "workspace:^",
     "@metamask/auto-changelog": "^7.0.1",
-    "@metamask/kernel-cli": "workspace:^",
-    "@metamask/kernel-node-runtime": "workspace:^",
-    "@metamask/kernel-shims": "workspace:^",
-    "@metamask/kernel-store": "workspace:^",
     "@ocap/repo-tools": "workspace:^",
     "oxfmt": "0.74.0",
     "oxlint": "1.89.0",

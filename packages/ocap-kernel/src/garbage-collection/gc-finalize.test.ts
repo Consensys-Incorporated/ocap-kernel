@@ -1,4 +1,4 @@
-import { delay } from '@metamask/kernel-utils';
+import { delay } from '@consensys/kernel-utils';
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 
 import { makeGCAndFinalize } from './gc-finalize.ts';

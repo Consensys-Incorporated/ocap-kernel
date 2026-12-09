@@ -67,7 +67,7 @@ OCAP_HOME_DIR="${OCAP_HOME_ARG:-${OCAP_HOME:-${HOME}/.ocap}}"
 SOCKET_PATH="$OCAP_HOME_DIR/ocap-jsonrpc.sock"
 
 if [[ ! -f "$OCAP_BIN" ]]; then
-  fail "ocap CLI not found at $OCAP_BIN. Run \`yarn workspace @metamask/kernel-cli build\` first."
+  fail "ocap CLI not found at $OCAP_BIN. Run \`yarn workspace @consensys/kernel-cli build\` first."
 fi
 
 if $SKIP_BUILD; then

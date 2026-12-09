@@ -1,4 +1,4 @@
-import { AbortError } from '@metamask/kernel-errors';
+import { AbortError } from '@consensys/kernel-errors';
 
 /**
  * Return a new object with the undefined values removed.

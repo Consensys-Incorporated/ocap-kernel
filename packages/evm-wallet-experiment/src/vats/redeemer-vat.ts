@@ -1,5 +1,5 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
 import { create } from '@metamask/superstruct';
 
 import type { DelegationGrant } from '../types.ts';
