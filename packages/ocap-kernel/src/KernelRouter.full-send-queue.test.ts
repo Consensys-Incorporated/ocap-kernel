@@ -41,6 +41,7 @@ describe('a notify for a remote whose send queue is full', () => {
       kernelQueue,
       getEndpoint: () => remote,
       invokeKernelService: () => undefined,
+      segmentIssuer: { issue: async () => [] },
       restartVat: async () => undefined,
       terminateVat: async () => undefined,
       applyIncarnationChange: () => ({}),
