@@ -127,6 +127,23 @@ describe('makeSegmentIssuer', () => {
       upstream.slice(0, MAX_SEGMENTS - 1),
     );
   });
+
+  it("lets a fault in the store's lookup of the owner's peer through", async () => {
+    const { kernelStore, signer } = await makeIssuingKernel(1);
+    const kref = kernelStore.initKernelObject(remote);
+    const fault = new Error('disk I/O error');
+    const issuer = makeSegmentIssuer({
+      kernelStore: {
+        ...kernelStore,
+        isRemoteKnown: () => true,
+        getRemoteInfo: () => {
+          throw fault;
+        },
+      } as KernelStore,
+      signer,
+    });
+    await expect(issuer.issue({ kref, ref, holder })).rejects.toThrow(fault);
+  });
 });
 
 describe('verifySegments', () => {
@@ -169,6 +186,10 @@ describe('verifySegments', () => {
     const forged = [chain[0], { ...chain[1], signature: chain[2]?.signature }];
     expect(
       await verifySegments({ segments: forged, peerId: near.peerId, ref }),
+    ).toStrictEqual([chain[0]]);
+    const malformed = [chain[0], { ...chain[1], payload: {} }];
+    expect(
+      await verifySegments({ segments: malformed, peerId: near.peerId, ref }),
     ).toStrictEqual([chain[0]]);
   });
 

@@ -2094,7 +2094,7 @@ describe('Kernel', () => {
       ).toHaveLength(expected);
     });
 
-    it('keeps the records within the retention it is given, over the defaults', async () => {
+    it('provides a fresh incarnation ID in the reset itself', async () => {
       let kernelStore: KernelStore | undefined;
       vi.spyOn(storeModule, 'makeKernelStore').mockImplementationOnce(
         (...args) => {
@@ -2102,14 +2102,41 @@ describe('Kernel', () => {
           return kernelStore;
         },
       );
-      await Kernel.make(mockPlatformServices, mockKernelDatabase, {
-        accountability: { retention: { maxRecords: 1, onFull: 'prune' } },
-      });
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
       assert(kernelStore);
-      expect(kernelStore.getAccountabilityRetention()).toStrictEqual({
-        maxRecords: 1,
-        onFull: 'prune',
-      });
+      const before = kernelStore.getIncarnationId();
+      await kernel.reset();
+      expect(kernelStore.getIncarnationId()).not.toBe(before);
+    });
+
+    it.each([
+      [
+        'the retention it is given',
+        { maxRecords: 1, onFull: 'prune' as const },
+        { maxRecords: 1, onFull: 'prune' },
+      ],
+      [
+        'the defaults under a partial retention',
+        { onFull: 'prune' as const },
+        { maxRecords: 1_000_000, onFull: 'prune' },
+      ],
+    ])('keeps the records within %s', async (_what, retention, expected) => {
+      let kernelStore: KernelStore | undefined;
+      vi.spyOn(storeModule, 'makeKernelStore').mockImplementationOnce(
+        (...args) => {
+          kernelStore = makeKernelStore(...args);
+          return kernelStore;
+        },
+      );
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+        { accountability: { retention } },
+      );
+      assert(kernelStore);
       kernelStore.initEndpoint(asVatId('v2'));
       for (const kref of [
         kernelStore.initKernelObject(asVatId('v1')),
@@ -2117,15 +2144,24 @@ describe('Kernel', () => {
       ]) {
         kernelStore.translateRefKtoE(asVatId('v2'), kref, true);
       }
-      expect(kernelStore.getAccountabilityRecords()).toHaveLength(1);
+      expect((await kernel.getStatus()).accountability).toStrictEqual({
+        records: Math.min(2, expected.maxRecords),
+        ...expected,
+      });
     });
 
-    it('refuses a retention it cannot keep', async () => {
+    it.each([
+      ['a cap below one', { maxRecords: 0 }, /maxRecords/u],
+      ['a fractional cap', { maxRecords: 1.5 }, /maxRecords/u],
+      ['a policy it does not know', { onFull: 'drop' }, /onFull/u],
+    ])('refuses %s', async (_what, retention, error) => {
       await expect(
         Kernel.make(mockPlatformServices, mockKernelDatabase, {
-          accountability: { retention: { maxRecords: 0 } },
+          accountability: {
+            retention: retention as { maxRecords?: number },
+          },
         }),
-      ).rejects.toThrow(/maxRecords/u);
+      ).rejects.toThrow(error);
     });
 
     it('exports the records and attestations signed, and prunes records', async () => {
@@ -2481,37 +2517,43 @@ describe('Kernel', () => {
     });
 
     it.each([
-      ['a field left undefined', { kref: undefined }],
-      ['a field it does not know', { krefs: 'ko1' }],
-    ])('refuses a filter with %s, deleting nothing', async (_what, filter) => {
-      await seedIdentity(mockKernelDatabase.kernelKVStore);
-      const kernel = await Kernel.make(
-        mockPlatformServices,
-        mockKernelDatabase,
-      );
-      mockKernelDatabase.accountabilityRecords.append({
-        kind: 'introduction',
-        witness: 'kernel',
-        crank: 1,
-        kref: 'ko1',
-        endpoint: 'v1',
-        sender: null,
-        trace: null,
-        data: '{}',
-      });
-      await expect(
-        kernel.getAccountabilityRecords(filter as never),
-      ).rejects.toThrow(/kref/u);
-      await expect(
-        kernel.pruneAccountabilityRecords(filter as never),
-      ).rejects.toThrow(/kref/u);
-      await expect(
-        kernel.exportAccountabilityRecords(filter as never),
-      ).rejects.toThrow(/kref/u);
-      expect(
-        (await kernel.exportAccountabilityRecords()).payload.records,
-      ).toHaveLength(1);
-    });
+      ['a field left undefined', { kref: undefined }, /kref/u],
+      ['a field it does not know', { krefs: 'ko1' }, /kref/u],
+      ['a negative limit', { limit: -1 }, /limit/u],
+      ['a fractional crank', { crank: 1.5 }, /crank/u],
+      ['a record number below zero', { afterSeq: -1 }, /afterSeq/u],
+    ])(
+      'refuses a filter with %s, deleting nothing',
+      async (_what, filter, error) => {
+        await seedIdentity(mockKernelDatabase.kernelKVStore);
+        const kernel = await Kernel.make(
+          mockPlatformServices,
+          mockKernelDatabase,
+        );
+        mockKernelDatabase.accountabilityRecords.append({
+          kind: 'introduction',
+          witness: 'kernel',
+          crank: 1,
+          kref: 'ko1',
+          endpoint: 'v1',
+          sender: null,
+          trace: null,
+          data: '{}',
+        });
+        await expect(
+          kernel.getAccountabilityRecords(filter as never),
+        ).rejects.toThrow(error);
+        await expect(
+          kernel.pruneAccountabilityRecords(filter as never),
+        ).rejects.toThrow(error);
+        await expect(
+          kernel.exportAccountabilityRecords(filter as never),
+        ).rejects.toThrow(error);
+        expect(
+          (await kernel.exportAccountabilityRecords()).payload.records,
+        ).toHaveLength(1);
+      },
+    );
   });
 
   describe('pinVatRoot and unpinVatRoot', () => {

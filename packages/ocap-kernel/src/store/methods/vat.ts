@@ -449,7 +449,11 @@ export function getVatMethods(ctx: StoreContext) {
         const { vatSlot } = getReachableAndVatSlot(endpointId, kref);
         ctx.kv.delete(getSlotKey(endpointId, kref));
         ctx.kv.delete(getSlotKey(endpointId, vatSlot));
-        untrackAll(kref);
+        // An object that is still someone's keeps its trackers; its records
+        // are theirs to go on gathering.
+        if (currentOwner === endpointId || currentOwner === undefined) {
+          untrackAll(kref);
+        }
         ctx.maybeFreeKrefs.add(kref);
       }
     }

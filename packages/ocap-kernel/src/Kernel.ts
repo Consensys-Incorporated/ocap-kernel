@@ -226,6 +226,7 @@ export class Kernel {
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
     }
+    this.#kernelStore.provideIncarnationId();
 
     if (options.resetStorage) {
       // If mnemonic is provided with resetStorage, also clear identity
@@ -775,7 +776,7 @@ export class Kernel {
     if (limit < 1) {
       throw new Error(`An export page holds at least one record, not ${limit}`);
     }
-    const payload = await this.#kernelQueue.enqueueInbox(
+    const { incarnationId, ...payload } = await this.#kernelQueue.enqueueInbox(
       'export accountability records',
       async () =>
         attempt(() => {
@@ -790,10 +791,11 @@ export class Kernel {
               previous === undefined ? this.#kernelStore.getAttestations() : [],
             previous: previous ?? null,
             complete: records.length <= limit,
+            incarnationId: this.#kernelStore.getIncarnationId(),
           };
         }),
     );
-    return this.#signer.sign(payload);
+    return this.#signer.sign(payload, { incarnationId });
   }
 
   /**
@@ -1254,6 +1256,8 @@ export class Kernel {
         except: ['keySeed', 'peerId', 'ocapURLKey'],
       });
     }
+    // Here, in the reset's own crank, rather than by whoever next signs.
+    this.#kernelStore.provideIncarnationId();
   }
 
   /**

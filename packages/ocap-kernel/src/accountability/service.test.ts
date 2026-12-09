@@ -24,6 +24,7 @@ describe('accountability service', () => {
 
   beforeEach(() => {
     kernelStore = makeKernelStore(makeMapKernelDatabase());
+    kernelStore.provideIncarnationId();
     for (const vatId of [owner, holder, other]) {
       kernelStore.setVatConfig(vatId, { sourceSpec: 'x' } as VatConfig);
     }
@@ -210,6 +211,34 @@ describe('accountability service', () => {
       async (_who, caller, traceId, expected) => {
         const records = await service.trace({ caller, cause: 1 }, traceId);
         expect(records.map((record) => record.seq)).toStrictEqual(expected);
+      },
+    );
+
+    it.each([
+      ['the owner', owner, true],
+      ['a holder it reached', holder, false],
+    ])(
+      'shows the arguments a delivery recorded to %s: %s',
+      async (_who, caller, shown) => {
+        kernelStore.trackObject(ko1, owner, { recordArgs: true });
+        const message = {
+          methargs: { body: '#["poke",["secret"]]', slots: [] },
+        };
+        kernelStore.recordDelivery({
+          target: ko1,
+          targetEndpoint: owner,
+          sender: holder,
+          cause: 5,
+          method: 'poke',
+          message,
+          trace: { ...trace, hop: 2 },
+        });
+        const records = await service.trace({ caller, cause: 1 }, 'trace-1');
+        expect(records.map((record) => 'args' in record)).toStrictEqual([
+          false,
+          false,
+          shown,
+        ]);
       },
     );
 
