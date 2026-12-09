@@ -1,10 +1,10 @@
 import {
   VatAlreadyExistsError,
   VatNotFoundError,
-} from '@metamask/kernel-errors';
-import { delay } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
-import type { VatConfig, VatId } from '@metamask/ocap-kernel';
+} from '@consensys/kernel-errors';
+import { delay } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
+import type { VatConfig, VatId } from '@consensys/ocap-kernel';
 import { rpcErrors } from '@metamask/rpc-errors';
 import type { JsonRpcRequest } from '@metamask/utils';
 import { makeMockMessageTarget } from '@ocap/repo-tools/test-utils';
@@ -32,7 +32,7 @@ let capturedOnIncarnationChange:
   | ((peerId: string, observedIncarnation: string) => Promise<boolean>)
   | undefined;
 
-vi.mock('@metamask/ocap-kernel', () => ({
+vi.mock('@consensys/ocap-kernel', () => ({
   PlatformServicesCommandMethod: {
     launch: 'launch',
     terminate: 'terminate',
@@ -432,7 +432,7 @@ describe('PlatformServicesServer', () => {
           );
           await delay(10);
 
-          const { initTransport } = await import('@metamask/ocap-kernel');
+          const { initTransport } = await import('@consensys/ocap-kernel');
           expect(initTransport).toHaveBeenCalledWith(
             keySeed,
             { relays },
@@ -456,7 +456,7 @@ describe('PlatformServicesServer', () => {
           );
           await delay(10);
 
-          const { initTransport } = await import('@metamask/ocap-kernel');
+          const { initTransport } = await import('@consensys/ocap-kernel');
           expect(initTransport).toHaveBeenCalledWith(
             keySeed,
             options,
@@ -799,7 +799,7 @@ describe('PlatformServicesServer', () => {
           await stream.receiveInput(makeStopRemoteCommsMessageEvent('m1'));
           await delay(10);
 
-          const { initTransport } = await import('@metamask/ocap-kernel');
+          const { initTransport } = await import('@consensys/ocap-kernel');
           const firstCallCount = (initTransport as Mock).mock.calls.length;
 
           // Re-initialize should work

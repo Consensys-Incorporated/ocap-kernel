@@ -1,5 +1,5 @@
-import { Kernel } from '@metamask/ocap-kernel';
-import type { ClusterConfig, VatId } from '@metamask/ocap-kernel';
+import { Kernel } from '@consensys/ocap-kernel';
+import type { ClusterConfig, VatId } from '@consensys/ocap-kernel';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { makeKernel } from '../../src/kernel/make-kernel.ts';

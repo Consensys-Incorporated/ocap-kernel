@@ -15,8 +15,8 @@ export default defineConfig({
   ignore: ['**/dist/**'],
   ignoreDependencies: [
     // monorepo
-    '@metamask/kernel-shims',
-    '@metamask/kernel-cli',
+    '@consensys/kernel-shims',
+    '@consensys/kernel-cli',
 
     // Run by scripts/*.sh, which knip does not parse
     '@metamask/auto-changelog',
@@ -32,7 +32,7 @@ export default defineConfig({
     '@lavamoat/preinstall-always-fail',
     '@metamask/create-release-branch',
 
-    // Used by @metamask/kernel-node-runtime to build the sqlite3 bindings
+    // Used by @consensys/kernel-node-runtime to build the sqlite3 bindings
     'node-gyp',
   ],
   workspaces: {

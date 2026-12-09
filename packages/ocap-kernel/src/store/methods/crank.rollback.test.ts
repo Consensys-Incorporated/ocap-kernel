@@ -1,4 +1,4 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { asKRef, asVatId } from '../../../test/branded.ts';

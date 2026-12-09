@@ -1,5 +1,5 @@
-import type { Logger } from '@metamask/logger';
-import type { VatPowers } from '@metamask/ocap-kernel';
+import type { Logger } from '@consensys/logger';
+import type { VatPowers } from '@consensys/ocap-kernel';
 
 /**
  * Powers provided to test vats that need structured logging.

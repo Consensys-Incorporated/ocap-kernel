@@ -1,10 +1,10 @@
 // @ts-check
 
-import '@metamask/kernel-shims/endoify-node';
+import '@consensys/kernel-shims/endoify-node';
 
 import { makeCapTP } from '@endo/captp';
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils';
+import { makeDefaultExo } from '@consensys/kernel-utils';
 import { parentPort } from 'node:worker_threads';
 
 if (!parentPort) {

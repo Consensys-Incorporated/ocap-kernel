@@ -1,4 +1,4 @@
-import type { MethodSchema } from '@metamask/kernel-utils';
+import type { MethodSchema } from '@consensys/kernel-utils';
 
 export type Capability<Args extends Record<string, unknown>, Return = null> = (
   args: Args,

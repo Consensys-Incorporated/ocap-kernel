@@ -1,8 +1,8 @@
-import { isJsonRpcMessage } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { splitLoggerStream } from '@metamask/logger';
-import { NodeWorkerDuplexStream } from '@metamask/streams';
-import type { DuplexStream } from '@metamask/streams';
+import { isJsonRpcMessage } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { splitLoggerStream } from '@consensys/logger';
+import { NodeWorkerDuplexStream } from '@consensys/streams';
+import type { DuplexStream } from '@consensys/streams';
 import { parentPort } from 'node:worker_threads';
 import type { MessagePort as NodePort } from 'node:worker_threads';
 

@@ -1,5 +1,5 @@
 import { JsonRpcEngineV2 } from '@metamask/json-rpc-engine/v2';
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import type { JsonRpcRequest } from '@metamask/utils';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

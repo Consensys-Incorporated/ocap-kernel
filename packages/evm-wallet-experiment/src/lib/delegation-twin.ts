@@ -1,5 +1,5 @@
 import { M } from '@endo/patterns';
-import { makeDiscoverableExo } from '@metamask/kernel-utils/discoverable';
+import { makeDiscoverableExo } from '@consensys/kernel-utils/discoverable';
 
 import { encodeTransfer } from './erc20.ts';
 import { METHOD_CATALOG } from './method-catalog.ts';

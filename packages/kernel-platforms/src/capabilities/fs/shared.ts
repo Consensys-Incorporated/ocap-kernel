@@ -1,8 +1,8 @@
 import { makeExo } from '@endo/exo';
 import { M } from '@endo/patterns';
 import type { MethodGuard } from '@endo/patterns';
-import { narrow, pathUnder } from '@metamask/kernel-utils';
-import type { NarrowingDelta } from '@metamask/kernel-utils';
+import { narrow, pathUnder } from '@consensys/kernel-utils';
+import type { NarrowingDelta } from '@consensys/kernel-utils';
 
 import type {
   PathSegments,

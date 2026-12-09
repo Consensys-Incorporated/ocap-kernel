@@ -1,4 +1,4 @@
-import { makeDiscoverableExo } from '@metamask/kernel-utils/discoverable';
+import { makeDiscoverableExo } from '@consensys/kernel-utils/discoverable';
 
 export const RANDOM_NUMBER_SERVICE_DESCRIPTION =
   'Returns pseudo-random numbers. Intended for testing and demos; not suitable for cryptographic use.';

@@ -1,6 +1,6 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { delay } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { delay } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 
 import { startRemoteComms } from './remote-comms.ts';
@@ -379,7 +379,7 @@ describe('a peer incarnation change on the run loop', () => {
     }).toStrictEqual({ sentBetween: [], incarnation: 'incarnation-D' });
   });
 
-  it('rejects the promises the peer decides inside the crank, and answers their callers at its flush', async () => {
+  it('rejects the promises the peer decides inside the crank, and answers their callers once it commits', async () => {
     const harness = await setUp();
     const { kernelStore, kernelQueue, onIncarnationChange, hooks } = harness;
     kernelStore.setPeerIncarnation(PEER_ID, 'incarnation-A');

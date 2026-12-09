@@ -1,10 +1,10 @@
-import type { Writer } from '@metamask/streams';
+import type { Writer } from '@consensys/streams';
 import type { AbortableAsyncIterator } from 'ollama';
 import { vi } from 'vitest';
 import type { Mocked } from 'vitest';
 
 /**
- * Creates a mock @metamask/streams Writer that can be used to test the stream functionality.
+ * Creates a mock @consensys/streams Writer that can be used to test the stream functionality.
  *
  * @returns A mock stream that can async iterate and always yields undefined.
  */

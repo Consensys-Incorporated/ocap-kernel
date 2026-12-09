@@ -1,4 +1,4 @@
-import { SubclusterNotFoundError } from '@metamask/kernel-errors';
+import { SubclusterNotFoundError } from '@consensys/kernel-errors';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { getBaseMethods } from './base.ts';

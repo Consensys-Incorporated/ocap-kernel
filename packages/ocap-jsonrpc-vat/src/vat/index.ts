@@ -24,8 +24,8 @@
 
 import { E } from '@endo/eventual-send';
 import { passStyleOf } from '@endo/pass-style';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage, OcapURLRedemptionService } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage, OcapURLRedemptionService } from '@consensys/ocap-kernel';
 
 import { makeBridge } from '../bridge.ts';
 import { BridgeRpcError, JSON_RPC_ERROR } from '../json-rpc.ts';

@@ -1,8 +1,8 @@
 import type {
   KVStore,
   AccountabilityRecordStore,
-} from '@metamask/kernel-store';
-import type { Logger } from '@metamask/logger';
+} from '@consensys/kernel-store';
+import type { Logger } from '@consensys/logger';
 import { object, string, number, boolean, refine } from '@metamask/superstruct';
 
 import type {

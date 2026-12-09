@@ -1,4 +1,4 @@
-import * as kernelUtils from '@metamask/kernel-utils';
+import * as kernelUtils from '@consensys/kernel-utils';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { DEFAULT_CONSECUTIVE_ERROR_THRESHOLD } from './constants.ts';
@@ -8,9 +8,9 @@ import {
 } from './reconnection.ts';
 
 // Mock the calculateReconnectionBackoff function
-vi.mock('@metamask/kernel-utils', async () => {
+vi.mock('@consensys/kernel-utils', async () => {
   const actual = await vi.importActual<typeof kernelUtils>(
-    '@metamask/kernel-utils',
+    '@consensys/kernel-utils',
   );
   return {
     ...actual,

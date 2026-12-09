@@ -1,4 +1,4 @@
-import { ResourceLimitError } from '@metamask/kernel-errors';
+import { ResourceLimitError } from '@consensys/kernel-errors';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import {

@@ -3,7 +3,7 @@
  * settling as the promise does, even if the promise has already settled.
  * The operation behind the promise carries on; only the wait ends.
  *
- * Unlike `raceAbort` from `@metamask/kernel-utils`, this needs no
+ * Unlike `raceAbort` from `@consensys/kernel-utils`, this needs no
  * `AbortController`, which a vat has only if it requests that endowment.
  *
  * @param promise - The operation to wait for.

@@ -1,11 +1,11 @@
 import type {
   ChatParams,
   ChatResult,
-} from '@metamask/kernel-language-model-service';
+} from '@consensys/kernel-language-model-service';
 import type {
   ContactPoint,
   ServiceDescription,
-} from '@metamask/service-discovery-types';
+} from '@ocap/service-discovery-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildRootObject } from './index.ts';

@@ -1,5 +1,5 @@
-import '@metamask/kernel-shims/endoify';
-import { NodeWorkerDuplexStream } from '@metamask/streams';
+import '@consensys/kernel-shims/endoify';
+import { NodeWorkerDuplexStream } from '@consensys/streams';
 import { parentPort } from 'node:worker_threads';
 
 import { Logger, makeStreamTransport } from '../../dist/index.js';

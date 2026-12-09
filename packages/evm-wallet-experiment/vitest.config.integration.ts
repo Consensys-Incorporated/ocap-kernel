@@ -14,7 +14,7 @@ export default defineConfig((args) => {
         pool: 'forks',
         setupFiles: [
           fileURLToPath(
-            import.meta.resolve('@metamask/kernel-shims/endoify-node'),
+            import.meta.resolve('@consensys/kernel-shims/endoify-node'),
           ),
         ],
         include: ['./test/integration/**/*.test.ts'],

@@ -1,7 +1,7 @@
-import { stringify } from '@metamask/kernel-utils';
-import type { JsonRpcCall } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
-import { PostMessageDuplexStream } from '@metamask/streams/browser';
+import { stringify } from '@consensys/kernel-utils';
+import type { JsonRpcCall } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
+import { PostMessageDuplexStream } from '@consensys/streams/browser';
 import { isJsonRpcRequest, isJsonRpcResponse } from '@metamask/utils';
 import type { JsonRpcResponse } from '@metamask/utils';
 import { nanoid } from 'nanoid';

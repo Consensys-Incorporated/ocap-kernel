@@ -1,4 +1,4 @@
-import { toHex } from '@metamask/kernel-utils';
+import { toHex } from '@consensys/kernel-utils';
 
 import { DEFAULT_HOP_LIMIT } from './types.ts';
 import type { TraceContext, TraceOptions } from './types.ts';

@@ -1,5 +1,5 @@
 import type { CapData } from '@endo/marshal';
-import type { AccountabilityRecordFilter } from '@metamask/kernel-store';
+import type { AccountabilityRecordFilter } from '@consensys/kernel-store';
 import {
   boolean,
   exactOptional,

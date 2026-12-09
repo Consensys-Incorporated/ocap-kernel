@@ -2,12 +2,12 @@ import {
   isRetryableNetworkError,
   getNetworkErrorCode,
   isResourceLimitError,
-} from '@metamask/kernel-errors';
+} from '@consensys/kernel-errors';
 import {
   abortableDelay,
   DEFAULT_MAX_RETRY_ATTEMPTS,
-} from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+} from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 
 import type { ErrorLogger } from './channel-utils.ts';
 import type { PeerStateManager, PeerState } from './peer-state-manager.ts';

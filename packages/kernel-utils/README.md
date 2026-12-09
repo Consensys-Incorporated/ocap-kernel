@@ -4,11 +4,11 @@ Ocap Kernel utilities.
 
 ## Installation
 
-`yarn add @metamask/kernel-utils`
+`yarn add @consensys/kernel-utils`
 
 or
 
-`npm install @metamask/kernel-utils`
+`npm install @consensys/kernel-utils`
 
 ## Contributing
 

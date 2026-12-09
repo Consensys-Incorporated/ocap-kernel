@@ -1,4 +1,4 @@
-import type { KRef } from '@metamask/ocap-kernel';
+import type { KRef } from '@consensys/ocap-kernel';
 import { render, screen, cleanup } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';

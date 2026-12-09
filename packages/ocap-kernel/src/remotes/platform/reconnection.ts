@@ -1,4 +1,4 @@
-import { calculateReconnectionBackoff } from '@metamask/kernel-utils';
+import { calculateReconnectionBackoff } from '@consensys/kernel-utils';
 
 import { DEFAULT_CONSECUTIVE_ERROR_THRESHOLD } from './constants.ts';
 
