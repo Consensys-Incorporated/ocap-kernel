@@ -771,10 +771,13 @@ to be: that kernel's name for one of its own cranks.
   `ocap daemon records` read through it.
 - `kernel.exportAccountabilityRecords(filter)` and `kernel.pruneAccountabilityRecords(filter)` are the
   retention operations, with `ocap daemon records export` and `ocap daemon
-  records prune --force` as their command line forms. Export produces a
-  signed bundle of the filter, the records it selected and the attestations,
-  which stands on its own; prune is the only operation that deletes records,
-  short of clearing the kernel's storage whole, and it is never implicit.
+  records prune --force` as their command line forms. Export produces
+  signed pages of the filter and the records it selected, with the
+  attestations on the first, each page naming the one before by its
+  signature, so that no process holds more than a page and
+  `verifyAccountabilityExport` checks the pages as one export, which stands
+  on its own; prune is the only operation that deletes records, short of
+  clearing the kernel's storage whole, and it is never implicit.
 - `kernel.getVatBundleHash(vatId)` is the bundle hash below.
 
 ### Bundle identity

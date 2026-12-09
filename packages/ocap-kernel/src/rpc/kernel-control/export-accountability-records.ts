@@ -1,22 +1,33 @@
 import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
+import { exactOptional, object, string } from '@metamask/superstruct';
+import type { Infer } from '@metamask/superstruct';
 
 import { AccountabilityExportStruct } from '../../accountability/record-struct.ts';
 import type { AccountabilityExport } from '../../accountability/record-struct.ts';
 import { AccountabilityRecordFilterStruct } from '../../accountability/types.ts';
-import type { AccountabilityRecordFilter } from '../../accountability/types.ts';
 import type { Kernel } from '../../Kernel.ts';
 
+export const ExportAccountabilityRecordsParamsStruct = object({
+  filter: exactOptional(AccountabilityRecordFilterStruct),
+  /** The signature of the page before, for a page after the first. */
+  previous: exactOptional(string()),
+});
+
+export type ExportAccountabilityRecordsParams = Infer<
+  typeof ExportAccountabilityRecordsParamsStruct
+>;
+
 /**
- * Read the records a filter selects, with the attestations the kernel holds,
- * as a bundle signed by the kernel.
+ * Read a page of the records a filter selects, signed by the kernel, with
+ * the attestations the kernel holds on the first page.
  */
 export const exportAccountabilityRecordsSpec: MethodSpec<
   'exportAccountabilityRecords',
-  AccountabilityRecordFilter,
+  ExportAccountabilityRecordsParams,
   AccountabilityExport
 > = {
   method: 'exportAccountabilityRecords',
-  params: AccountabilityRecordFilterStruct,
+  params: ExportAccountabilityRecordsParamsStruct,
   result: AccountabilityExportStruct,
 };
 
@@ -26,13 +37,19 @@ export type ExportAccountabilityRecordsHooks = {
 
 export const exportAccountabilityRecordsHandler: Handler<
   'exportAccountabilityRecords',
-  AccountabilityRecordFilter,
+  ExportAccountabilityRecordsParams,
   Promise<AccountabilityExport>,
   ExportAccountabilityRecordsHooks
 > = {
   ...exportAccountabilityRecordsSpec,
   hooks: { kernel: true },
-  implementation: async ({ kernel }, filter): Promise<AccountabilityExport> => {
-    return kernel.exportAccountabilityRecords(filter);
+  implementation: async (
+    { kernel },
+    { filter, previous },
+  ): Promise<AccountabilityExport> => {
+    return kernel.exportAccountabilityRecords(
+      filter,
+      previous === undefined ? {} : { previous },
+    );
   },
 };

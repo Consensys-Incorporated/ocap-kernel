@@ -1,8 +1,12 @@
 import '@consensys/kernel-shims/endoify';
-import type { AccountabilityRecord } from '@consensys/ocap-kernel/accountability';
+import type {
+  AccountabilityExport,
+  AccountabilityRecord,
+} from '@consensys/ocap-kernel/accountability';
 import type { Json, JsonRpcSuccess } from '@metamask/utils';
 import { open } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 import { sendCommand } from './daemon-client.ts';
 import {
@@ -273,12 +277,35 @@ describe('handleDaemonRecords', () => {
 });
 
 describe('handleDaemonRecordsExport', () => {
-  const bundle = {
-    payload: { filter: { kind: 'delivery' }, records, attestations: [] },
+  const page = (
+    payload: Partial<AccountabilityExport['payload']>,
+    signature = 'ff',
+  ): AccountabilityExport => ({
+    payload: {
+      filter: { kind: 'delivery', limit: 1 },
+      records,
+      attestations: [],
+      previous: null,
+      complete: true,
+      ...payload,
+    },
     signer: '12D3KooWPeer',
     incarnationId: 'i',
-    signature: 'ff',
-  };
+    signature,
+  });
+  const whole = page({});
+  const first = page({
+    records: [records[0] as AccountabilityRecord],
+    complete: false,
+  });
+  const second = page(
+    {
+      filter: { kind: 'delivery', limit: 1, afterSeq: 1 },
+      records: [records[1] as AccountabilityRecord],
+      previous: 'ff',
+    },
+    'ee',
+  );
   let stdout: string;
   let stderr: string;
 
@@ -300,17 +327,48 @@ describe('handleDaemonRecordsExport', () => {
     process.exitCode = undefined;
   });
 
-  it('prints the signed bundle for the filter', async () => {
-    vi.mocked(sendCommand).mockResolvedValueOnce(success(bundle));
+  it('prints the signed pages for the filter, each selected from where the one before left off', async () => {
+    vi.mocked(sendCommand)
+      .mockResolvedValueOnce(success(first))
+      .mockResolvedValueOnce(success(second));
     await handleDaemonRecordsExport(socketPath, {
-      filter: { kind: 'delivery' },
+      filter: { kind: 'delivery', limit: 1 },
     });
-    expect(sendCommand).toHaveBeenCalledExactlyOnceWith({
-      socketPath,
-      method: 'exportAccountabilityRecords',
-      params: { kind: 'delivery' },
+    expect(
+      vi.mocked(sendCommand).mock.calls.map(([call]) => call),
+    ).toStrictEqual([
+      {
+        socketPath,
+        method: 'exportAccountabilityRecords',
+        params: { filter: { kind: 'delivery', limit: 1 } },
+      },
+      {
+        socketPath,
+        method: 'exportAccountabilityRecords',
+        params: {
+          filter: { kind: 'delivery', limit: 1, afterSeq: 1 },
+          previous: 'ff',
+        },
+      },
+    ]);
+    expect(stdout).toBe(
+      `[\n${JSON.stringify(first, null, 2)},\n${JSON.stringify(second, null, 2)}\n]\n`,
+    );
+  });
+
+  it('starts from the record a filter names, then from where each page left off', async () => {
+    vi.mocked(sendCommand)
+      .mockResolvedValueOnce(success(first))
+      .mockResolvedValueOnce(success(second));
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { afterSeq: 5, limit: 1 },
     });
-    expect(JSON.parse(stdout)).toStrictEqual(bundle);
+    expect(
+      vi.mocked(sendCommand).mock.calls.map(([call]) => call.params),
+    ).toStrictEqual([
+      { filter: { afterSeq: 5, limit: 1 } },
+      { filter: { afterSeq: 1, limit: 1 }, previous: 'ff' },
+    ]);
   });
 
   /**
@@ -320,16 +378,16 @@ describe('handleDaemonRecordsExport', () => {
    */
   const makeFile = (): {
     chmod: ReturnType<typeof vi.fn>;
-    writeFile: ReturnType<typeof vi.fn>;
+    write: Mock<(chunk: Buffer) => Promise<{ bytesWritten: number }>>;
     close: ReturnType<typeof vi.fn>;
   } => ({
     chmod: vi.fn(async () => undefined),
-    writeFile: vi.fn(async () => undefined),
+    write: vi.fn(async (chunk: Buffer) => ({ bytesWritten: chunk.length })),
     close: vi.fn(async () => undefined),
   });
 
-  it('writes the bundle to a new file, for its owner only, and says what it wrote', async () => {
-    vi.mocked(sendCommand).mockResolvedValueOnce(success(bundle));
+  it('writes the pages to a new file, for its owner only, and says what it wrote', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(success(whole));
     const file = makeFile();
     vi.mocked(open).mockResolvedValueOnce(file as never);
     await handleDaemonRecordsExport(socketPath, {
@@ -343,22 +401,64 @@ describe('handleDaemonRecordsExport', () => {
     );
     expect({
       chmod: file.chmod.mock.calls,
-      written: file.writeFile.mock.calls,
+      written: file.write.mock.calls.map(([chunk]) => String(chunk)).join(''),
       closed: file.close.mock.calls.length,
       stdout,
       stderr,
     }).toStrictEqual({
       chmod: [[0o600]],
-      written: [[`${JSON.stringify(bundle, null, 2)}\n`]],
+      written: `[\n${JSON.stringify(whole, null, 2)}\n]\n`,
       closed: 1,
       stdout: '',
       stderr:
-        'Wrote 2 records and 0 attestations, signed by 12D3KooWPeer, to /tmp/records.json\n',
+        'Wrote 2 records and 0 attestations in 1 page, signed by 12D3KooWPeer, to /tmp/records.json\n',
     });
   });
 
+  it('writes several pages to a file and counts them', async () => {
+    vi.mocked(sendCommand)
+      .mockResolvedValueOnce(success(first))
+      .mockResolvedValueOnce(success(second));
+    const file = makeFile();
+    vi.mocked(open).mockResolvedValueOnce(file as never);
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { kind: 'delivery', limit: 1 },
+      out: '/tmp/records.json',
+    });
+    expect({
+      written: file.write.mock.calls.map(([chunk]) => String(chunk)).join(''),
+      stderr,
+    }).toStrictEqual({
+      written: `[\n${JSON.stringify(first, null, 2)},\n${JSON.stringify(second, null, 2)}\n]\n`,
+      stderr:
+        'Wrote 2 records and 0 attestations in 2 pages, signed by 12D3KooWPeer, to /tmp/records.json\n',
+    });
+  });
+
+  it('writes the rest of a page a short write left', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(success(whole));
+    const file = makeFile();
+    file.write.mockImplementationOnce(async (chunk: Buffer) => ({
+      bytesWritten: Math.floor(chunk.length / 2),
+    }));
+    vi.mocked(open).mockResolvedValueOnce(file as never);
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { kind: 'delivery' },
+      out: '/tmp/records.json',
+    });
+    expect(file.write.mock.calls.map(([chunk]) => String(chunk))).toStrictEqual(
+      [
+        `[\n${JSON.stringify(whole, null, 2)}`,
+        `[\n${JSON.stringify(whole, null, 2)}`.slice(
+          Math.floor(`[\n${JSON.stringify(whole, null, 2)}`.length / 2),
+        ),
+        '\n]\n',
+      ],
+    );
+  });
+
   it('leaves a file that exists alone unless told to replace it, for its owner only', async () => {
-    vi.mocked(sendCommand).mockResolvedValue(success(bundle));
+    vi.mocked(sendCommand).mockResolvedValue(success(whole));
     vi.mocked(open).mockRejectedValueOnce(
       Object.assign(new Error('exists'), { code: 'EEXIST' }),
     );
@@ -381,29 +481,102 @@ describe('handleDaemonRecordsExport', () => {
     expect(file.chmod).toHaveBeenCalledExactlyOnceWith(0o600);
   });
 
-  it('refuses a bundle the kernel could not have signed', async () => {
-    vi.mocked(sendCommand).mockResolvedValueOnce(
-      success({ ...bundle, signature: 7 }),
-    );
+  it.each([
+    [
+      'a page the kernel could not have signed',
+      { ...whole, signature: 7 },
+      /signature/u,
+    ],
+    [
+      'a page with no records that says more follow',
+      page({ records: [], complete: false }),
+      /no records/u,
+    ],
+  ])('refuses %s', async (_what, sent, error) => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(success(sent));
     await expect(
       handleDaemonRecordsExport(socketPath, { filter: {} }),
-    ).rejects.toThrow(/signature/u);
+    ).rejects.toThrow(error);
     expect(open).not.toHaveBeenCalled();
   });
 
+  const refusal = {
+    jsonrpc: '2.0' as const,
+    id: '1',
+    error: { code: -32603, message: 'Kernel run loop died' },
+  };
+
   it('prints the error and sets the exit code when the daemon refuses', async () => {
-    vi.mocked(sendCommand).mockResolvedValueOnce({
-      jsonrpc: '2.0',
-      id: '1',
-      error: { code: -32603, message: 'Kernel run loop died' },
+    vi.mocked(sendCommand).mockResolvedValueOnce(refusal);
+    await handleDaemonRecordsExport(socketPath, {
+      filter: {},
+      out: '/tmp/records.json',
     });
-    await handleDaemonRecordsExport(socketPath, { filter: {} });
     expect({ stdout, stderr, exitCode: process.exitCode }).toStrictEqual({
       stdout: '',
       stderr: 'Error: Kernel run loop died (code -32603)\n',
       exitCode: 1,
     });
+    expect(open).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      'the daemon refuses a later page',
+      () => vi.mocked(sendCommand).mockResolvedValueOnce(refusal),
+      () => undefined,
+      `[\n${JSON.stringify(first, null, 2)}`,
+      'Error: Kernel run loop died (code -32603)\n',
+      undefined,
+    ],
+    [
+      'a later page does not arrive',
+      () =>
+        vi
+          .mocked(sendCommand)
+          .mockRejectedValueOnce(new Error('Timeout waiting for response')),
+      () => undefined,
+      `[\n${JSON.stringify(first, null, 2)}`,
+      '',
+      'Timeout waiting for response',
+    ],
+    [
+      "the first page's write fails",
+      () => undefined,
+      (file: ReturnType<typeof makeFile>) =>
+        file.write.mockRejectedValueOnce(new Error('ENOSPC: no space left')),
+      `[\n${JSON.stringify(first, null, 2)}`,
+      '',
+      'ENOSPC: no space left',
+    ],
+  ])(
+    'leaves the file unterminated and says so when %s',
+    async (_what, failLater, failWrite, written, printed, thrown) => {
+      vi.mocked(sendCommand).mockResolvedValueOnce(success(first));
+      failLater();
+      const file = makeFile();
+      failWrite(file);
+      vi.mocked(open).mockResolvedValueOnce(file as never);
+      const outcome = await handleDaemonRecordsExport(socketPath, {
+        filter: {},
+        out: '/tmp/records.json',
+      }).then(
+        () => undefined,
+        (error: Error) => error.message,
+      );
+      expect({
+        outcome,
+        written: file.write.mock.calls.map(([chunk]) => String(chunk)).join(''),
+        closed: file.close.mock.calls.length,
+        stderr,
+      }).toStrictEqual({
+        outcome: thrown,
+        written,
+        closed: 1,
+        stderr: `${printed}/tmp/records.json is incomplete.\n`,
+      });
+    },
+  );
 });
 
 describe('handleDaemonRecordsPrune', () => {

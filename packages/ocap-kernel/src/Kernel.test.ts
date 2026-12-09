@@ -30,6 +30,8 @@ import { makeKernelStore } from './store/index.ts';
 import type { KernelStore } from './store/index.ts';
 import { makeMapKernelDatabase } from '../test/storage.ts';
 import { makeTestParty, seedIdentity } from '../test/identity.ts';
+import { verifyAccountabilityExport } from './accountability/export.ts';
+import type { AccountabilityExport } from './accountability/record-struct.ts';
 import { verifyKernelSignature } from './accountability/signing.ts';
 import { markStoreFaults } from './store/utils/store-fault.ts';
 
@@ -2240,7 +2242,7 @@ describe('Kernel', () => {
       });
       expect(exported).toStrictEqual({
         payload: {
-          filter: { kref: 'ko1' },
+          filter: { kref: 'ko1', limit: 1000 },
           records: [
             {
               seq: 1,
@@ -2255,6 +2257,8 @@ describe('Kernel', () => {
             },
           ],
           attestations: [],
+          previous: null,
+          complete: true,
         },
         signer: peerId,
         incarnationId: expect.any(String),
@@ -2280,6 +2284,95 @@ describe('Kernel', () => {
       expect(
         (await kernel.exportAccountabilityRecords()).payload.records,
       ).toStrictEqual([]);
+    });
+
+    it('exports in pages, the attestations on the first, each naming the one before, that verify as one', async () => {
+      await seedIdentity(mockKernelDatabase.kernelKVStore);
+      let kernelStore: KernelStore | undefined;
+      vi.spyOn(storeModule, 'makeKernelStore').mockImplementationOnce(
+        (...args) => {
+          kernelStore = makeKernelStore(...args);
+          return kernelStore;
+        },
+      );
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      assert(kernelStore);
+      const attestation = {
+        kind: 'implementer' as const,
+        subject: 'sha256:00',
+        party: 'ed25519:00',
+        payload: null,
+        signature: 'a',
+      };
+      kernelStore.addAttestation(attestation);
+      for (let crank = 1; crank <= 3; crank++) {
+        mockKernelDatabase.accountabilityRecords.append({
+          kind: 'exercise',
+          witness: 'vat',
+          crank,
+          kref: 'ko1',
+          endpoint: 'v1',
+          sender: null,
+          trace: null,
+          data: JSON.stringify({
+            kind: 'exercise',
+            witness: 'vat',
+            crankNumber: crank,
+            kref: 'ko1',
+            endpoint: 'v1',
+            method: 'use',
+            cause: crank,
+          }),
+        });
+      }
+      const first = await kernel.exportAccountabilityRecords({ limit: 2 });
+      const second = await kernel.exportAccountabilityRecords(
+        { limit: 2, afterSeq: 2 },
+        { previous: first.signature },
+      );
+      const summary = ({ payload }: AccountabilityExport) => ({
+        filter: payload.filter,
+        seqs: payload.records.map((record) => record.seq),
+        attestations: payload.attestations,
+        previous: payload.previous,
+        complete: payload.complete,
+      });
+      expect([summary(first), summary(second)]).toStrictEqual([
+        {
+          filter: { limit: 2 },
+          seqs: [1, 2],
+          attestations: [attestation],
+          previous: null,
+          complete: false,
+        },
+        {
+          filter: { limit: 2, afterSeq: 2 },
+          seqs: [3],
+          attestations: [],
+          previous: first.signature,
+          complete: true,
+        },
+      ]);
+      expect(await verifyAccountabilityExport([first, second])).toBe(true);
+      expect(await verifyAccountabilityExport([first])).toBe(false);
+      const exact = await kernel.exportAccountabilityRecords({ limit: 3 });
+      expect([
+        exact.payload.records.map((record) => record.seq),
+        exact.payload.complete,
+      ]).toStrictEqual([[1, 2, 3], true]);
+    });
+
+    it('refuses a page that would hold no records', async () => {
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      await expect(
+        kernel.exportAccountabilityRecords({ limit: 0 }),
+      ).rejects.toThrow(/at least one record/u);
     });
 
     it.each([

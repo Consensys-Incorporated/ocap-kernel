@@ -60,7 +60,7 @@ ocap daemon records --follow --witness vat
 
 ### `ocap daemon records export [filter options] [--out <file>] [--overwrite]`
 
-Write the records the filter selects, with the attestations the kernel holds, as a bundle signed by the kernel, to standard output or to a file readable by its owner only. `verifyKernelSignature` from `@consensys/ocap-kernel/accountability` checks the bundle.
+Write the records the filter selects, with the attestations the kernel holds, as pages signed by the kernel, each naming the one before, to standard output or to a file readable by its owner only. The output is a JSON array of the pages; `--limit` is the page size, 1000 by default, and neither the command nor the kernel holds more than a page at a time. `verifyAccountabilityExport` from `@consensys/ocap-kernel/accountability` checks the pages as one export.
 
 ### `ocap daemon records prune [filter options] --force`
 

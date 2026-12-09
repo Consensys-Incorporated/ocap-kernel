@@ -123,6 +123,10 @@ export type { KernelSigner, Signed } from './accountability/signing.ts';
 export type { AccountabilityOptions } from './Kernel.ts';
 export type { AccountabilityExport } from './accountability/record-struct.ts';
 export {
+  DEFAULT_EXPORT_PAGE_SIZE,
+  verifyAccountabilityExport,
+} from './accountability/export.ts';
+export {
   isVatId,
   isKRef,
   insistKRef,

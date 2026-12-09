@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add `ocap daemon records`, the command line's form of `kernel-ui`'s Accountability tab: the kernel's accountability records as a table or, with `--json`, one record per line, selected by an option for each field of the record filter, and followed as they are written with `--follow`; `ocap daemon records export` writes the records with the kernel's attestations as a bundle signed by the kernel, `ocap daemon records prune --force` deletes them, and `ocap daemon attestations` prints the attestations the kernel holds ([#1355](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1355))
 
+### Changed
+
+- **BREAKING:** `ocap daemon records export` writes a JSON array of signed pages rather than one bundle, streaming each page as it arrives, and `--limit` is the page size, 1000 by default ([#1388](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1388))
+
 ## [0.2.0]
 
 ### Added
