@@ -7,6 +7,7 @@ import {
   witnesses,
 } from '@metamask/ocap-kernel/accountability';
 import type {
+  AccountabilityExport,
   AccountabilityRecord,
   AccountabilityRecordFilter,
 } from '@metamask/ocap-kernel/accountability';
@@ -226,6 +227,80 @@ export async function handleDaemonRecords(
  * @param options.overwrite - Whether to replace the file if it exists.
  * @param options.timeoutMs - Read timeout in milliseconds.
  */
+/** Where the pages of an export go, as JSON of an array of them. */
+type ExportSink = {
+  write(page: AccountabilityExport): Promise<void>;
+  end(): Promise<void>;
+  close(): Promise<void>;
+};
+
+/**
+ * Open where an export goes: standard output, or a file readable by its
+ * owner only.
+ *
+ * @param out - The file, if any.
+ * @param overwrite - Whether to replace a file that exists.
+ * @returns The sink, or undefined if the file exists and is to be left alone.
+ */
+async function openExportSink(
+  out: string | undefined,
+  overwrite: boolean,
+): Promise<ExportSink | undefined> {
+  let pages = 0;
+  const text = (page: AccountabilityExport): string => {
+    pages += 1;
+    return `${pages === 1 ? '[\n' : ',\n'}${JSON.stringify(page, null, 2)}`;
+  };
+  if (out === undefined) {
+    return {
+      write: async (page) => {
+        process.stdout.write(text(page));
+      },
+      end: async () => {
+        process.stdout.write('\n]\n');
+      },
+      close: async () => undefined,
+    };
+  }
+  let file;
+  try {
+    file = await open(out, overwrite ? 'w' : 'wx', 0o600);
+  } catch (error) {
+    if (!isErrorWithCode(error, 'EEXIST')) {
+      throw error;
+    }
+    process.stderr.write(`${out} exists; pass --overwrite to replace it.\n`);
+    process.exitCode = 1;
+    return undefined;
+  }
+  // Readable by the owner only, as the records are under `$OCAP_HOME`;
+  // the mode given on opening applies only to a file made then.
+  await file.chmod(0o600);
+  return {
+    write: async (page) => {
+      await file.write(text(page));
+    },
+    end: async () => {
+      await file.write('\n]\n');
+    },
+    close: async () => file.close(),
+  };
+}
+
+/**
+ * Export the records a filter selects, with the attestations the kernel
+ * holds, as pages signed by the kernel, each naming the one before: a JSON
+ * array of them, to standard output or to a file. The filter's `limit` is
+ * the page size. No more than a page is held at a time, here or in the
+ * kernel.
+ *
+ * @param socketPath - Path to the daemon's socket.
+ * @param options - Options bag.
+ * @param options.filter - Which records.
+ * @param options.out - The file to write; standard output if omitted.
+ * @param options.overwrite - Whether to replace a file that exists.
+ * @param options.timeoutMs - How long to wait for each page.
+ */
 export async function handleDaemonRecordsExport(
   socketPath: string,
   {
@@ -240,46 +315,65 @@ export async function handleDaemonRecordsExport(
     timeoutMs?: number | undefined;
   },
 ): Promise<void> {
-  const response = await sendCommand({
-    socketPath,
-    method: 'exportAccountabilityRecords',
-    params: filter,
-    ...(timeoutMs === undefined ? {} : { timeoutMs }),
-  });
-  if (isJsonRpcFailure(response)) {
-    writeRpcError(response);
-    return;
-  }
-  const { result: bundle } = response;
-  assert(bundle, AccountabilityExportStruct);
-  const text = `${JSON.stringify(bundle, null, 2)}\n`;
-  if (out === undefined) {
-    process.stdout.write(text);
-    return;
-  }
-  let file;
+  let sink: ExportSink | undefined;
+  let { afterSeq } = filter;
+  let previous: string | undefined;
+  const totals = { pages: 0, records: 0, attestations: 0 };
+  let signer = '';
   try {
-    file = await open(out, overwrite ? 'w' : 'wx', 0o600);
-  } catch (error) {
-    if (!isErrorWithCode(error, 'EEXIST')) {
-      throw error;
+    for (;;) {
+      const response = await sendCommand({
+        socketPath,
+        method: 'exportAccountabilityRecords',
+        params: {
+          filter: {
+            ...filter,
+            ...(afterSeq === undefined ? {} : { afterSeq }),
+          },
+          ...(previous === undefined ? {} : { previous }),
+        },
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+      });
+      if (isJsonRpcFailure(response)) {
+        writeRpcError(response);
+        if (out !== undefined && totals.pages > 0) {
+          process.stderr.write(`${out} is incomplete.\n`);
+        }
+        return;
+      }
+      const { result: page } = response;
+      assert(page, AccountabilityExportStruct);
+      sink ??= await openExportSink(out, overwrite);
+      if (sink === undefined) {
+        return;
+      }
+      await sink.write(page);
+      const { records, attestations, complete } = page.payload;
+      totals.pages += 1;
+      totals.records += records.length;
+      totals.attestations += attestations.length;
+      ({ signer } = page);
+      if (complete) {
+        break;
+      }
+      const last = records.at(-1);
+      if (last === undefined) {
+        throw new Error(
+          'The kernel sent a page with no records that says more follow',
+        );
+      }
+      afterSeq = last.seq;
+      previous = page.signature;
     }
-    process.stderr.write(`${out} exists; pass --overwrite to replace it.\n`);
-    process.exitCode = 1;
-    return;
-  }
-  try {
-    // Readable by the owner only, as the records are under `$OCAP_HOME`;
-    // the mode given on opening applies only to a file made then.
-    await file.chmod(0o600);
-    await file.writeFile(text);
+    await sink.end();
   } finally {
-    await file.close();
+    await sink?.close();
   }
-  const { records, attestations } = bundle.payload;
-  process.stderr.write(
-    `Wrote ${count(records.length, 'record')} and ${count(attestations.length, 'attestation')}, signed by ${bundle.signer}, to ${out}\n`,
-  );
+  if (out !== undefined) {
+    process.stderr.write(
+      `Wrote ${count(totals.records, 'record')} and ${count(totals.attestations, 'attestation')} in ${count(totals.pages, 'page')}, signed by ${signer}, to ${out}\n`,
+    );
+  }
 }
 
 /**

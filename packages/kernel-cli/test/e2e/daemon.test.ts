@@ -1,5 +1,6 @@
 /* oxlint-disable node/no-sync -- existsSync is fine in tests */
-import { verifyKernelSignature } from '@metamask/ocap-kernel/accountability';
+import { verifyAccountabilityExport } from '@metamask/ocap-kernel/accountability';
+import type { AccountabilityExport } from '@metamask/ocap-kernel/accountability';
 import {
   assertIsJsonRpcFailure,
   assertIsJsonRpcSuccess,
@@ -87,20 +88,26 @@ describe('Daemon CLI e2e', { timeout: 60_000 }, () => {
       expect(stdout).toBe('Kind  Subject  Party  Countersigned by\n');
     });
 
-    it('exports a bundle signed by the kernel', async () => {
+    it('exports pages signed by the kernel', async () => {
       const stdout = await capture(async () =>
         handleDaemonRecordsExport(daemon.socketPath, {
           filter: { kind: 'exercise' },
           timeoutMs: 5_000,
         }),
       );
-      const bundle = JSON.parse(stdout);
-      expect(bundle.payload).toStrictEqual({
-        filter: { kind: 'exercise' },
-        records: [],
-        attestations: [],
-      });
-      expect(await verifyKernelSignature(bundle)).toBe(true);
+      const pages = JSON.parse(stdout);
+      expect(
+        pages.map((page: AccountabilityExport) => page.payload),
+      ).toStrictEqual([
+        {
+          filter: { kind: 'exercise', limit: 1000 },
+          records: [],
+          attestations: [],
+          previous: null,
+          complete: true,
+        },
+      ]);
+      expect(await verifyAccountabilityExport(pages)).toBe(true);
     });
 
     it('prunes the records a filter selects, saying how many', async () => {

@@ -131,7 +131,12 @@ export const AccountabilityExportStruct = object({
     /** What the records were selected by. */
     filter: AccountabilityRecordFilterStruct,
     records: array(AccountabilityRecordStruct),
+    /** On the first page; none on the pages after it. */
     attestations: array(StoredAttestationStruct),
+    /** The signature of the page before, or null on the first. */
+    previous: nullable(string()),
+    /** Whether no records follow; true on the last page only. */
+    complete: boolean(),
   }),
   signer: string(),
   incarnationId: string(),
@@ -139,7 +144,8 @@ export const AccountabilityExportStruct = object({
 });
 
 /**
- * What `exportAccountabilityRecords` produces: the records and the
- * attestations that resolve their endpoints to parties, signed by the kernel.
+ * One page of what `exportAccountabilityRecords` produces: records, with
+ * the attestations that resolve their endpoints to parties on the first
+ * page, signed by the kernel, each page naming the one before it.
  */
 export type AccountabilityExport = Infer<typeof AccountabilityExportStruct>;

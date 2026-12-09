@@ -9,7 +9,13 @@ import type { AccountabilityExport } from '../../accountability/record-struct.ts
 import type { Kernel } from '../../Kernel.ts';
 
 const exported: AccountabilityExport = {
-  payload: { filter: { kind: 'conveyance' }, records: [], attestations: [] },
+  payload: {
+    filter: { kind: 'conveyance' },
+    records: [],
+    attestations: [],
+    previous: null,
+    complete: true,
+  },
   signer: '12D3KooW',
   incarnationId: 'i',
   signature: 'ff',
@@ -22,18 +28,38 @@ describe('exportAccountabilityRecordsHandler', () => {
     mockKernel = { exportAccountabilityRecords: vi.fn() } as unknown as Kernel;
   });
 
-  it('returns the bundle the kernel signs for the filter', async () => {
-    vi.mocked(mockKernel.exportAccountabilityRecords).mockResolvedValue(
-      exported,
-    );
-    const result = await exportAccountabilityRecordsHandler.implementation(
-      { kernel: mockKernel },
-      { kind: 'conveyance' },
-    );
-    expect(mockKernel.exportAccountabilityRecords).toHaveBeenCalledWith({
-      kind: 'conveyance',
-    });
-    expect(result).toStrictEqual(exported);
+  it.each([
+    ['the first page', { filter: { kind: 'conveyance' } }, {}],
+    [
+      'a page after another',
+      { filter: { kind: 'conveyance' }, previous: 'ee' },
+      { previous: 'ee' },
+    ],
+  ])(
+    'returns %s the kernel signs for the filter',
+    async (_what, params, options) => {
+      vi.mocked(mockKernel.exportAccountabilityRecords).mockResolvedValue(
+        exported,
+      );
+      const result = await exportAccountabilityRecordsHandler.implementation(
+        { kernel: mockKernel },
+        params,
+      );
+      expect(mockKernel.exportAccountabilityRecords).toHaveBeenCalledWith(
+        { kind: 'conveyance' },
+        options,
+      );
+      expect(result).toStrictEqual(exported);
+    },
+  );
+
+  it.each([
+    ['no filter', {}, true],
+    ['a filter and the page before', { filter: {}, previous: 'ee' }, true],
+    ['a witness it does not know', { filter: { witness: 'host' } }, false],
+    ['a page before that is not a signature', { previous: 3 }, false],
+  ])('takes %s: %s', (_what, params, ok) => {
+    expect(is(params, exportAccountabilityRecordsSpec.params)).toBe(ok);
   });
 
   it.each([

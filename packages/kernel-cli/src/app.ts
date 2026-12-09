@@ -1,7 +1,10 @@
 import '@metamask/kernel-shims/endoify-node';
 import { Logger } from '@metamask/logger';
 import type { LogEntry } from '@metamask/logger';
-import { attestationKinds } from '@metamask/ocap-kernel/accountability';
+import {
+  attestationKinds,
+  DEFAULT_EXPORT_PAGE_SIZE,
+} from '@metamask/ocap-kernel/accountability';
 import type { AttestationFilter } from '@metamask/ocap-kernel/accountability';
 import path from 'node:path';
 import yargs from 'yargs';
@@ -450,9 +453,14 @@ const yargsInstance = yargs(hideBin(process.argv))
               )
               .command(
                 'export',
-                'Write the records a filter selects, with the attestations the kernel holds, as a bundle signed by the kernel',
+                'Write the records a filter selects, with the attestations the kernel holds, as pages signed by the kernel, each naming the one before',
                 (_export) =>
                   _export
+                    .option('limit', {
+                      ...recordFilterOptions.limit,
+                      default: DEFAULT_EXPORT_PAGE_SIZE,
+                      describe: 'Records per signed page',
+                    })
                     .option('out', {
                       alias: 'o',
                       type: 'string',
