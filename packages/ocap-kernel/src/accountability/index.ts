@@ -2,6 +2,7 @@
 // command line that does not run a kernel.
 export {
   AccountabilityRecordFilterStruct,
+  AccountabilityRetentionStruct,
   AttestationFilterStruct,
   StoredAttestationStruct,
   attestationKinds,
@@ -11,6 +12,7 @@ export {
 export type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
+  AccountabilityRetention,
   AttestationFilter,
   StoredAttestation,
   ConveyanceRecord,

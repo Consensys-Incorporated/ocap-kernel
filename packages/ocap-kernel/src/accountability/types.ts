@@ -60,6 +60,28 @@ export type AccountabilityRecordFilterStructIsComplete = Satisfies<
     : false
 >;
 
+/** What a kernel does with records past its retention cap. */
+export const retentionPolicies = ['warn', 'prune'] as const;
+
+/**
+ * How many records a kernel keeps, and what it does once there are more:
+ * `warn` logs once and keeps writing; `prune` deletes the oldest.
+ */
+export const AccountabilityRetentionStruct = object({
+  maxRecords: min(integer(), 1),
+  onFull: enums(retentionPolicies),
+});
+
+export type AccountabilityRetention = Infer<
+  typeof AccountabilityRetentionStruct
+>;
+
+/** A million records is about a quarter gigabyte. */
+export const DEFAULT_RETENTION: AccountabilityRetention = harden({
+  maxRecords: 1_000_000,
+  onFull: 'warn',
+});
+
 /**
  * An identifier for a party, opaque to the kernel but for its scheme, the
  * part before the first colon, which names the way its signatures are

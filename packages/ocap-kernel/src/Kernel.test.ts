@@ -941,6 +941,7 @@ describe('Kernel', () => {
         vats: [],
         subclusters: [],
         runLoop: { state: 'running' },
+        accountability: { records: 0, maxRecords: 1_000_000, onFull: 'warn' },
         remoteComms: {
           state: 'disconnected',
         },
@@ -2112,6 +2113,101 @@ describe('Kernel', () => {
       const before = kernelStore.getIncarnationId();
       await kernel.reset();
       expect(kernelStore.getIncarnationId()).not.toBe(before);
+    });
+
+    it.each([
+      [
+        'the retention it is given',
+        { maxRecords: 1, onFull: 'prune' as const },
+        { maxRecords: 1, onFull: 'prune' },
+      ],
+      [
+        'the defaults under a partial retention',
+        { onFull: 'prune' as const },
+        { maxRecords: 1_000_000, onFull: 'prune' },
+      ],
+    ])('keeps the records within %s', async (_what, retention, expected) => {
+      let kernelStore: KernelStore | undefined;
+      vi.spyOn(storeModule, 'makeKernelStore').mockImplementationOnce(
+        (...args) => {
+          kernelStore = makeKernelStore(...args);
+          return kernelStore;
+        },
+      );
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+        { accountability: { retention } },
+      );
+      assert(kernelStore);
+      kernelStore.initEndpoint(asVatId('v2'));
+      for (const kref of [
+        kernelStore.initKernelObject(asVatId('v1')),
+        kernelStore.initKernelObject(asVatId('v1')),
+      ]) {
+        kernelStore.translateRefKtoE(asVatId('v2'), kref, true);
+      }
+      expect((await kernel.getStatus()).accountability).toStrictEqual({
+        records: Math.min(2, expected.maxRecords),
+        ...expected,
+      });
+    });
+
+    it.each([
+      ['warns at start of a store already past the default cap', {}, 1],
+      [
+        'warns of nothing when the store is reset at start',
+        { resetStorage: true },
+        0,
+      ],
+    ])('%s', async (_what, options, warnings) => {
+      const warn = vi.fn();
+      const logger = {
+        log: vi.fn(),
+        debug: vi.fn(),
+        info: vi.fn(),
+        error: vi.fn(),
+        warn,
+        subLogger: () => logger,
+      } as unknown as Logger;
+      mockKernelDatabase.kernelKVStore.set(
+        'accountabilityRecordCount',
+        '2000000',
+      );
+      await Kernel.make(mockPlatformServices, mockKernelDatabase, {
+        logger,
+        ...options,
+      });
+      expect(
+        warn.mock.calls.filter(([message]) =>
+          String(message).includes('retention cap of 1000000'),
+        ),
+      ).toHaveLength(warnings);
+    });
+
+    it('refuses a retention it cannot keep before touching the store', async () => {
+      const clearSpy = vi.spyOn(mockKernelDatabase, 'clear');
+      await expect(
+        Kernel.make(mockPlatformServices, mockKernelDatabase, {
+          resetStorage: true,
+          accountability: { retention: { maxRecords: 0 } },
+        }),
+      ).rejects.toThrow(/maxRecords/u);
+      expect(clearSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a cap below one', { maxRecords: 0 }, /maxRecords/u],
+      ['a fractional cap', { maxRecords: 1.5 }, /maxRecords/u],
+      ['a policy it does not know', { onFull: 'drop' }, /onFull/u],
+    ])('refuses %s', async (_what, retention, error) => {
+      await expect(
+        Kernel.make(mockPlatformServices, mockKernelDatabase, {
+          accountability: {
+            retention: retention as { maxRecords?: number },
+          },
+        }),
+      ).rejects.toThrow(error);
     });
 
     it('exports the records and attestations signed, and prunes records', async () => {

@@ -25,9 +25,14 @@ import { makeAccountabilityService } from './accountability/service.ts';
 import { makeKernelSigner } from './accountability/signing.ts';
 import type { KernelSigner } from './accountability/signing.ts';
 import type { AccountabilityExport } from './accountability/record-struct.ts';
-import type { AccountabilityRecordFilter } from './accountability/types.ts';
+import type {
+  AccountabilityRecordFilter,
+  AccountabilityRetention,
+} from './accountability/types.ts';
 import {
   AccountabilityRecordFilterStruct,
+  AccountabilityRetentionStruct,
+  DEFAULT_RETENTION,
   QueueMessageOptionsStruct,
 } from './accountability/types.ts';
 import type {
@@ -78,6 +83,8 @@ export type AccountabilityOptions = {
    * record per c-list entry. Defaults to `true`.
    */
   recordIntroductions?: boolean;
+  /** How many records to keep, and what to do past that, over `DEFAULT_RETENTION`. */
+  retention?: Partial<AccountabilityRetention>;
   /**
    * The operator attestation to install at start: a party's signed statement
    * that it answers for this kernel, which the kernel countersigns.
@@ -210,6 +217,13 @@ export class Kernel {
     if (options.accountability?.recordIntroductions === false) {
       this.#kernelStore.setIntroductionRecording(false);
     }
+    // Checked before anything below touches the store, applied after any
+    // reset, so that a store still past the cap is warned of at start.
+    const retention = {
+      ...DEFAULT_RETENTION,
+      ...options.accountability?.retention,
+    };
+    assert(retention, AccountabilityRetentionStruct);
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
     }
@@ -220,6 +234,7 @@ export class Kernel {
       // to allow recovery with the new mnemonic
       this.#resetKernelState({ resetIdentity: Boolean(options.mnemonic) });
     }
+    this.#kernelStore.setAccountabilityRetention(retention);
 
     // `stopVat`, not `terminateVat`: this runs inside a crank, and
     // `terminateVat` would wait for a crank that cannot start until it ends.
@@ -1110,6 +1125,10 @@ export class Kernel {
       runLoop,
       vats: this.getVats(),
       subclusters: this.#subclusterManager.getSubclusters(),
+      accountability: {
+        records: this.#kernelStore.getAccountabilityRecordCount(),
+        ...this.#kernelStore.getAccountabilityRetention(),
+      },
     };
 
     if (this.#remoteManager.isRemoteCommsInitialized()) {

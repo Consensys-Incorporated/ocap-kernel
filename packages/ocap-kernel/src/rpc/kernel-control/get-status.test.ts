@@ -110,6 +110,34 @@ describe('getStatusHandler', () => {
       expect(is(makeStatus(runLoop), KernelStatusStruct)).toBe(false);
     });
 
+    it.each([
+      [
+        'a count against its cap',
+        { records: 3, maxRecords: 10, onFull: 'prune' },
+        true,
+      ],
+      [
+        'a policy it does not know',
+        { records: 3, maxRecords: 10, onFull: 'drop' },
+        false,
+      ],
+      [
+        'a count that is not a number',
+        { records: '3', maxRecords: 10, onFull: 'warn' },
+        false,
+      ],
+    ])(
+      'checks the accountability field: %s is %s',
+      (_what, accountability, ok) => {
+        expect(
+          is(
+            { ...makeStatus({ state: 'idle' }), accountability },
+            KernelStatusStruct,
+          ),
+        ).toBe(ok);
+      },
+    );
+
     // `runLoop` is required, so `RpcClient`'s result validation fails the whole
     // `getStatus` call for a reply from a kernel built before this field, rather
     // than quietly losing it. Pinned because the alternatives don't typecheck

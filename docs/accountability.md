@@ -742,10 +742,15 @@ to be: that kernel's name for one of its own cranks.
 
 ### Host and operator
 
-- `Kernel.make(…, { accountability: { recordIntroductions?, operator?, partySignatureVerifiers? } })`
-  turns the always-on records off for hosts that do not want them, installs
-  the operator attestation once the run loop is up, and supplies verifiers for
-  the party schemes the host supports.
+- `Kernel.make(…, { accountability: { recordIntroductions?, retention?, operator?, partySignatureVerifiers? } })`
+  turns the always-on records off for hosts that do not want them, sets how
+  many records the kernel keeps, installs the operator attestation once the
+  run loop is up, and supplies verifiers for the party schemes the host
+  supports. `retention` is `{ maxRecords, onFull }`: a million records by
+  default, about a quarter gigabyte, and `warn`, which logs once when the
+  count passes the cap and keeps writing; `prune` deletes the oldest past the
+  cap instead, in the crank that writes past it, as the operator's standing
+  instruction. `kernel.getStatus()` reports the count and the cap.
 - `kernel.queueMessage(target, method, args, { onBehalfOf, intent, trace })`
   lets the host attribute an external act to a party, attach the party's
   signed intent, and start a trace from it. An attributed send is recorded
@@ -858,6 +863,14 @@ as a name for something it is not, and the records give it what it does
 need: which delivery a send answered, by a record it can read. A chain
 names its acquisitions by their records likewise. A signed receipt keeps its
 crank number, which the signature binds to the kernel that minted it.
+
+**Retention by count, warning by default.** A cap on the count is what a
+disk needs, and the count is kept in the store, so the check costs nothing
+per record. Age would need a wall clock, which only delivery records carry.
+The default past the cap is a warning, since prune is never implicit;
+`onFull: 'prune'` is the operator saying so once, in advance, and the oldest
+records go in the crank that writes past the cap, so the table never holds
+more than the cap once a crank that writes a record commits.
 
 **Record storage.** Records go in a dedicated SQLite table rather than the
 `kv` table. They are append-only, keyed by sequence number, and queried by
@@ -1016,5 +1029,3 @@ than a hardcoded table.
 - Whether vat-witnessed records should ever be admissible beyond `history`
   and `trace`, for instance in a receipt a vat issues about its own internals
   to a counterparty who has decided to trust that vat's implementer.
-- Retention defaults. Nothing above prunes automatically, which is the safe
-  default and will surprise someone with a full disk.
