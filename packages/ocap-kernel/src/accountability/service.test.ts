@@ -24,6 +24,7 @@ describe('accountability service', () => {
 
   beforeEach(() => {
     kernelStore = makeKernelStore(makeMapKernelDatabase());
+    kernelStore.provideIncarnationId();
     for (const vatId of [owner, holder, other]) {
       kernelStore.setVatConfig(vatId, { sourceSpec: 'x' } as VatConfig);
     }
