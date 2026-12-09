@@ -1028,6 +1028,8 @@ export class Kernel {
   async clearStorage(): Promise<void> {
     await this.#kernelQueue.enqueueInbox('clearStorage', () => {
       this.#kernelStore.clear();
+      // A cleared store is a new incarnation, named here in the same crank.
+      this.#kernelStore.provideIncarnationId();
       return {
         value: undefined,
         afterCommit: async () =>
