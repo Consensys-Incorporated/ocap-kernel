@@ -1,5 +1,5 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import type {
   AccountabilityRecord,
   Chain,
@@ -7,7 +7,7 @@ import type {
   OcapURLRedemptionService,
   Receipt,
   TrackOptions,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 type Accountability = {
   track(obj: unknown, options?: TrackOptions): Promise<void>;

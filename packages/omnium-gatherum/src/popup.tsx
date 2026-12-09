@@ -1,4 +1,4 @@
-import '@metamask/kernel-ui/styles.css';
+import '@consensys/kernel-ui/styles.css';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 

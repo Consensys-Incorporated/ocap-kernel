@@ -2,10 +2,10 @@ import {
   LANGUAGE_MODEL_SERVICE_NAME,
   makeKernelLanguageModelService,
   makeOpenV1NodejsService,
-} from '@metamask/kernel-language-model-service';
-import { makeMockOpenV1Fetch } from '@metamask/kernel-language-model-service/test-utils';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
+} from '@consensys/kernel-language-model-service';
+import { makeMockOpenV1Fetch } from '@consensys/kernel-language-model-service/test-utils';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
 import { describe, expect, it } from 'vitest';
 
 import {

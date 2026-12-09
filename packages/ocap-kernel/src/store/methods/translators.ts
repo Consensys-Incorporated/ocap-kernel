@@ -21,6 +21,7 @@ import type {
 } from '../../types.ts';
 import type { StoreContext } from '../types.ts';
 import { getCListMethods } from './clist.ts';
+import { getPromiseMethods } from './promise.ts';
 import { getReachableMethods } from './reachable.ts';
 import { getAccountabilityRecordMethods } from './accountability-records.ts';
 import { getRefCountMethods } from './refcount.ts';
@@ -43,6 +44,7 @@ export function getTranslators(ctx: StoreContext) {
   const { kernelRefExists } = getRefCountMethods(ctx);
   const { exportFromEndpoint } = getVatMethods(ctx);
   const { recordIntroduction } = getAccountabilityRecordMethods(ctx);
+  const { getKernelPromise, clearPromiseDecider } = getPromiseMethods(ctx);
 
   /**
    * Reverse the direction indicator in an RRef.
@@ -176,6 +178,12 @@ export function getTranslators(ctx: StoreContext) {
    * @returns the KRef corresponding to `eref` in this endpoint.
    */
   function translateRefEtoK(endpointId: EndpointId, eref: ERef): KRef {
+    // Ahead of the lookup, which a ref shaped like a kref would satisfy from
+    // the c-list's other direction. A peer's ref stored as it came is thrown
+    // on when the kernel next names it to that peer.
+    if (isRemoteId(endpointId)) {
+      insistRRef(eref);
+    }
     let kref = erefToKref(endpointId, eref);
     kref ??= exportFromEndpoint(endpointId, eref);
     return kref;
@@ -207,6 +215,8 @@ export function getTranslators(ctx: StoreContext) {
    * @param message - The message to be translated.
    *
    * @returns a translated copy of `message` intelligible to the kernel.
+   * @throws If the result is not an unresolved promise that `endpointId`
+   * decides.
    */
   function translateMessageEtoK(
     endpointId: EndpointId,
@@ -218,6 +228,17 @@ export function getTranslators(ctx: StoreContext) {
     }
     insistERef(message.result);
     const result = translateRefEtoK(endpointId, message.result);
+    const { state, decider } = getKernelPromise(result);
+    if (state !== 'unresolved' || decider !== endpointId) {
+      throw Error(
+        `${endpointId} cannot use ${message.result} as a result: it is ${
+          state === 'unresolved' ? `decided by ${decider ?? 'nobody'}` : state
+        }`,
+      );
+    }
+    // No decider until delivery names the receiver; otherwise the sender's
+    // death rejects the result of a send still queued.
+    clearPromiseDecider(result);
     return { methargs, result };
   }
 

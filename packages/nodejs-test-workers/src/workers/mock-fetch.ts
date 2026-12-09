@@ -1,7 +1,7 @@
-import '@metamask/kernel-shims/endoify-node';
-import { makeNodeJsVatSupervisor } from '@metamask/kernel-node-runtime';
-import { Logger } from '@metamask/logger';
-import type { VatId } from '@metamask/ocap-kernel';
+import '@consensys/kernel-shims/endoify-node';
+import { makeNodeJsVatSupervisor } from '@consensys/kernel-node-runtime';
+import { Logger } from '@consensys/logger';
+import type { VatId } from '@consensys/ocap-kernel';
 
 const LOG_TAG = 'nodejs-test-vat-worker';
 

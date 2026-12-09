@@ -1,4 +1,4 @@
-# `@metamask/kernel-shims`
+# `@consensys/kernel-shims`
 
 Ocap Kernel shims.
 
@@ -6,11 +6,11 @@ Essentially, our particular flavor of SES `lockdown` etc.
 
 ## Installation
 
-`yarn add @metamask/kernel-shims`
+`yarn add @consensys/kernel-shims`
 
 or
 
-`npm install @metamask/kernel-shims`
+`npm install @consensys/kernel-shims`
 
 ## Contributing
 

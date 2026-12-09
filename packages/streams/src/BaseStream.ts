@@ -1,6 +1,6 @@
 import { makePromiseKit } from '@endo/promise-kit';
-import { stringify } from '@metamask/kernel-utils';
-import type { PromiseCallbacks } from '@metamask/kernel-utils';
+import { stringify } from '@consensys/kernel-utils';
+import type { PromiseCallbacks } from '@consensys/kernel-utils';
 
 import type { Dispatchable, Reader, Writer } from './utils.ts';
 import {

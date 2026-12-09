@@ -1,4 +1,4 @@
-import type { ClusterConfig } from '@metamask/ocap-kernel';
+import type { ClusterConfig } from '@consensys/ocap-kernel';
 
 /** Vat name for the ocap JSON-RPC vat inside its subcluster. */
 export const OCAP_JSONRPC_VAT_NAME = 'ocapJsonrpcVat';

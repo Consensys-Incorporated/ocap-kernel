@@ -1,4 +1,4 @@
-import type { AccountabilityRecord, KRef, VatId } from '@metamask/ocap-kernel';
+import type { AccountabilityRecord, KRef, VatId } from '@consensys/ocap-kernel';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 

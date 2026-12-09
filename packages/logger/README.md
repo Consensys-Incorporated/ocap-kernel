@@ -1,14 +1,14 @@
-# `@metamask/logger`
+# `@consensys/logger`
 
-A lightweight logging package using `@metamask/streams`.
+A lightweight logging package using `@consensys/streams`.
 
 ## Installation
 
-`yarn add @metamask/logger`
+`yarn add @consensys/logger`
 
 or
 
-`npm install @metamask/logger`
+`npm install @consensys/logger`
 
 ## Contributing
 

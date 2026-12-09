@@ -53,7 +53,7 @@ info() { echo "[reset] $*" >&2; }
 
 if [[ ! -f "$OCAP_BIN" ]]; then
   echo "[reset] ERROR: ocap CLI not found at $OCAP_BIN." >&2
-  echo "         Run 'yarn workspace @metamask/kernel-cli build' first." >&2
+  echo "         Run 'yarn workspace @consensys/kernel-cli build' first." >&2
   exit 1
 fi
 

@@ -1,6 +1,10 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { Kernel } from '@metamask/ocap-kernel';
-import type { ClusterConfig, SubclusterId, VatId } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { Kernel } from '@consensys/ocap-kernel';
+import type {
+  ClusterConfig,
+  SubclusterId,
+  VatId,
+} from '@consensys/ocap-kernel';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {

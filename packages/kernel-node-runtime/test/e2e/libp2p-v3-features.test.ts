@@ -1,7 +1,7 @@
 import type { Libp2p } from '@libp2p/interface';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { startRelay } from '@metamask/kernel-utils/libp2p';
-import { Kernel, kunser, makeKernelStore } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { startRelay } from '@consensys/kernel-utils/libp2p';
+import { Kernel, kunser, makeKernelStore } from '@consensys/ocap-kernel';
 import { delay } from '@ocap/repo-tools/test-utils';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

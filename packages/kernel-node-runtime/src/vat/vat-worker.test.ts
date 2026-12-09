@@ -1,5 +1,5 @@
-import { makeCounter } from '@metamask/kernel-utils';
-import type { VatId } from '@metamask/ocap-kernel';
+import { makeCounter } from '@consensys/kernel-utils';
+import type { VatId } from '@consensys/ocap-kernel';
 import { makePromiseKitMock } from '@ocap/repo-tools/test-utils';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';

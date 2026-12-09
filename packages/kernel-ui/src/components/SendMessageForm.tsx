@@ -8,9 +8,9 @@ import {
   ButtonSize,
   TextColor,
 } from '@metamask/design-system-react';
-import { stringify } from '@metamask/kernel-utils';
-import { isKRef } from '@metamask/ocap-kernel';
-import type { KRef } from '@metamask/ocap-kernel';
+import { stringify } from '@consensys/kernel-utils';
+import { isKRef } from '@consensys/ocap-kernel';
+import type { KRef } from '@consensys/ocap-kernel';
 import type { Json } from '@metamask/utils';
 import { useState, useMemo } from 'react';
 

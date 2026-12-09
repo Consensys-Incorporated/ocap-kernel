@@ -14,12 +14,12 @@ import {
   recordRow,
   recordTrace,
   witnesses,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
   Witness,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Input } from './shared/Input.tsx';

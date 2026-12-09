@@ -1,4 +1,4 @@
-import type { TypeGuard } from '@metamask/kernel-utils';
+import type { TypeGuard } from '@consensys/kernel-utils';
 import { object, literal, is, string } from '@metamask/superstruct';
 import type { Infer } from '@metamask/superstruct';
 

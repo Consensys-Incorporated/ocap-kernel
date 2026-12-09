@@ -1,5 +1,5 @@
-import '@metamask/kernel-shims/endoify';
-import type { StoredAttestation } from '@metamask/ocap-kernel/accountability';
+import '@consensys/kernel-shims/endoify';
+import type { StoredAttestation } from '@consensys/ocap-kernel/accountability';
 import type { Json, JsonRpcSuccess } from '@metamask/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

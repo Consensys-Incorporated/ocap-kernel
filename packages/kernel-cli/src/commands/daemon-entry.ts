@@ -1,13 +1,13 @@
-import '@metamask/kernel-shims/endoify-node';
-import { makeKernel } from '@metamask/kernel-node-runtime';
+import '@consensys/kernel-shims/endoify-node';
+import { makeKernel } from '@consensys/kernel-node-runtime';
 import {
   DEV_ONLY_METHODS,
   startDaemon,
-} from '@metamask/kernel-node-runtime/daemon';
-import type { DaemonHandle } from '@metamask/kernel-node-runtime/daemon';
-import { stringify } from '@metamask/kernel-utils';
-import type { LogEntry } from '@metamask/logger';
-import { Logger } from '@metamask/logger';
+} from '@consensys/kernel-node-runtime/daemon';
+import type { DaemonHandle } from '@consensys/kernel-node-runtime/daemon';
+import { stringify } from '@consensys/kernel-utils';
+import type { LogEntry } from '@consensys/logger';
+import { Logger } from '@consensys/logger';
 import { appendFileSync, rmSync } from 'node:fs';
 import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -22,7 +22,7 @@ import { getOcapHome } from '../ocap-home.ts';
 import { isProcessAlive } from '../utils.ts';
 import { makeLlmKernelService, readLlmConfig } from './llm-config.ts';
 
-// Mirror of @metamask/logger's level ordering (`logLevels` is not part
+// Mirror of @consensys/logger's level ordering (`logLevels` is not part
 // of the package's public surface). Higher numbers are more severe.
 // Declared above the file-scope logger construction so the transport
 // factory doesn't hit a temporal-dead-zone reference when it's called
@@ -269,7 +269,7 @@ function makeFileTransport(logFilePath: string, minLevel: LogLevelName) {
  * Install process-level handlers that guarantee a log line is
  * written for every terminating event before the daemon exits.
  *
- * The `@metamask/logger` dispatch routine is synchronous and the
+ * The `@consensys/logger` dispatch routine is synchronous and the
  * file transport we're using here is `appendFileSync` under the
  * hood, so `logger.error(...)` from inside a fatal handler flushes
  * to disk before the process exits — no separate sync-write path

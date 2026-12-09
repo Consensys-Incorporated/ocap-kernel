@@ -1,4 +1,4 @@
-import type { KernelFacet } from '@metamask/ocap-kernel';
+import type { KernelFacet } from '@consensys/ocap-kernel';
 
 import type { QueueMessageResult } from './background.ts';
 import type { CapletManifest } from './controllers/index.ts';

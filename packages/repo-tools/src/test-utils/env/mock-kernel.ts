@@ -27,7 +27,7 @@ export const setupOcapKernelMock = (): {
   let isVatIdMock = true;
   let isKRefMock = true;
   // Mock implementation
-  vi.doMock('@metamask/ocap-kernel', () => {
+  vi.doMock('@consensys/ocap-kernel', () => {
     const VatIdStruct = define<unknown>('VatId', () => isVatIdMock);
     const VatConfigStruct = define<unknown>('VatConfig', () => isVatConfigMock);
     const SubclusterIdStruct = define<unknown>('SubclusterId', () => true);

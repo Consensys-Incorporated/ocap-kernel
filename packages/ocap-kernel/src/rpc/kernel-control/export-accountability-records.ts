@@ -1,4 +1,4 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
 
 import { AccountabilityExportStruct } from '../../accountability/record-struct.ts';
 import type { AccountabilityExport } from '../../accountability/record-struct.ts';

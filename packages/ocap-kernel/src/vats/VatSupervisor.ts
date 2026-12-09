@@ -9,19 +9,19 @@ import type { CapData } from '@endo/marshal';
 import {
   DuplicateEndowmentError,
   StreamReadError,
-} from '@metamask/kernel-errors';
-import type { PlatformFactory } from '@metamask/kernel-platforms';
-import { RpcClient, RpcService } from '@metamask/kernel-rpc-methods';
-import type { VatKVStore } from '@metamask/kernel-store';
+} from '@consensys/kernel-errors';
+import type { PlatformFactory } from '@consensys/kernel-platforms';
+import { RpcClient, RpcService } from '@consensys/kernel-rpc-methods';
+import type { VatKVStore } from '@consensys/kernel-store';
 import {
   mergeDisjointRecords,
   toHex,
   waitUntilQuiescent,
-} from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+} from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 import { serializeError } from '@metamask/rpc-errors';
-import type { DuplexStream } from '@metamask/streams';
+import type { DuplexStream } from '@consensys/streams';
 import { assert } from '@metamask/superstruct';
 import {
   hasProperty,

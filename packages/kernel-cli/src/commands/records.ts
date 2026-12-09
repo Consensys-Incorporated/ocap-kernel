@@ -5,11 +5,11 @@ import {
   recordRow,
   recordTrace,
   witnesses,
-} from '@metamask/ocap-kernel/accountability';
+} from '@consensys/ocap-kernel/accountability';
 import type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
-} from '@metamask/ocap-kernel/accountability';
+} from '@consensys/ocap-kernel/accountability';
 import { array, assert, integer } from '@metamask/superstruct';
 import { isJsonRpcFailure } from '@metamask/utils';
 import { open } from 'node:fs/promises';

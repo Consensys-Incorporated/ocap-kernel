@@ -1,4 +1,4 @@
-import type { KRef, SubclusterId, VatId } from '@metamask/ocap-kernel';
+import type { KRef, SubclusterId, VatId } from '@consensys/ocap-kernel';
 
 export type VatRecord = {
   id: VatId;

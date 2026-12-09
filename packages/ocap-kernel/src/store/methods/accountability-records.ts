@@ -1,7 +1,7 @@
 import type {
   AccountabilityRecordFilter,
   AccountabilityRecordRow,
-} from '@metamask/kernel-store';
+} from '@consensys/kernel-store';
 import { assert } from '@metamask/superstruct';
 
 import { getBaseMethods } from './base.ts';

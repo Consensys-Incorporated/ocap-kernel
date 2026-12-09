@@ -8,7 +8,7 @@ import type { OpenClawPluginApi, ToolResponse } from '../types.ts';
 
 /**
  * The dunder method name used to retrieve a discoverable exo's schema.
- * Matches `GET_DESCRIPTION` from `@metamask/kernel-utils`.
+ * Matches `GET_DESCRIPTION` from `@consensys/kernel-utils`.
  */
 const GET_DESCRIPTION = '__getDescription__';
 
