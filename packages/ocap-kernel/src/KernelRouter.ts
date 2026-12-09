@@ -32,7 +32,7 @@ import type {
   VatId,
 } from './types.ts';
 import type { Segment, SegmentIssuer } from './accountability/segments.ts';
-import { startTrace } from './accountability/trace.ts';
+import { nextHop, startTrace } from './accountability/trace.ts';
 import { DEFAULT_HOP_LIMIT } from './accountability/types.ts';
 import type { TraceContext, Trackers } from './accountability/types.ts';
 import { isRemoteId, isVatId } from './types.ts';
@@ -245,9 +245,13 @@ export class KernelRouter {
         // Undefined: a queued send's result has no decider, and rolling back
         // a delivery un-names the (now-terminated) target vat.
         const promise = this.#kernelStore.getKernelPromise(message.result);
-        this.#kernelQueue.resolvePromises(promise?.decider, [
-          [message.result, true, error],
-        ]);
+        this.#kernelQueue.resolvePromises(
+          promise?.decider,
+          [[message.result, true, error]],
+          // Named here, as the delivery has not begun and the crank may still
+          // carry the trace of the one before.
+          { trace: nextHop(item.trace) ?? null },
+        );
       }
       return null;
     };
