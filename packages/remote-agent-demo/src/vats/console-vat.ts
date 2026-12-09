@@ -1,57 +1,42 @@
 import { E } from '@endo/eventual-send';
 import type { ERef } from '@endo/eventual-send';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
-import {
-  makeIteratorRef,
-  makeRefIterator,
-} from '@consensys/kernel-utils/iterators';
 import type { Baggage } from '@consensys/ocap-kernel';
 
-import type { AgentEvent, Permissions } from '../harness/types.ts';
+import type { AgentEvent, Permissions, TaskSummary } from '../harness/types.ts';
 import { makeMemory } from './memory.ts';
-
-type Task = {
-  events: () => Promise<ERef<AsyncIterator<AgentEvent[]>>>;
-  send: (message: string) => Promise<void>;
-  answer: (id: string, approved: boolean) => Promise<void>;
-  close: () => Promise<void>;
-};
 
 type Harness = {
   describe: () => Promise<{ directories: string[]; model: string | null }>;
   connectModel: (url: string) => Promise<{ model: string }>;
+  listTasks: () => Promise<TaskSummary[]>;
   startTask: (options: {
     message: string;
     permissions: Permissions;
-  }) => Promise<ERef<Task>>;
+  }) => Promise<number>;
+  watch: (
+    id: number,
+    from: number,
+  ) => Promise<ERef<AsyncIterator<AgentEvent[]>>>;
+  send: (id: number, message: string) => Promise<void>;
+  answer: (id: number, approvalId: string, approved: boolean) => Promise<void>;
+  resume: (id: number) => Promise<void>;
+  close: (id: number) => Promise<void>;
 };
 
 type Redemption = { redeem: (url: string) => Promise<unknown> };
-
-/** The task the console is running, and everything that has happened in it. */
-type Current = {
-  id: number;
-  task: ERef<Task>;
-  log: AgentEvent[];
-  ended: boolean;
-  /** Wakes each watcher waiting for the next event. */
-  wakers: Set<() => void>;
-};
 
 /**
  * Build function for the console vat, in the kernel the user directs the agent
  * from. It redeems the harness's ocap URL and holds the harness, which a
  * reference redeemed over the kernel's RPC would not keep alive; introduces
- * the harness to the model; and runs one task at a time.
- *
- * The console reads the task's events itself and keeps them, so a panel that
- * closes and opens again, as an extension popup does whenever it loses focus,
- * finds the task and replays it.
+ * the harness to the model; and passes on what the user does with the
+ * harness's tasks, which the harness keeps.
  *
  * @param _vatPowers - Unused.
  * @param _parameters - Unused.
  * @param baggage - The vat's persistent state: the redemption service and
- * the harness, kept across a restart. The running task is not.
+ * the harness, kept across a restart.
  * @returns The root object for the new vat.
  */
 // oxlint-disable-next-line typescript/explicit-function-return-type
@@ -61,8 +46,6 @@ export function buildRootObject(
   baggage: Baggage,
 ) {
   const memory = makeMemory(baggage);
-  let current: Current | undefined;
-  let tasks = 0;
 
   const redemption = (): ERef<Redemption> => {
     const kept = memory.recall<ERef<Redemption>>('redemption');
@@ -72,75 +55,13 @@ export function buildRootObject(
     return kept;
   };
 
-  const connected = (): ERef<Harness> => {
-    const harness = memory.recall<ERef<Harness>>('harness');
-    if (harness === undefined) {
+  const harness = (): ERef<Harness> => {
+    const kept = memory.recall<ERef<Harness>>('harness');
+    if (kept === undefined) {
       throw new Error('Not connected to a harness');
     }
-    return harness;
+    return kept;
   };
-
-  const running = (): Current => {
-    if (current === undefined) {
-      throw new Error('No task is running');
-    }
-    return current;
-  };
-
-  const wake = (entry: Current): void => {
-    for (const waker of entry.wakers) {
-      waker();
-    }
-    entry.wakers.clear();
-  };
-
-  /**
-   * Read a task's events into its log until they end.
-   *
-   * @param entry - The task.
-   */
-  const record = async (entry: Current): Promise<void> => {
-    try {
-      const events = await E(entry.task).events();
-      for await (const batch of makeRefIterator(events)) {
-        entry.log.push(...batch);
-        wake(entry);
-      }
-    } catch (error) {
-      entry.log.push({ type: 'error', message: String(error) });
-    } finally {
-      entry.ended = true;
-      wake(entry);
-    }
-  };
-
-  /**
-   * @param entry - The task.
-   * @param from - The first event to yield.
-   * @yields The task's events from `from`, as they happen, until it ends:
-   * each time, every event since the last, so a reader pays one round trip
-   * however fast the model streams.
-   */
-  async function* watch(
-    entry: Current,
-    from: number,
-  ): AsyncGenerator<AgentEvent[]> {
-    let index = from;
-    for (;;) {
-      if (index < entry.log.length) {
-        const batch = entry.log.slice(index);
-        index = entry.log.length;
-        yield harden(batch);
-        continue;
-      }
-      if (entry.ended) {
-        return;
-      }
-      await new Promise<void>((resolve) => {
-        entry.wakers.add(resolve);
-      });
-    }
-  }
 
   return makeDefaultExo('console', {
     async bootstrap(
@@ -153,7 +74,7 @@ export function buildRootObject(
     /**
      * Connect to the harness, and introduce it to the model. The harness
      * redeems the model's URL itself, so it reaches the model's kernel
-     * directly. A running task is kept.
+     * directly.
      *
      * @param urls - The ocap URLs.
      * @param urls.harnessUrl - The harness's.
@@ -177,7 +98,14 @@ export function buildRootObject(
     },
 
     /**
-     * Start a task on the harness, closing the one before.
+     * @returns The harness's tasks, newest first.
+     */
+    async listTasks() {
+      return E(harness()).listTasks();
+    },
+
+    /**
+     * Start a task on the harness.
      *
      * @param options - The task's first message and permissions.
      * @param options.message - The user's first message.
@@ -186,74 +114,58 @@ export function buildRootObject(
      * @returns The task's id.
      */
     async startTask(options: { message: string; permissions: Permissions }) {
-      const previous = current;
-      current = undefined;
-      if (previous) {
-        await E(previous.task)
-          .close()
-          .catch(() => undefined);
-      }
-      const task = await E(connected()).startTask(options);
-      tasks += 1;
-      const entry: Current = {
-        id: tasks,
-        task,
-        log: [],
-        ended: false,
-        wakers: new Set(),
-      };
-      current = entry;
-      record(entry).catch(() => undefined);
-      return entry.id;
+      return E(harness()).startTask(options);
     },
 
     /**
-     * @returns The running task's id and how many events it has had, or
-     * `null` if there is none.
-     */
-    async currentTask() {
-      return current
-        ? harden({ id: current.id, events: current.log.length })
-        : null;
-    },
-
-    /**
-     * Watch the running task.
+     * Watch a task, from its first event or `from`.
      *
-     * @param from - The first event to read; 0 replays the task from its
-     * start.
-     * @returns A reader of its events, from `from`, in batches as they happen.
+     * @param id - The task's id.
+     * @param from - The first event to read.
+     * @returns A reader of its events, in batches as they happen. Returning
+     * it stops the watch.
      */
-    async watch(from = 0) {
-      return makeIteratorRef(watch(running(), from));
+    async watch(id: number, from = 0) {
+      return E(harness()).watch(id, from);
     },
 
     /**
-     * Send the running task a follow-up message.
+     * Send a task feedback, or a follow-up.
      *
+     * @param id - The task's id.
      * @param message - The message.
      */
-    async send(message: string) {
-      await E(running().task).send(message);
+    async send(id: number, message: string) {
+      await E(harness()).send(id, message);
     },
 
     /**
-     * Answer an approval request of the running task.
+     * Answer one of a task's approval requests.
      *
-     * @param id - The request's id.
+     * @param id - The task's id.
+     * @param approvalId - The request's id.
      * @param approved - Whether the operation may go ahead.
      */
-    async answer(id: string, approved: boolean) {
-      await E(running().task).answer(id, approved);
+    async answer(id: number, approvalId: string, approved: boolean) {
+      await E(harness()).answer(id, approvalId, approved);
     },
 
-    /** Close the running task. */
-    async closeTask() {
-      const entry = current;
-      current = undefined;
-      if (entry) {
-        await E(entry.task).close();
-      }
+    /**
+     * Carry an interrupted task on.
+     *
+     * @param id - The task's id.
+     */
+    async resume(id: number) {
+      await E(harness()).resume(id);
+    },
+
+    /**
+     * Close a task.
+     *
+     * @param id - The task's id.
+     */
+    async close(id: number) {
+      await E(harness()).close(id);
     },
   });
 }

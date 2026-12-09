@@ -4,6 +4,7 @@ import type {
   FsExo,
   Mode,
   Permissions,
+  RequestApproval,
 } from './types.ts';
 
 /** The most text a read hands the model. */
@@ -76,7 +77,7 @@ export const makeFileTools = ({
 }: {
   directories: SharedDirectory[];
   permissions: Permissions;
-  requestApproval: (op: FileOperation, path: string) => Promise<boolean>;
+  requestApproval: RequestApproval;
 }): AgentTool[] => {
   const pathArg = (args: Record<string, unknown>): string => {
     const { path } = args;
@@ -92,11 +93,13 @@ export const makeFileTools = ({
    *
    * @param op - The operation.
    * @param path - The path.
+   * @param toolCallId - The tool call it is for.
    * @returns The directory's fs capability, and the path's segments.
    */
   const authorize = async (
     op: FileOperation,
     path: string,
+    toolCallId: string,
   ): Promise<{ fs: FsExo; segments: string[] }> => {
     const segments = toSegments(path);
     const directory = directories.find((candidate) =>
@@ -113,7 +116,7 @@ export const makeFileTools = ({
     if (mode === 'off') {
       throw new Error(`Not permitted to ${op} in ${directory.path}`);
     }
-    if (mode === 'ask' && !(await requestApproval(op, path))) {
+    if (mode === 'ask' && !(await requestApproval({ op, path, toolCallId }))) {
       throw new Error(`The user declined to let you ${op} ${path}`);
     }
     return { fs: directory.fs, segments };
@@ -127,9 +130,9 @@ export const makeFileTools = ({
       parameters: {
         path: { type: 'string', description: 'Absolute path of the directory' },
       },
-      run: async (args) => {
+      run: async (args, { toolCallId }) => {
         const path = pathArg(args);
-        const { fs, segments } = await authorize('read', path);
+        const { fs, segments } = await authorize('read', path, toolCallId);
         const entries = await fs.readdir(segments);
         if (entries.length === 0) {
           return '(empty)';
@@ -145,9 +148,9 @@ export const makeFileTools = ({
       parameters: {
         path: { type: 'string', description: 'Absolute path of the file' },
       },
-      run: async (args) => {
+      run: async (args, { toolCallId }) => {
         const path = pathArg(args);
-        const { fs, segments } = await authorize('read', path);
+        const { fs, segments } = await authorize('read', path, toolCallId);
         const text = await fs.readFile(segments, 'utf8');
         return text.length > MAX_READ_CHARS
           ? `${text.slice(0, MAX_READ_CHARS)}\n[truncated: ${text.length} characters in all]`
@@ -162,13 +165,13 @@ export const makeFileTools = ({
         path: { type: 'string', description: 'Absolute path of the file' },
         content: { type: 'string', description: 'The text to write' },
       },
-      run: async (args) => {
+      run: async (args, { toolCallId }) => {
         const path = pathArg(args);
         const { content } = args;
         if (typeof content !== 'string') {
           throw new Error('content must be a string');
         }
-        const { fs, segments } = await authorize('write', path);
+        const { fs, segments } = await authorize('write', path, toolCallId);
         await fs.writeFile(segments, content, 'utf8');
         return `Wrote ${content.length} characters to ${path}`;
       },

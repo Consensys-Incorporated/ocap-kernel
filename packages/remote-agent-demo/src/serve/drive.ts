@@ -169,18 +169,18 @@ const main = async (): Promise<void> => {
     `Harness connected to ${model}, sharing ${directories.join(', ')}.\n`,
   );
 
-  await send({
+  const taskId = (await send({
     callDaemon,
     target: consoleRoot,
     method: 'startTask',
     args: [{ message, permissions: parsePermissions(values.allow) }],
-  });
+  })) as number;
   const events = krefOf(
     (await send({
       callDaemon,
       target: consoleRoot,
       method: 'watch',
-      args: [0],
+      args: [taskId, 0],
       keep: true,
     })) as SlotValue,
   );
@@ -214,11 +214,16 @@ const main = async (): Promise<void> => {
             callDaemon,
             target: consoleRoot,
             method: 'answer',
-            args: [event.id, approved],
+            args: [taskId, event.id, approved],
           });
         }
         if (event.type === 'turn-end') {
-          await send({ callDaemon, target: consoleRoot, method: 'closeTask' });
+          await send({
+            callDaemon,
+            target: consoleRoot,
+            method: 'close',
+            args: [taskId],
+          });
         }
       }
     }

@@ -56,7 +56,7 @@ const setUp = ({
     requestApproval,
   });
   const run = async (name: string, args: Record<string, unknown>) =>
-    tools.find((tool) => tool.name === name)?.run(args);
+    tools.find((tool) => tool.name === name)?.run(args, { toolCallId: 'c1' });
   return { run, files, requestApproval };
 };
 
@@ -168,7 +168,7 @@ describe('makeFileTools', () => {
       requests: requestApproval.mock.calls,
       written: files.get('/a/new.txt'),
     }).toStrictEqual({
-      requests: [['write', '/a/new.txt']],
+      requests: [[{ op: 'write', path: '/a/new.txt', toolCallId: 'c1' }]],
       written: 'ok',
     });
   });

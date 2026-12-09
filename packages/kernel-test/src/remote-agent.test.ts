@@ -171,21 +171,25 @@ const send = async (
  *
  * @param options - Options.
  * @param options.kernel - The kernel.
- * @param options.task - The task.
+ * @param options.target - The harness or console, which answers for the task.
+ * @param options.id - The task's id.
  * @param options.events - The task's events reader.
- * @param options.approve - The answer to each approval request.
+ * @param options.approve - The answer to each approval request, or `'stop'`
+ * to stop reading at the first unanswered one.
  * @returns The events read.
  */
 const readTurn = async ({
   kernel,
-  task,
+  target,
+  id,
   events,
   approve = true,
 }: {
   kernel: Kernel;
-  task: KRef;
+  target: KRef;
+  id: number;
   events: KRef;
-  approve?: boolean;
+  approve?: boolean | 'stop';
 }): Promise<AgentEvent[]> => {
   const read: AgentEvent[] = [];
   for (;;) {
@@ -197,12 +201,24 @@ const readTurn = async ({
     if (done) {
       return read;
     }
+    // A watch replays the task from its start: a request answered before has
+    // its answer after it.
+    const answered = new Set(
+      [...read, ...batch].flatMap((event) =>
+        event.type === 'approval' ? [event.id] : [],
+      ),
+    );
     for (const event of batch) {
       read.push(event);
-      if (event.type === 'approval-request') {
-        await send(kernel, task, 'answer', [event.id, approve]);
+      if (event.type === 'approval-request' && !answered.has(event.id)) {
+        if (approve === 'stop') {
+          await send(kernel, events, 'return');
+          return read;
+        }
+        await send(kernel, target, 'answer', [id, event.id, approve]);
       }
       if (event.type === 'turn-end') {
+        await send(kernel, events, 'return');
         return read;
       }
     }
@@ -268,22 +284,70 @@ const summarize =
 
 /**
  * @param kernel - The kernel.
- * @param harness - The harness's root.
- * @param permissions - The task's permissions.
- * @returns The task and its events reader.
+ * @param target - The harness or console.
+ * @param id - A task's id.
+ * @param from - The first event to read.
+ * @returns A reader of the task's events from `from`.
  */
-const startTask = async (
+const watch = async (
   kernel: Kernel,
-  harness: KRef,
-  permissions: Permissions,
-): Promise<{ task: KRef; events: KRef }> => {
-  const task = krefOf(
-    (await send(kernel, harness, 'startTask', [
-      { message: 'Summarize source into target', permissions },
-    ])) as SlotValue,
-  );
-  const events = krefOf((await send(kernel, task, 'events')) as SlotValue);
-  return { task, events };
+  target: KRef,
+  id: number,
+  from = 0,
+): Promise<KRef> =>
+  krefOf((await send(kernel, target, 'watch', [id, from])) as SlotValue);
+
+/**
+ * Start a task on the harness or console, and watch it.
+ *
+ * @param options - Options.
+ * @param options.kernel - The kernel.
+ * @param options.target - The harness or console.
+ * @param options.permissions - The task's permissions.
+ * @param options.message - Its first message.
+ * @returns The task's id, and its events reader.
+ */
+const startTask = async ({
+  kernel,
+  target,
+  permissions,
+  message = 'Summarize source into target',
+}: {
+  kernel: Kernel;
+  target: KRef;
+  permissions: Permissions;
+  message?: string;
+}): Promise<{ id: number; events: KRef }> => {
+  const id = (await send(kernel, target, 'startTask', [
+    { message, permissions },
+  ])) as number;
+  return { id, events: await watch(kernel, target, id) };
+};
+
+/**
+ * @param kernel - The kernel.
+ * @returns The console subcluster's root.
+ */
+const launchConsole = async (kernel: Kernel): Promise<KRef> =>
+  (
+    await kernel.launchSubcluster({
+      bootstrap: 'console',
+      services: ['ocapURLRedemptionService'],
+      vats: { console: { bundleSpec: demoBundle('console-vat') } },
+    })
+  ).rootKref;
+
+/**
+ * Restart every vat, as a daemon's restart, or the extension's reload, would.
+ *
+ * @param kernel - The kernel.
+ */
+const restartVats = async (kernel: Kernel): Promise<void> => {
+  for (const { vats } of (await kernel.getStatus()).subclusters) {
+    for (const vatId of Object.values(vats)) {
+      await kernel.restartVat(vatId);
+    }
+  }
 };
 
 describe('remote agent demo', () => {
@@ -322,13 +386,22 @@ describe('remote agent demo', () => {
     const { source, target } = directories;
 
     const model = await send(kernel, harness, 'connectModel', [modelUrl]);
-    const { task, events } = await startTask(kernel, harness, {
-      [source]: { read: 'on', write: 'off' },
-      [target]: { read: 'on', write: 'ask' },
+    const { id, events } = await startTask({
+      kernel,
+      target: harness,
+      permissions: {
+        [source]: { read: 'on', write: 'off' },
+        [target]: { read: 'on', write: 'ask' },
+      },
     });
-    const first = await readTurn({ kernel, task, events });
-    await send(kernel, task, 'send', ['And hidden?']);
-    const second = await readTurn({ kernel, task, events });
+    const first = await readTurn({ kernel, target: harness, id, events });
+    await send(kernel, harness, 'send', [id, 'And hidden?']);
+    const second = await readTurn({
+      kernel,
+      target: harness,
+      id,
+      events: await watch(kernel, harness, id, first.length),
+    });
 
     expect({
       model,
@@ -378,10 +451,18 @@ describe('remote agent demo', () => {
     const { target } = directories;
 
     await send(kernel, harness, 'connectModel', [modelUrl]);
-    const { task, events } = await startTask(kernel, harness, {
-      [target]: { read: 'on', write: 'ask' },
+    const { id, events } = await startTask({
+      kernel,
+      target: harness,
+      permissions: { [target]: { read: 'on', write: 'ask' } },
     });
-    const turn = await readTurn({ kernel, task, events, approve: false });
+    const turn = await readTurn({
+      kernel,
+      target: harness,
+      id,
+      events,
+      approve: false,
+    });
 
     expect(summarize(directories)(turn)).toContain(
       'result write error: Error: The user declined to let you write /target/summary.txt',
@@ -389,7 +470,7 @@ describe('remote agent demo', () => {
     await expect(access(join(target, 'summary.txt'))).rejects.toThrow('ENOENT');
   });
 
-  it('introduces the harness to the model through the console vat', async () => {
+  it('introduces the harness to the model through the console vat, which lists and replays its tasks', async () => {
     const { kernel, harness, modelUrl, directories } = await launch(
       ({ source }) => [
         [
@@ -402,48 +483,34 @@ describe('remote agent demo', () => {
         'One note.',
       ],
     );
-    const consoleSubcluster = await kernel.launchSubcluster({
-      bootstrap: 'console',
-      services: ['ocapURLRedemptionService'],
-      vats: { console: { bundleSpec: demoBundle('console-vat') } },
-    });
+    const root = await launchConsole(kernel);
     const harnessUrl = await kernel.issueOcapURL(harness);
 
-    const connected = await send(
-      kernel,
-      consoleSubcluster.rootKref,
-      'connect',
-      [{ harnessUrl, modelUrl }],
-    );
-    const root = consoleSubcluster.rootKref;
-    const id = await send(kernel, root, 'startTask', [
-      {
-        message: 'What is in source?',
-        permissions: { [directories.source]: { read: 'on', write: 'off' } },
-      },
+    const connected = await send(kernel, root, 'connect', [
+      { harnessUrl, modelUrl },
     ]);
-    const watch = async (): Promise<KRef> =>
-      krefOf((await send(kernel, root, 'watch', [0])) as SlotValue);
-    // Approvals and follow-ups go through the console, as the panel sends
-    // them.
-    const turn = await readTurn({ kernel, task: root, events: await watch() });
-    // A panel that opens again watches from the start, and sees it all.
+    const { id, events } = await startTask({
+      kernel,
+      target: root,
+      message: 'What is in source?',
+      permissions: { [directories.source]: { read: 'on', write: 'off' } },
+    });
+    const turn = await readTurn({ kernel, target: root, id, events });
+    // A panel that opens again watches from the start, and sees it all, its
+    // streamed pieces joined.
     const replay = await readTurn({
       kernel,
-      task: root,
-      events: await watch(),
+      target: root,
+      id,
+      events: await watch(kernel, root, id),
     });
 
     expect({
-      id,
-      current: await send(kernel, root, 'currentTask'),
-      replayed: replay,
       connected,
+      tasks: await send(kernel, root, 'listTasks'),
       turn: summarize(directories, { thinking: true })(turn),
+      replayed: summarize(directories, { thinking: true })(replay),
     }).toStrictEqual({
-      id: 1,
-      current: { id: 1, events: turn.length },
-      replayed: turn,
       connected: {
         model: 'test-model',
         directories: [
@@ -452,9 +519,26 @@ describe('remote agent demo', () => {
           directories.hidden,
         ],
       },
+      tasks: [
+        {
+          id: 1,
+          title: 'What is in source?',
+          status: 'idle',
+          pendingApproval: null,
+        },
+      ],
       // The model's thinking streams from the language model service,
       // through the inference vat, the harness and the console.
       turn: [
+        'user: What is in source?',
+        'thinking: (thinking 1)',
+        'call list',
+        'result list ok: notes.txt',
+        'thinking: (thinking 2)',
+        'reply: One note.',
+        'turn-end',
+      ],
+      replayed: [
         'user: What is in source?',
         'thinking: (thinking 1)',
         'call list',
@@ -476,33 +560,26 @@ describe('remote agent demo', () => {
         'After.',
       ],
     );
-    const consoleSubcluster = await kernel.launchSubcluster({
-      bootstrap: 'console',
-      services: ['ocapURLRedemptionService'],
-      vats: { console: { bundleSpec: demoBundle('console-vat') } },
-    });
-    const root = consoleSubcluster.rootKref;
+    const root = await launchConsole(kernel);
     const harnessUrl = await kernel.issueOcapURL(harness);
     const permissions = {
-      [directories.source]: { read: 'on', write: 'off' },
+      [directories.source]: { read: 'on' as const, write: 'off' as const },
     };
     const runTask = async (message: string): Promise<string[]> => {
-      await send(kernel, root, 'startTask', [{ message, permissions }]);
-      const events = krefOf(
-        (await send(kernel, root, 'watch', [0])) as SlotValue,
-      );
+      const { id, events } = await startTask({
+        kernel,
+        target: root,
+        message,
+        permissions,
+      });
       return summarize(directories)(
-        await readTurn({ kernel, task: root, events }),
+        await readTurn({ kernel, target: root, id, events }),
       );
     };
 
     await send(kernel, root, 'connect', [{ harnessUrl, modelUrl }]);
     const before = await runTask('Hello');
-    for (const { vats } of (await kernel.getStatus()).subclusters) {
-      for (const vatId of Object.values(vats)) {
-        await kernel.restartVat(vatId);
-      }
-    }
+    await restartVats(kernel);
     const reconnected = await send(kernel, root, 'connect', [
       { harnessUrl, modelUrl },
     ]);
@@ -525,6 +602,82 @@ describe('remote agent demo', () => {
         'reply: After.',
         'turn-end',
       ],
+    });
+  });
+
+  it('keeps a task waiting on an approval across a restart, and carries it on once approved', async () => {
+    const { kernel, harness, modelUrl, directories } = await launch(
+      ({ target }) => [
+        [
+          {
+            id: 'write',
+            name: 'write_file',
+            args: { path: `${target}/kept.txt`, content: 'kept' },
+          },
+        ],
+        'Wrote it after all.',
+      ],
+    );
+    const { target } = directories;
+    const root = await launchConsole(kernel);
+    const harnessUrl = await kernel.issueOcapURL(harness);
+    await send(kernel, root, 'connect', [{ harnessUrl, modelUrl }]);
+    const { id, events } = await startTask({
+      kernel,
+      target: root,
+      message: 'Write kept.txt',
+      permissions: { [target]: { read: 'on', write: 'ask' } },
+    });
+    await readTurn({ kernel, target: root, id, events, approve: 'stop' });
+
+    await restartVats(kernel);
+    await send(kernel, root, 'connect', [{ harnessUrl, modelUrl }]);
+    const interrupted = await send(kernel, root, 'listTasks');
+    await send(kernel, root, 'answer', [id, 'approval-1', true]);
+    const all = await readTurn({
+      kernel,
+      target: root,
+      id,
+      events: await watch(kernel, root, id),
+    });
+
+    expect({
+      interrupted,
+      log: summarize(directories)(all),
+      listed: await send(kernel, root, 'listTasks'),
+      written: await readFile(join(target, 'kept.txt'), 'utf8'),
+    }).toStrictEqual({
+      interrupted: [
+        {
+          id: 1,
+          title: 'Write kept.txt',
+          status: 'interrupted',
+          pendingApproval: {
+            id: 'approval-1',
+            op: 'write',
+            path: `${target}/kept.txt`,
+          },
+        },
+      ],
+      log: [
+        'user: Write kept.txt',
+        'call write',
+        'asked write /target/kept.txt',
+        'answered true',
+        'call write',
+        'result write ok: Wrote 4 characters to /target/kept.txt',
+        'reply: Wrote it after all.',
+        'turn-end',
+      ],
+      listed: [
+        {
+          id: 1,
+          title: 'Write kept.txt',
+          status: 'idle',
+          pendingApproval: null,
+        },
+      ],
+      written: 'kept',
     });
   });
 

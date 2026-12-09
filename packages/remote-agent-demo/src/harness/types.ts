@@ -1,3 +1,5 @@
+import type { ChatMessage } from '@consensys/kernel-language-model-service';
+
 /** Whether an operation goes ahead, asks the user first, or is refused. */
 export type Mode = 'on' | 'ask' | 'off';
 
@@ -44,8 +46,72 @@ export type AgentTool = {
   /**
    * Run the tool. Its text is the model's to read; a throw is reported to the
    * model as an error.
+   *
+   * @param args - The arguments the model gave.
+   * @param call - The call being run.
+   * @param call.toolCallId - Its id in the conversation.
    */
-  run: (args: Record<string, unknown>) => Promise<string>;
+  run: (
+    args: Record<string, unknown>,
+    call: { toolCallId: string },
+  ) => Promise<string>;
+};
+
+/**
+ * Asks the user whether an operation may go ahead.
+ *
+ * @param request - The operation.
+ * @param request.op - Read or write.
+ * @param request.path - The path.
+ * @param request.toolCallId - The tool call it is for.
+ */
+export type RequestApproval = (request: {
+  op: FileOperation;
+  path: string;
+  toolCallId: string;
+}) => Promise<boolean>;
+
+/**
+ * Where a task stands. `interrupted` is a task the harness was running, or
+ * waiting on an approval for, when it restarted.
+ */
+export type TaskStatus =
+  | 'running'
+  | 'awaiting-approval'
+  | 'idle'
+  | 'interrupted'
+  | 'closed';
+
+/** An approval request still waiting for the user's answer. */
+export type PendingApproval = {
+  id: string;
+  op: FileOperation;
+  path: string;
+  toolCallId: string;
+};
+
+/** A task as the harness keeps it, across restarts. */
+export type TaskRecord = {
+  id: number;
+  /** The task's first message. */
+  title: string;
+  permissions: Permissions;
+  /** The conversation with the model, from the system prompt on. */
+  history: ChatMessage[];
+  /** What has happened in it, with streamed pieces joined. */
+  log: AgentEvent[];
+  status: TaskStatus;
+  pendingApproval: PendingApproval | null;
+  /** How many approval requests it has made. */
+  approvals: number;
+};
+
+/** A task, as the extension lists it. */
+export type TaskSummary = {
+  id: number;
+  title: string;
+  status: TaskStatus;
+  pendingApproval: { id: string; op: FileOperation; path: string } | null;
 };
 
 /**
