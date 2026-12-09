@@ -23,9 +23,15 @@ export type Signed<Payload = unknown> = {
 export type KernelSigner = {
   /**
    * Sign a statement with the kernel's identity key, initializing the
-   * identity if the kernel has none yet.
+   * identity if the kernel has none yet, under the incarnation given, or
+   * the store's as the call is made. A caller that read the payload in a
+   * crank gives the incarnation it read there, so that a reset between the
+   * read and the signing cannot bind the payload to the incarnation after.
    */
-  sign<Payload>(payload: Payload): Promise<Signed<Payload>>;
+  sign<Payload>(
+    payload: Payload,
+    options?: { incarnationId?: string },
+  ): Promise<Signed<Payload>>;
   /** The kernel's peer ID, initializing the identity if it has none yet. */
   getPeerId(): Promise<string>;
 };
@@ -134,9 +140,12 @@ export function makeKernelSigner({
   }
 
   return harden({
-    async sign<Payload>(payload: Payload): Promise<Signed<Payload>> {
+    async sign<Payload>(
+      payload: Payload,
+      { incarnationId: given }: { incarnationId?: string } = {},
+    ): Promise<Signed<Payload>> {
       const { privateKey, peerId } = await getKey();
-      const incarnationId = kernelStore.getIncarnationId();
+      const incarnationId = given ?? kernelStore.getIncarnationId();
       const signature = toHex(
         await privateKey.sign(
           signingBytes({ payload, signer: peerId, incarnationId }),

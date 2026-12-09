@@ -280,24 +280,26 @@ export function makeAccountabilityService({
       if (typeof cause !== 'number') {
         throw Error('the call was made outside a delivery');
       }
-      const [delivery] = (await kernelQueue.enqueueInbox(
+      const { records, incarnationId } = await kernelQueue.enqueueInbox(
         'read a delivery record',
         async () =>
-          attempt(() =>
-            kernelStore.getAccountabilityRecords({
+          attempt(() => ({
+            records: kernelStore.getAccountabilityRecords({
               kind: 'delivery',
               witness: 'kernel',
               endpoint: caller,
               crank: cause,
-            }),
-          ),
-      )) as DeliveryRecord[];
+            }) as DeliveryRecord[],
+            incarnationId: kernelStore.getIncarnationId(),
+          })),
+      );
+      const [delivery] = records;
       if (delivery === undefined) {
         throw Error(
           `no record of the delivery to ${caller} in crank ${cause}; its target was not tracked and the host did not attribute it`,
         );
       }
-      return signer.sign({ kind: 'receipt', delivery });
+      return signer.sign({ kind: 'receipt', delivery }, { incarnationId });
     },
 
     async exercise(
