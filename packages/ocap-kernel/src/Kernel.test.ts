@@ -2274,6 +2274,21 @@ describe('Kernel', () => {
       ]);
       expect(await verifyAccountabilityExport([first, second])).toBe(true);
       expect(await verifyAccountabilityExport([first])).toBe(false);
+      const exact = await kernel.exportAccountabilityRecords({ limit: 3 });
+      expect([
+        exact.payload.records.map((record) => record.seq),
+        exact.payload.complete,
+      ]).toStrictEqual([[1, 2, 3], true]);
+    });
+
+    it('refuses a page that would hold no records', async () => {
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      await expect(
+        kernel.exportAccountabilityRecords({ limit: 0 }),
+      ).rejects.toThrow(/at least one record/u);
     });
 
     it.each([

@@ -772,6 +772,9 @@ export class Kernel {
   ): Promise<AccountabilityExport> {
     assert(filter, AccountabilityRecordFilterStruct);
     const limit = filter.limit ?? DEFAULT_EXPORT_PAGE_SIZE;
+    if (limit < 1) {
+      throw new Error(`An export page holds at least one record, not ${limit}`);
+    }
     const payload = await this.#kernelQueue.enqueueInbox(
       'export accountability records',
       async () =>

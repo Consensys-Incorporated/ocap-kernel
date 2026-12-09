@@ -13,6 +13,7 @@ import type {
 } from '@consensys/ocap-kernel/accountability';
 import { array, assert, integer } from '@metamask/superstruct';
 import { isJsonRpcFailure } from '@metamask/utils';
+import { once } from 'node:events';
 import { open } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { InferredOptionTypes } from 'yargs';
@@ -216,17 +217,6 @@ export async function handleDaemonRecords(
   }
 }
 
-/**
- * Write the records a filter selects, with the attestations the kernel
- * holds, as a bundle signed by the kernel.
- *
- * @param socketPath - The daemon socket path.
- * @param options - Which records and where to write them.
- * @param options.filter - Which records.
- * @param options.out - The file to write; standard output if omitted.
- * @param options.overwrite - Whether to replace the file if it exists.
- * @param options.timeoutMs - Read timeout in milliseconds.
- */
 /** Where the pages of an export go, as JSON of an array of them. */
 type ExportSink = {
   write(page: AccountabilityExport): Promise<void>;
@@ -252,15 +242,17 @@ async function openExportSink(
     return `${pages === 1 ? '[\n' : ',\n'}${JSON.stringify(page, null, 2)}`;
   };
   if (out === undefined) {
-    return {
-      write: async (page) => {
-        process.stdout.write(text(page));
-      },
-      end: async () => {
-        process.stdout.write('\n]\n');
-      },
-      close: async () => undefined,
+    // Waits for a slow pipe to drain, so that no more than a page is queued.
+    const write = async (chunk: string): Promise<void> => {
+      if (!process.stdout.write(chunk)) {
+        await once(process.stdout, 'drain');
+      }
     };
+    return harden({
+      write: async (page) => write(text(page)),
+      end: async () => write('\n]\n'),
+      close: async () => undefined,
+    });
   }
   let file;
   try {
@@ -276,7 +268,7 @@ async function openExportSink(
   // Readable by the owner only, as the records are under `$OCAP_HOME`;
   // the mode given on opening applies only to a file made then.
   await file.chmod(0o600);
-  return {
+  return harden({
     write: async (page) => {
       await file.write(text(page));
     },
@@ -284,7 +276,7 @@ async function openExportSink(
       await file.write('\n]\n');
     },
     close: async () => file.close(),
-  };
+  });
 }
 
 /**
@@ -316,10 +308,10 @@ export async function handleDaemonRecordsExport(
   },
 ): Promise<void> {
   let sink: ExportSink | undefined;
+  let ended = false;
   let { afterSeq } = filter;
   let previous: string | undefined;
-  const totals = { pages: 0, records: 0, attestations: 0 };
-  let signer = '';
+  const summary = { pages: 0, records: 0, attestations: 0, signer: '' };
   try {
     for (;;) {
       const response = await sendCommand({
@@ -336,42 +328,43 @@ export async function handleDaemonRecordsExport(
       });
       if (isJsonRpcFailure(response)) {
         writeRpcError(response);
-        if (out !== undefined && totals.pages > 0) {
-          process.stderr.write(`${out} is incomplete.\n`);
-        }
         return;
       }
       const { result: page } = response;
       assert(page, AccountabilityExportStruct);
+      const { records, attestations, complete } = page.payload;
+      const last = records.at(-1);
+      if (!complete && last === undefined) {
+        throw new Error(
+          'The kernel sent a page with no records that says more follow',
+        );
+      }
       sink ??= await openExportSink(out, overwrite);
       if (sink === undefined) {
         return;
       }
       await sink.write(page);
-      const { records, attestations, complete } = page.payload;
-      totals.pages += 1;
-      totals.records += records.length;
-      totals.attestations += attestations.length;
-      ({ signer } = page);
+      summary.pages += 1;
+      summary.records += records.length;
+      summary.attestations += attestations.length;
+      summary.signer = page.signer;
       if (complete) {
         break;
       }
-      const last = records.at(-1);
-      if (last === undefined) {
-        throw new Error(
-          'The kernel sent a page with no records that says more follow',
-        );
-      }
-      afterSeq = last.seq;
+      afterSeq = (last as AccountabilityRecord).seq;
       previous = page.signature;
     }
     await sink.end();
+    ended = true;
   } finally {
     await sink?.close();
+    if (!ended && out !== undefined && summary.pages > 0) {
+      process.stderr.write(`${out} is incomplete.\n`);
+    }
   }
   if (out !== undefined) {
     process.stderr.write(
-      `Wrote ${count(totals.records, 'record')} and ${count(totals.attestations, 'attestation')} in ${count(totals.pages, 'page')}, signed by ${signer}, to ${out}\n`,
+      `Wrote ${count(summary.records, 'record')} and ${count(summary.attestations, 'attestation')} in ${count(summary.pages, 'page')}, signed by ${summary.signer}, to ${out}\n`,
     );
   }
 }

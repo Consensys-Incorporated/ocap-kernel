@@ -111,6 +111,21 @@ describe('verifyAccountabilityExport', () => {
       false,
     ],
     [
+      'a page naming the wrong page before it',
+      async (signer: KernelSigner) =>
+        makePages(signer, [{}, { previous: 'aa' }]),
+      false,
+    ],
+    [
+      'a page from another incarnation of the same kernel',
+      async (signer: KernelSigner) => {
+        const [first] = await makePages(signer);
+        const [, second] = await makePages(await makeSigner(1));
+        return [first, second];
+      },
+      false,
+    ],
+    [
       'a page signed by another kernel',
       async (signer: KernelSigner) => {
         const [first] = await makePages(signer);
@@ -141,7 +156,7 @@ describe('verifyAccountabilityExport', () => {
       async () => [{ payload: {}, signer: 'x', incarnationId: 'i' }],
       false,
     ],
-  ])('checks %s: %s', async (_what, pages, ok) => {
+  ])('checks %s', async (_what, pages, ok) => {
     const signer = await makeSigner(1);
     expect(
       await verifyAccountabilityExport(

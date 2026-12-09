@@ -8,6 +8,18 @@ import { canonicalJson, verifyKernelSignature } from './signing.ts';
 export const DEFAULT_EXPORT_PAGE_SIZE = 1000;
 
 /**
+ * A page's filter as every page of an export shares it: without the
+ * `afterSeq` that places the page.
+ *
+ * @param page - The page.
+ * @returns The filter's canonical JSON.
+ */
+const sharedFilter = (page: AccountabilityExport): string => {
+  const { afterSeq: _, ...filter } = page.payload.filter;
+  return canonicalJson(filter);
+};
+
+/**
  * Check an export, page by page: each signed by the kernel that signed the
  * first, in the same incarnation; each after the first naming the one
  * before it by its signature and selected by the same filter from where it
@@ -29,23 +41,19 @@ export async function verifyAccountabilityExport(
     ) {
       return false;
     }
-    const { afterSeq, ...filter } = page.payload.filter;
     if (previous === undefined) {
       if (page.payload.previous !== null) {
         return false;
       }
-    } else {
-      const { afterSeq: _, ...before } = previous.payload.filter;
-      if (
-        page.signer !== previous.signer ||
-        page.incarnationId !== previous.incarnationId ||
-        page.payload.previous !== previous.signature ||
-        previous.payload.complete ||
-        afterSeq !== previous.payload.records.at(-1)?.seq ||
-        canonicalJson(filter) !== canonicalJson(before)
-      ) {
-        return false;
-      }
+    } else if (
+      page.signer !== previous.signer ||
+      page.incarnationId !== previous.incarnationId ||
+      page.payload.previous !== previous.signature ||
+      previous.payload.complete ||
+      page.payload.filter.afterSeq !== previous.payload.records.at(-1)?.seq ||
+      sharedFilter(page) !== sharedFilter(previous)
+    ) {
+      return false;
     }
     previous = page;
   }

@@ -350,7 +350,24 @@ describe('handleDaemonRecordsExport', () => {
         },
       },
     ]);
-    expect(JSON.parse(stdout)).toStrictEqual([first, second]);
+    expect(stdout).toBe(
+      `[\n${JSON.stringify(first, null, 2)},\n${JSON.stringify(second, null, 2)}\n]\n`,
+    );
+  });
+
+  it('starts from the record a filter names, then from where each page left off', async () => {
+    vi.mocked(sendCommand)
+      .mockResolvedValueOnce(success(first))
+      .mockResolvedValueOnce(success(second));
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { afterSeq: 5, limit: 1 },
+    });
+    expect(
+      vi.mocked(sendCommand).mock.calls.map(([call]) => call.params),
+    ).toStrictEqual([
+      { filter: { afterSeq: 5, limit: 1 } },
+      { filter: { afterSeq: 1, limit: 1 }, previous: 'ff' },
+    ]);
   });
 
   /**
@@ -397,6 +414,26 @@ describe('handleDaemonRecordsExport', () => {
     });
   });
 
+  it('writes several pages to a file and counts them', async () => {
+    vi.mocked(sendCommand)
+      .mockResolvedValueOnce(success(first))
+      .mockResolvedValueOnce(success(second));
+    const file = makeFile();
+    vi.mocked(open).mockResolvedValueOnce(file as never);
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { kind: 'delivery', limit: 1 },
+      out: '/tmp/records.json',
+    });
+    expect({
+      written: file.write.mock.calls.map(([text]) => text).join(''),
+      stderr,
+    }).toStrictEqual({
+      written: `[\n${JSON.stringify(first, null, 2)},\n${JSON.stringify(second, null, 2)}\n]\n`,
+      stderr:
+        'Wrote 2 records and 0 attestations in 2 pages, signed by 12D3KooWPeer, to /tmp/records.json\n',
+    });
+  });
+
   it('leaves a file that exists alone unless told to replace it, for its owner only', async () => {
     vi.mocked(sendCommand).mockResolvedValue(success(whole));
     vi.mocked(open).mockRejectedValueOnce(
@@ -440,35 +477,69 @@ describe('handleDaemonRecordsExport', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('prints the error and sets the exit code when the daemon refuses, and that a file is incomplete', async () => {
-    const refusal = {
-      jsonrpc: '2.0' as const,
-      id: '1',
-      error: { code: -32603, message: 'Kernel run loop died' },
-    };
+  const refusal = {
+    jsonrpc: '2.0' as const,
+    id: '1',
+    error: { code: -32603, message: 'Kernel run loop died' },
+  };
+
+  it('prints the error and sets the exit code when the daemon refuses', async () => {
     vi.mocked(sendCommand).mockResolvedValueOnce(refusal);
-    await handleDaemonRecordsExport(socketPath, { filter: {} });
+    await handleDaemonRecordsExport(socketPath, {
+      filter: {},
+      out: '/tmp/records.json',
+    });
     expect({ stdout, stderr, exitCode: process.exitCode }).toStrictEqual({
       stdout: '',
       stderr: 'Error: Kernel run loop died (code -32603)\n',
       exitCode: 1,
     });
-    stderr = '';
-    vi.mocked(sendCommand)
-      .mockResolvedValueOnce(success(first))
-      .mockResolvedValueOnce(refusal);
-    const file = makeFile();
-    vi.mocked(open).mockResolvedValueOnce(file as never);
-    await handleDaemonRecordsExport(socketPath, {
-      filter: {},
-      out: '/tmp/records.json',
-    });
-    expect({ stderr, closed: file.close.mock.calls.length }).toStrictEqual({
-      stderr:
-        'Error: Kernel run loop died (code -32603)\n/tmp/records.json is incomplete.\n',
-      closed: 1,
-    });
+    expect(open).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      'the daemon refuses a later page',
+      () => vi.mocked(sendCommand).mockResolvedValueOnce(refusal),
+      'Error: Kernel run loop died (code -32603)\n',
+      undefined,
+    ],
+    [
+      'a later page does not arrive',
+      () =>
+        vi
+          .mocked(sendCommand)
+          .mockRejectedValueOnce(new Error('Timeout waiting for response')),
+      '',
+      'Timeout waiting for response',
+    ],
+  ])(
+    'leaves the file unterminated and says so when %s',
+    async (_what, failLater, printed, thrown) => {
+      vi.mocked(sendCommand).mockResolvedValueOnce(success(first));
+      failLater();
+      const file = makeFile();
+      vi.mocked(open).mockResolvedValueOnce(file as never);
+      const outcome = await handleDaemonRecordsExport(socketPath, {
+        filter: {},
+        out: '/tmp/records.json',
+      }).then(
+        () => undefined,
+        (error: Error) => error.message,
+      );
+      expect({
+        outcome,
+        written: file.write.mock.calls.map(([text]) => text).join(''),
+        closed: file.close.mock.calls.length,
+        stderr,
+      }).toStrictEqual({
+        outcome: thrown,
+        written: `[\n${JSON.stringify(first, null, 2)}`,
+        closed: 1,
+        stderr: `${printed}/tmp/records.json is incomplete.\n`,
+      });
+    },
+  );
 });
 
 describe('handleDaemonRecordsPrune', () => {
