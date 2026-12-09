@@ -1,7 +1,9 @@
 import { publicKeyFromRaw } from '@libp2p/crypto/keys';
+import { assert } from '@metamask/superstruct';
 import { hexToBytes } from '@metamask/utils';
 
 import { signingBytes } from './signing.ts';
+import { PartyRefStruct } from './types.ts';
 import type { Attestation, AttestationClaim, PartyRef } from './types.ts';
 
 /**
@@ -37,6 +39,7 @@ export type PartyVerifier = {
  * @returns The scheme.
  */
 export function partyScheme(party: PartyRef): string {
+  assert(party, PartyRefStruct);
   return party.slice(0, party.indexOf(':'));
 }
 

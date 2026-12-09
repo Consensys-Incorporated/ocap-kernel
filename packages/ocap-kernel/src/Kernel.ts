@@ -225,6 +225,7 @@ export class Kernel {
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
     }
+    this.#kernelStore.provideIncarnationId();
 
     if (options.resetStorage) {
       // If mnemonic is provided with resetStorage, also clear identity
@@ -1228,6 +1229,8 @@ export class Kernel {
         except: ['keySeed', 'peerId', 'ocapURLKey'],
       });
     }
+    // Here, in the reset's own crank, rather than by whoever next signs.
+    this.#kernelStore.provideIncarnationId();
   }
 
   /**

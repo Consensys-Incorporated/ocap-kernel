@@ -7,6 +7,7 @@ import type { KernelSigner, Signed } from './signing.ts';
 import { traceOfDelivery } from './trace.ts';
 import { TrackOptionsStruct } from './types.ts';
 import type {
+  AccountabilityRecord,
   AccountabilityRecordView,
   DeliveryRecord,
   TraceContext,
@@ -153,6 +154,27 @@ export function makeAccountabilityService({
       ? kernelStore.isVatActive(endpointId)
       : endpointId !== 'kernel' && kernelStore.isRemoteKnown(endpointId);
 
+  /**
+   * A record as a trace shows it to an endpoint: a delivery's recorded
+   * arguments are what other holders said to the object, which the owner
+   * alone is entitled to hear.
+   *
+   * @param record - The record.
+   * @param caller - Who is reading the trace.
+   * @returns The record, without the arguments unless the caller owns the
+   * target.
+   */
+  const withoutArgsUnlessOwner = (
+    record: AccountabilityRecord,
+    caller: Sender,
+  ): AccountabilityRecord => {
+    if (record.kind !== 'delivery' || !('args' in record)) {
+      return record;
+    }
+    const { args: _args, ...rest } = record;
+    return kernelStore.getOwner(record.target) === caller ? record : rest;
+  };
+
   return makeDefaultExo('accountabilityService', {
     async track(
       { caller }: CallContext,
@@ -245,7 +267,9 @@ export function makeAccountabilityService({
                 limit: 1,
               }).length === 0
                 ? []
-                : kernelStore.getAccountabilityRecords({ trace: traceId }),
+                : kernelStore
+                    .getAccountabilityRecords({ trace: traceId })
+                    .map((record) => withoutArgsUnlessOwner(record, caller)),
             ),
           ),
         ),

@@ -213,6 +213,34 @@ describe('accountability service', () => {
       },
     );
 
+    it.each([
+      ['the owner', owner, true],
+      ['a holder it reached', holder, false],
+    ])(
+      'shows the arguments a delivery recorded to %s: %s',
+      async (_who, caller, shown) => {
+        kernelStore.trackObject(ko1, owner, { recordArgs: true });
+        const message = {
+          methargs: { body: '#["poke",["secret"]]', slots: [] },
+        };
+        kernelStore.recordDelivery({
+          target: ko1,
+          targetEndpoint: owner,
+          sender: holder,
+          cause: 5,
+          method: 'poke',
+          message,
+          trace: { ...trace, hop: 2 },
+        });
+        const records = await service.trace({ caller, cause: 1 }, 'trace-1');
+        expect(records.map((record) => 'args' in record)).toStrictEqual([
+          false,
+          false,
+          shown,
+        ]);
+      },
+    );
+
     it('rejects a trace id that is not a string', async () => {
       await expect(
         service.trace({ caller: owner, cause: 1 }, 1 as never),

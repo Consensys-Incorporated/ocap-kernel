@@ -108,7 +108,11 @@ import { getSubclusterMethods } from './methods/subclusters.ts';
 import { getTranslators } from './methods/translators.ts';
 import { getVatMethods } from './methods/vat.ts';
 import type { StoreContext, StoredValue } from './types.ts';
-import { markStoreFaults, markVatStoreFaults } from './utils/store-fault.ts';
+import {
+  markAccountabilityRecordStoreFaults,
+  markStoreFaults,
+  markVatStoreFaults,
+} from './utils/store-fault.ts';
 
 /**
  * The prefix shared by the issuance count of every object an ocap URL names,
@@ -229,7 +233,9 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     savepoints: [],
     crankBuffer: [],
     auditRefCounts: false,
-    accountabilityRecords: kdb.accountabilityRecords,
+    accountabilityRecords: markAccountabilityRecordStoreFaults(
+      kdb.accountabilityRecords,
+    ),
     recordIntroductions: true,
     // Logging
     logger: logger?.subLogger({ tags: ['kernel-store'] }),
@@ -321,6 +327,21 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
   }
 
   /**
+   * Get the kernel's incarnation ID, which the kernel provides at start and
+   * again on a reset, so that a reader never writes one in a crank that is
+   * not its own.
+   *
+   * @returns The incarnation ID.
+   */
+  function getIncarnationId(): string {
+    const existing = context.kv.get('incarnationId');
+    if (!existing) {
+      throw Error('The store has no incarnation ID yet');
+    }
+    return existing;
+  }
+
+  /**
    * Provide the kernel's incarnation ID.
    * The incarnation ID is persisted so it survives kernel restarts,
    * but is regenerated when storage is cleared (when state is actually lost).
@@ -362,6 +383,7 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     deleteVat,
     clear,
     reset,
+    getIncarnationId,
     provideIncarnationId,
     // NOTE: kv is intentionally NOT exposed here. All KV access should go
     // through typed store methods to preserve branded type safety.

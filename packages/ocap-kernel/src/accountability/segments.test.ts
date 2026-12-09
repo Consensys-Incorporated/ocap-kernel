@@ -170,6 +170,10 @@ describe('verifySegments', () => {
     expect(
       await verifySegments({ segments: forged, peerId: near.peerId, ref }),
     ).toStrictEqual([chain[0]]);
+    const malformed = [chain[0], { ...chain[1], payload: {} }];
+    expect(
+      await verifySegments({ segments: malformed, peerId: near.peerId, ref }),
+    ).toStrictEqual([chain[0]]);
   });
 
   it('keeps a segment for an orphaned object, which names no owner', async () => {
