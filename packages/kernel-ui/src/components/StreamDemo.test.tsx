@@ -180,7 +180,7 @@ describe('StreamDemo', () => {
 
     await waitFor(() =>
       expect(logMessage).toHaveBeenCalledWith(
-        'Stream demo failed: Error: no bundle',
+        'Stream demo failed: no bundle',
         'error',
       ),
     );

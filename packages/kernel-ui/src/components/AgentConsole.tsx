@@ -29,6 +29,7 @@ import type {
   Permissions,
 } from '../services/agent-console.ts';
 import { readReader, releaseResult } from '../services/kernel-messages.ts';
+import { describeError } from '../services/describe-error.ts';
 
 const URLS_KEY = 'ocap.agentConsole.urls';
 const PERMISSIONS_KEY = 'ocap.agentConsole.permissions';
@@ -183,7 +184,7 @@ export const AgentConsole: React.FC<{
   const reportError = useCallback((error: unknown) => {
     setEvents((previous) => [
       ...previous,
-      { type: 'error', message: String(error) },
+      { type: 'error', message: describeError(error) },
     ]);
   }, []);
 
@@ -242,7 +243,7 @@ export const AgentConsole: React.FC<{
           watch(consoleRoot).catch(reportError);
         }
       } catch (error) {
-        setConnection({ state: 'failed', error: String(error) });
+        setConnection({ state: 'failed', error: describeError(error) });
       }
     },
     [callKernelMethod, consoleConfig, reportError, storage, watch],

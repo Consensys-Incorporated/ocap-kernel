@@ -144,7 +144,18 @@ describe('AgentConsole', () => {
     vi.mocked(ensureConsole).mockRejectedValueOnce(new Error('no relay'));
     render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
 
-    expect(await screen.findByText('Error: no relay')).toBeInTheDocument();
+    expect(await screen.findByText('no relay')).toBeInTheDocument();
+  });
+
+  // A failed kernel RPC rejects with the JSON-RPC error object.
+  it('shows the message of a failed RPC', async () => {
+    vi.mocked(connect).mockRejectedValueOnce({
+      code: -32603,
+      message: 'Kernel says no',
+    });
+    render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
+
+    expect(await screen.findByText('Kernel says no')).toBeInTheDocument();
   });
 
   it('starts a task with the permissions set, and shows what happens', async () => {

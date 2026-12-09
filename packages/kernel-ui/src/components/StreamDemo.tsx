@@ -17,6 +17,7 @@ import {
   releaseResult,
   streamPlan,
 } from '../services/stream-demo.ts';
+import { describeError } from '../services/describe-error.ts';
 
 const inputStyle =
   'flex items-center h-9 px-3 rounded border border-border-default text-sm bg-background-default text-text-default transition-colors hover:bg-background-hover focus:outline-none focus:ring-2 focus:ring-primary-default';
@@ -129,7 +130,7 @@ export const StreamDemo: React.FC<{
         await releaseResult({ callKernelMethod, kpid: readers.kpid });
       }
     } catch (error) {
-      logMessage(`Stream demo failed: ${String(error)}`, 'error');
+      logMessage(`Stream demo failed: ${describeError(error)}`, 'error');
     } finally {
       if (subclusterId) {
         await callKernelMethod({
@@ -137,7 +138,7 @@ export const StreamDemo: React.FC<{
           params: { id: subclusterId },
         }).catch((error: unknown) =>
           logMessage(
-            `Failed to terminate subcluster "${subclusterId}": ${String(error)}`,
+            `Failed to terminate subcluster "${subclusterId}": ${describeError(error)}`,
             'error',
           ),
         );
