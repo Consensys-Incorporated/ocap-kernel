@@ -18,8 +18,25 @@ export type SegmentsCaveat = (segments: PathSegments) => void | Promise<void>;
 
 export type ReadFile = typeof readFile;
 export type Access = typeof access;
+export type WriteFile = (
+  path: string,
+  data: string,
+  encoding: BufferEncoding,
+) => Promise<void>;
+export type Readdir = (path: string) => Promise<DirEntry[]>;
 
-export const fsMethodNames = ['readFile', 'access'] as const;
+// An entry of a directory listing.
+export type DirEntry = {
+  name: string;
+  kind: 'file' | 'directory' | 'other';
+};
+
+export const fsMethodNames = [
+  'readFile',
+  'access',
+  'writeFile',
+  'readdir',
+] as const;
 
 export type FsMethodName = (typeof fsMethodNames)[number];
 
@@ -43,6 +60,12 @@ export type FsMethods = {
     segments: PathSegments,
     mode?: Parameters<Access>[1],
   ) => ReturnType<Access>;
+  writeFile: (
+    segments: PathSegments,
+    data: string,
+    encoding: BufferEncoding,
+  ) => Promise<void>;
+  readdir: (segments: PathSegments) => Promise<DirEntry[]>;
 };
 
 export type FsCapability = Guarded<Partial<FsMethods>>;

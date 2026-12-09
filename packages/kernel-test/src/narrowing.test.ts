@@ -241,6 +241,40 @@ describe('narrowing', () => {
     );
   });
 
+  it('scopes fs writes and listings by config', async () => {
+    const { root, inner } = await makeTempTree();
+    const kernel = await launchNarrowingVat({
+      fs: { root, methods: ['readFile', 'writeFile', 'readdir'] },
+    });
+    expect({
+      write: await probe(kernel, 'probeFsWrite', [
+        [...inner, 'new.txt'],
+        'written',
+      ]),
+      writeOutside: await probe(kernel, 'probeFsWrite', [
+        ['tmp', 'escaped.txt'],
+        'written',
+      ]),
+      list: await probe(kernel, 'probeFsList', [inner]),
+      listOutside: await probe(kernel, 'probeFsList', [['etc']]),
+    }).toStrictEqual({
+      write: 'ok:written',
+      writeOutside: expect.stringMatching(/^rejected:/u),
+      list: 'ok:hello.txt:file,link:other,new.txt:file',
+      listOutside: expect.stringMatching(/^rejected:/u),
+    });
+  });
+
+  it('drops writes from an fs configured to read', async () => {
+    const { inner } = await makeTempTree();
+    const kernel = await launchNarrowingVat({
+      fs: { root: inner, methods: ['readFile'] },
+    });
+    expect(
+      await probe(kernel, 'probeFsWrite', [[...inner, 'new.txt'], 'written']),
+    ).toMatch(/^rejected:/u);
+  });
+
   // `pathUnder` matches the root's positions and cannot see inside a segment,
   // so this satisfies the config's pattern and is refused by the capability's
   // own well-formedness check, which the narrowing inherits by forwarding.

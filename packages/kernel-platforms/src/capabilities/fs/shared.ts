@@ -9,6 +9,8 @@ import type {
   SegmentsCaveat,
   ReadFile,
   Access,
+  WriteFile,
+  Readdir,
   FsConfig,
   FsCapability,
   FsMethodName,
@@ -103,12 +105,28 @@ const fsMethodGuards: Record<FsMethodName, MethodGuard> = harden({
   access: M.callWhen(M.arrayOf(M.string()))
     .optional(M.number())
     .returns(M.undefined()),
+  writeFile: M.callWhen(M.arrayOf(M.string()), M.string(), M.string()).returns(
+    M.undefined(),
+  ),
+  readdir: M.callWhen(M.arrayOf(M.string())).returns(
+    M.arrayOf(
+      M.splitRecord({
+        name: M.string(),
+        kind: M.or('file', 'directory', 'other'),
+      }),
+    ),
+  ),
 });
 
 export type FsPlatformOptions = {
   makeReadFile: () => ReadFile;
   makeAccess: () => Access;
+  makeWriteFile: () => WriteFile;
+  makeReaddir: () => Readdir;
   makePathCaveat: () => SegmentsCaveat;
+  // A path being written may not exist yet, so its caveat cannot be the one
+  // for paths that must.
+  makeWritePathCaveat: () => SegmentsCaveat;
   toPath: (segments: PathSegments) => string;
 };
 
@@ -122,14 +140,22 @@ export type FsPlatformOptions = {
  * @param options - The platform's operations and path handling
  * @param options.makeReadFile - The factory returning a read file operation
  * @param options.makeAccess - The factory returning an access operation
+ * @param options.makeWriteFile - The factory returning a write file operation
+ * @param options.makeReaddir - The factory returning a directory listing
+ * operation
  * @param options.makePathCaveat - The factory returning the platform's caveat
+ * @param options.makeWritePathCaveat - The factory returning the platform's
+ * caveat on paths being written
  * @param options.toPath - Converts segments to a platform path
  * @returns The full fs exo
  */
 export const makeFsBase = ({
   makeReadFile,
   makeAccess,
+  makeWriteFile,
+  makeReaddir,
   makePathCaveat,
+  makeWritePathCaveat,
   toPath,
 }: FsPlatformOptions): FsCapability => {
   const caveat = makePathCaveat();
@@ -141,6 +167,16 @@ export const makeFsBase = ({
     }),
     access: makeCaveatedFsOperation({
       operation: makeAccess(),
+      caveat,
+      toPath,
+    }),
+    writeFile: makeCaveatedFsOperation({
+      operation: makeWriteFile(),
+      caveat: makeWritePathCaveat(),
+      toPath,
+    }),
+    readdir: makeCaveatedFsOperation({
+      operation: makeReaddir(),
       caveat,
       toPath,
     }),

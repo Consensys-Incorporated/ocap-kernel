@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `writeFile` and `readdir` to the `fs` capability. `writeFile` requires the parent directory to be canonical and refuses a file that is a symlink; `readdir` lists entries as `{ name, kind }`
+
 ## [0.2.0]
 
 ### Added

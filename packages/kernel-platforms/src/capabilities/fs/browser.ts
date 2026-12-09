@@ -5,6 +5,8 @@ import type {
   FsConfigStruct,
   PathSegments,
   ReadFile,
+  Readdir,
+  WriteFile,
 } from './types.ts';
 
 // The operations exist so the browser's exo carries the same guards as any other
@@ -15,11 +17,14 @@ const notImplemented = (name: string) => async (): Promise<never> => {
 };
 
 // Exported so the tests can build the same base the specification narrows.
-// Nothing here carries authority: both operations only throw.
+// Nothing here carries authority: every operation only throws.
 export const browserFsOptions: FsPlatformOptions = {
   makeReadFile: () => notImplemented('readFile') as unknown as ReadFile,
   makeAccess: () => notImplemented('access') as unknown as Access,
+  makeWriteFile: () => notImplemented('writeFile') as unknown as WriteFile,
+  makeReaddir: () => notImplemented('readdir') as unknown as Readdir,
   makePathCaveat: () => () => undefined,
+  makeWritePathCaveat: () => () => undefined,
   toPath: (segments: PathSegments) => `/${segments.join('/')}`,
 };
 

@@ -3,13 +3,28 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
-import { makeCanonicalPathCaveat, readFile, toPath } from './nodejs.ts';
+import {
+  makeCanonicalParentCaveat,
+  makeCanonicalPathCaveat,
+  readdir,
+  readFile,
+  toPath,
+  writeFile,
+} from './nodejs.ts';
 import { makeFsBase } from './shared.ts';
 import type { PathSegments } from './types.ts';
 
 type TestCapability = {
   readFile: (segments: PathSegments, encoding: string) => Promise<string>;
   access: (segments: PathSegments, mode?: number) => Promise<void>;
+  writeFile: (
+    segments: PathSegments,
+    data: string,
+    encoding: string,
+  ) => Promise<void>;
+  readdir: (
+    segments: PathSegments,
+  ) => Promise<{ name: string; kind: string }[]>;
 };
 
 // The configured capability narrows this base, and `narrow` forwards over
@@ -18,7 +33,10 @@ const makeCapability = (): TestCapability =>
   makeFsBase({
     makeReadFile: () => readFile as typeof fs.readFile,
     makeAccess: () => fs.access,
+    makeWriteFile: () => writeFile,
+    makeReaddir: () => readdir,
     makePathCaveat: makeCanonicalPathCaveat,
+    makeWritePathCaveat: makeCanonicalParentCaveat,
     toPath,
   }) as unknown as TestCapability;
 
@@ -96,6 +114,81 @@ describe('fs nodejs base', () => {
     await expect(
       makeCapability().readFile([...root, ...tail], 'utf8'),
     ).rejects.toThrow('contains an invalid segment');
+  });
+});
+
+describe('fs nodejs base writes', () => {
+  it('creates a file, and replaces one', async () => {
+    const { root } = await makeTree();
+    const capability = makeCapability();
+
+    await capability.writeFile([...root, 'new.txt'], 'first, longer', 'utf8');
+    await capability.writeFile([...root, 'new.txt'], 'second', 'utf8');
+
+    expect(await capability.readFile([...root, 'new.txt'], 'utf8')).toBe(
+      'second',
+    );
+  });
+
+  it.each([
+    {
+      name: 'a directory symlink',
+      tail: ['dir-link', 'new.txt'],
+      error: 'Path is not canonical',
+    },
+    { name: 'a file symlink', tail: ['file-link'], error: 'ELOOP' },
+  ])('refuses to write through $name', async ({ tail, error }) => {
+    const { root, outside } = await makeTree();
+
+    await expect(
+      makeCapability().writeFile([...root, ...tail], 'pwned', 'utf8'),
+    ).rejects.toThrow(error);
+    expect(await fs.readFile(toPath(outside), 'utf8')).toBe('outside');
+  });
+
+  it('refuses to write a directory', async () => {
+    const { root } = await makeTree();
+    await fs.mkdir(toPath([...root, 'sub']));
+
+    await expect(
+      makeCapability().writeFile([...root, 'sub'], 'x', 'utf8'),
+    ).rejects.toThrow(/EISDIR|Not a file/u);
+  });
+
+  it('lists a directory by name, with each entry kind', async () => {
+    const { root } = await makeTree();
+    await fs.mkdir(toPath([...root, 'sub']));
+
+    expect(await makeCapability().readdir(root)).toStrictEqual([
+      { name: 'dir-link', kind: 'other' },
+      { name: 'file-link', kind: 'other' },
+      { name: 'file.txt', kind: 'file' },
+      { name: 'sub', kind: 'directory' },
+    ]);
+  });
+
+  it('refuses to list through a symlink', async () => {
+    const { root } = await makeTree();
+
+    await expect(
+      makeCapability().readdir([...root, 'dir-link']),
+    ).rejects.toThrow('Path is not canonical');
+  });
+});
+
+describe('writeFile', () => {
+  it('leaves a file it was redirected to untouched', async () => {
+    const { root, outside } = await makeTree();
+    const { open } = fs;
+    const spy = vi
+      .spyOn(fs, 'open')
+      .mockImplementationOnce(async () => open(toPath(outside), 'r+'));
+
+    await expect(
+      writeFile(toPath([...root, 'file.txt']), 'pwned', 'utf8'),
+    ).rejects.toThrow('Path changed while it was opened');
+    spy.mockRestore();
+    expect(await fs.readFile(toPath(outside), 'utf8')).toBe('outside');
   });
 });
 

@@ -25,6 +25,12 @@ type Store = {
  */
 type FsExo = {
   readFile: (segments: string[], encoding: string) => Promise<string>;
+  writeFile: (
+    segments: string[],
+    data: string,
+    encoding: string,
+  ) => Promise<void>;
+  readdir: (segments: string[]) => Promise<{ name: string; kind: string }[]>;
 };
 
 declare const fs: object;
@@ -199,6 +205,19 @@ export function buildRootObject() {
     probeFs: async (segments: string[]) =>
       probe(
         async () => (await E(fs as FsExo).readFile(segments, 'utf8')).length,
+      ),
+
+    probeFsWrite: async (segments: string[], data: string) =>
+      probe(async () => {
+        await E(fs as FsExo).writeFile(segments, data, 'utf8');
+        return E(fs as FsExo).readFile(segments, 'utf8');
+      }),
+
+    probeFsList: async (segments: string[]) =>
+      probe(async () =>
+        (await E(fs as FsExo).readdir(segments))
+          .map(({ name, kind }) => `${name}:${kind}`)
+          .join(','),
       ),
 
     probeHttp: async (host: string[], path: string[], options: HttpOptions) =>

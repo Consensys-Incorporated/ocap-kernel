@@ -18,7 +18,10 @@ describe('fs types', () => {
       },
       {
         name: 'config with every method',
-        config: { root: ['root'], methods: ['readFile', 'access'] },
+        config: {
+          root: ['root'],
+          methods: ['readFile', 'access', 'writeFile', 'readdir'],
+        },
       },
       {
         name: 'config with an empty method list',
@@ -36,7 +39,7 @@ describe('fs types', () => {
       { name: 'config with an empty root', config: { root: [] } },
       {
         name: 'config with an unknown method',
-        config: { root: ['root'], methods: ['writeFile'] },
+        config: { root: ['root'], methods: ['unlink'] },
       },
       {
         name: 'config with a non-array methods',

@@ -14,6 +14,8 @@ import {
 import type {
   ReadFile,
   Access,
+  WriteFile,
+  Readdir,
   SegmentsCaveat,
   FsCapability,
 } from './types.ts';
@@ -104,18 +106,27 @@ describe('makeFsBase', () => {
   const createMockBase = () => {
     const mockReadFile: ReadFile = vi.fn();
     const mockAccess: Access = vi.fn();
+    const mockWriteFile: WriteFile = vi.fn();
+    const mockReaddir: Readdir = vi.fn();
     const mockPathCaveat: SegmentsCaveat = vi.fn();
+    const mockWritePathCaveat: SegmentsCaveat = vi.fn();
 
     return {
       base: makeFsBase({
         makeReadFile: () => mockReadFile,
         makeAccess: () => mockAccess,
+        makeWriteFile: () => mockWriteFile,
+        makeReaddir: () => mockReaddir,
         makePathCaveat: () => mockPathCaveat,
+        makeWritePathCaveat: () => mockWritePathCaveat,
         toPath,
       }) as unknown as Record<string, CallableFunction>,
       mockReadFile,
       mockAccess,
+      mockWriteFile,
+      mockReaddir,
       mockPathCaveat,
+      mockWritePathCaveat,
     };
   };
 
@@ -141,7 +152,7 @@ describe('makeFsBase', () => {
 
     expect(
       guardedMethodNames(base as unknown as FsCapability).sort(),
-    ).toStrictEqual(['access', 'readFile']);
+    ).toStrictEqual(['access', 'readFile', 'readdir', 'writeFile']);
   });
 
   it('guards a path as a string array', () => {
@@ -163,6 +174,35 @@ describe('makeFsBase', () => {
     );
     expect(mockPathCaveat).toHaveBeenCalledWith(['root', 'file.txt']);
     expect(mockReadFile).toHaveBeenCalledWith('/root/file.txt', 'utf8');
+  });
+
+  it('checks a written path with the write caveat', async () => {
+    const { base, mockWriteFile, mockPathCaveat, mockWritePathCaveat } =
+      createMockBase();
+
+    await base.writeFile?.(['root', 'new.txt'], 'hello', 'utf8');
+
+    expect({
+      writeCaveat: vi.mocked(mockWritePathCaveat).mock.calls,
+      readCaveat: vi.mocked(mockPathCaveat).mock.calls,
+      write: vi.mocked(mockWriteFile).mock.calls,
+    }).toStrictEqual({
+      writeCaveat: [[['root', 'new.txt']]],
+      readCaveat: [],
+      write: [['/root/new.txt', 'hello', 'utf8']],
+    });
+  });
+
+  it('lists a directory through the caveat', async () => {
+    const { base, mockReaddir, mockPathCaveat } = createMockBase();
+    vi.mocked(mockReaddir).mockResolvedValue(
+      harden([{ name: 'a.txt', kind: 'file' as const }]),
+    );
+
+    expect(await base.readdir?.(['root'])).toStrictEqual([
+      { name: 'a.txt', kind: 'file' },
+    ]);
+    expect(mockPathCaveat).toHaveBeenCalledWith(['root']);
   });
 
   // `pathUnder` matches segment by segment and cannot see inside one, so a
@@ -187,7 +227,10 @@ describe('makeFsSpecification', () => {
   const specification = makeFsSpecification({
     makeReadFile: () => vi.fn() as unknown as ReadFile,
     makeAccess: () => vi.fn() as unknown as Access,
+    makeWriteFile: () => vi.fn() as unknown as WriteFile,
+    makeReaddir: () => vi.fn() as unknown as Readdir,
     makePathCaveat: () => vi.fn(),
+    makeWritePathCaveat: () => vi.fn(),
     toPath,
   });
 
