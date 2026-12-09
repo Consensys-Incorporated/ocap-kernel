@@ -733,16 +733,17 @@ export class Kernel {
     filter?: AccountabilityRecordFilter,
   ): Promise<AccountabilityExport> {
     assert(filter ?? {}, AccountabilityRecordFilterStruct);
-    const payload = await this.#kernelQueue.enqueueInbox(
+    const { incarnationId, ...payload } = await this.#kernelQueue.enqueueInbox(
       'export accountability records',
       async () =>
         attempt(() => ({
           filter: filter ?? {},
           records: this.#kernelStore.getAccountabilityRecords(filter),
           attestations: this.#kernelStore.getAttestations(),
+          incarnationId: this.#kernelStore.getIncarnationId(),
         })),
     );
-    return this.#signer.sign(payload);
+    return this.#signer.sign(payload, { incarnationId });
   }
 
   /**
