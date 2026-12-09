@@ -847,8 +847,13 @@ describe('Kernel', () => {
         mockKernelDatabase,
       );
       const clearSpy = vi.spyOn(mockKernelDatabase, 'clear');
+      const before = mockKernelDatabase.kernelKVStore.get('incarnationId');
       await kernel.clearStorage();
       expect(clearSpy).toHaveBeenCalledOnce();
+      // A cleared store is a new incarnation, and one that can still sign.
+      expect(mockKernelDatabase.kernelKVStore.get('incarnationId')).not.toBe(
+        before,
+      );
     });
   });
 
