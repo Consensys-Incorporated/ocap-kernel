@@ -362,7 +362,7 @@ export async function handleDaemonRecordsExport(
     ended = true;
   } finally {
     await sink?.close();
-    if (!ended && out !== undefined && summary.pages > 0) {
+    if (!ended && out !== undefined && sink !== undefined) {
       process.stderr.write(`${out} is incomplete.\n`);
     }
   }

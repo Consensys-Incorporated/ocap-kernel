@@ -524,6 +524,8 @@ describe('handleDaemonRecordsExport', () => {
     [
       'the daemon refuses a later page',
       () => vi.mocked(sendCommand).mockResolvedValueOnce(refusal),
+      () => undefined,
+      `[\n${JSON.stringify(first, null, 2)}`,
       'Error: Kernel run loop died (code -32603)\n',
       undefined,
     ],
@@ -533,15 +535,27 @@ describe('handleDaemonRecordsExport', () => {
         vi
           .mocked(sendCommand)
           .mockRejectedValueOnce(new Error('Timeout waiting for response')),
+      () => undefined,
+      `[\n${JSON.stringify(first, null, 2)}`,
       '',
       'Timeout waiting for response',
     ],
+    [
+      "the first page's write fails",
+      () => undefined,
+      (file: ReturnType<typeof makeFile>) =>
+        file.write.mockRejectedValueOnce(new Error('ENOSPC: no space left')),
+      `[\n${JSON.stringify(first, null, 2)}`,
+      '',
+      'ENOSPC: no space left',
+    ],
   ])(
     'leaves the file unterminated and says so when %s',
-    async (_what, failLater, printed, thrown) => {
+    async (_what, failLater, failWrite, written, printed, thrown) => {
       vi.mocked(sendCommand).mockResolvedValueOnce(success(first));
       failLater();
       const file = makeFile();
+      failWrite(file);
       vi.mocked(open).mockResolvedValueOnce(file as never);
       const outcome = await handleDaemonRecordsExport(socketPath, {
         filter: {},
@@ -557,7 +571,7 @@ describe('handleDaemonRecordsExport', () => {
         stderr,
       }).toStrictEqual({
         outcome: thrown,
-        written: `[\n${JSON.stringify(first, null, 2)}`,
+        written,
         closed: 1,
         stderr: `${printed}/tmp/records.json is incomplete.\n`,
       });
