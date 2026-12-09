@@ -851,6 +851,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: null },
         );
       });
 
@@ -889,9 +890,11 @@ describe('KernelRouter', () => {
 
           await kernelRouter.deliver(sendItem);
 
-          expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(endpointId, [
-            ['kp1', true, makeKernelError('DELIVERY_FAILED', detail)],
-          ]);
+          expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
+            endpointId,
+            [['kp1', true, makeKernelError('DELIVERY_FAILED', detail)]],
+            { trace: null },
+          );
           expect(kernelStore.recordDelivery).not.toHaveBeenCalled();
           expect(kernelStore.recordConveyance).not.toHaveBeenCalled();
         },

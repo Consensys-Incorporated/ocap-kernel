@@ -309,11 +309,13 @@ export class KernelRouter {
    * @param endpointId - The endpoint that was to have decided it.
    * @param kpid - The result promise.
    * @param failure - Why the message could not be delivered.
+   * @param trace - The trace to reject it on, or none.
    */
   #rejectResultIfPending(
     endpointId: EndpointId,
     kpid: KRef,
     failure: CapData<KRef>,
+    trace: TraceContext | null,
   ): void {
     const { state } = this.#kernelStore.getKernelPromise(kpid);
     if (state !== 'unresolved') {
@@ -324,7 +326,9 @@ export class KernelRouter {
       );
       return;
     }
-    this.#kernelQueue.resolvePromises(endpointId, [[kpid, true, failure]]);
+    this.#kernelQueue.resolvePromises(endpointId, [[kpid, true, failure]], {
+      trace,
+    });
   }
 
   /**
@@ -381,16 +385,22 @@ export class KernelRouter {
           // yet cleaned up). Treat the same as a splat.
           if (message.result) {
             const promise = this.#kernelStore.getKernelPromise(message.result);
-            this.#kernelQueue.resolvePromises(promise.decider, [
+            this.#kernelQueue.resolvePromises(
+              promise.decider,
               [
-                message.result,
-                true,
-                makeKernelError(
-                  'ENDPOINT_UNREACHABLE',
-                  'Target endpoint is unreachable (terminated or disconnected)',
-                ),
+                [
+                  message.result,
+                  true,
+                  makeKernelError(
+                    'ENDPOINT_UNREACHABLE',
+                    'Target endpoint is unreachable (terminated or disconnected)',
+                  ),
+                ],
               ],
-            ]);
+              // The send's own trace, not one this delivery was to start: a
+              // delivery that did not happen leaves no record to head it.
+              { trace: nextHop(item.trace) ?? null },
+            );
             this.#kernelStore.decrementRefCount(
               message.result,
               'deliver|splat|result',
@@ -458,6 +468,7 @@ export class KernelRouter {
               eid,
               message.result,
               makeKernelError('DELIVERY_FAILED', capReasonText(detail)),
+              nextHop(item.trace) ?? null,
             );
           }
         }
