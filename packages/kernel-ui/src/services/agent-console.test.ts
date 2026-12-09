@@ -104,7 +104,7 @@ describe('ensureConsole', () => {
   it('reuses the console it launched before, while it runs', async () => {
     const { callKernelMethod, calls } = makeKernel({}, ['s1']);
     const storage = makeStorage({
-      'ocap.agentConsole.console.v2': JSON.stringify({
+      'ocap.agentConsole.console.v3': JSON.stringify({
         subclusterId: 's1',
         rootKref: 'ko1',
       }),
@@ -119,7 +119,7 @@ describe('ensureConsole', () => {
   it('launches a console, and remembers it, when the one before is gone', async () => {
     const { callKernelMethod, calls } = makeKernel({}, []);
     const storage = makeStorage({
-      'ocap.agentConsole.console.v2': JSON.stringify({
+      'ocap.agentConsole.console.v3': JSON.stringify({
         subclusterId: 's1',
         rootKref: 'ko1',
       }),
@@ -130,7 +130,7 @@ describe('ensureConsole', () => {
     );
     expect({
       calls,
-      remembered: readStored(storage, 'ocap.agentConsole.console.v2'),
+      remembered: readStored(storage, 'ocap.agentConsole.console.v3'),
     }).toStrictEqual({
       calls: [
         ['getStatus', []],

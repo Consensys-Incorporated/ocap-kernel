@@ -37,7 +37,7 @@ export type PanelStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 // Versioned, so that after a change to the console vat's interface the
 // panel launches a new console rather than reuse one that predates it.
-const CONSOLE_KEY = 'ocap.agentConsole.console.v2';
+const CONSOLE_KEY = 'ocap.agentConsole.console.v3';
 
 /**
  * @param storage - The store.
