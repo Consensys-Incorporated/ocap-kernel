@@ -943,14 +943,11 @@ export const KernelStatusStruct = type({
       subclusterId: SubclusterIdStruct,
     }),
   ),
-  // Required, in the type as well as on the wire. `exactOptional` would make the
-  // type say "may be absent" while validation still demanded the key, since
-  // `exactOptional` only permits an absent key inside `object()` and this is a
-  // `type()`. `optional` would agree with the type but cannot be used: it widens
-  // the inferred property to `| undefined`, and `KernelStatus` is an RPC result,
-  // so it must satisfy `Json`. Required is the only self-consistent option — at
-  // the cost that a reply from a kernel predating this field fails validation
-  // outright, which `remoteComms` already implies for older kernels too.
+  // Required, in the type as well as on the wire, so that a reply from a
+  // kernel predating this field fails validation rather than reading as a
+  // kernel with no run loop state to report. `optional` would widen the
+  // inferred property to `| undefined`, which `KernelStatus`, an RPC result
+  // that must satisfy `Json`, cannot carry.
   runLoop: RunLoopStatusStruct,
   /** How many accountability records the kernel holds, and how many it keeps. */
   accountability: exactOptional(
