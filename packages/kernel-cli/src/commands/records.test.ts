@@ -6,6 +6,7 @@ import type {
 import type { Json, JsonRpcSuccess } from '@metamask/utils';
 import { open } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 import { sendCommand } from './daemon-client.ts';
 import {
@@ -377,11 +378,11 @@ describe('handleDaemonRecordsExport', () => {
    */
   const makeFile = (): {
     chmod: ReturnType<typeof vi.fn>;
-    write: ReturnType<typeof vi.fn>;
+    write: Mock<(chunk: Buffer) => Promise<{ bytesWritten: number }>>;
     close: ReturnType<typeof vi.fn>;
   } => ({
     chmod: vi.fn(async () => undefined),
-    write: vi.fn(async () => undefined),
+    write: vi.fn(async (chunk: Buffer) => ({ bytesWritten: chunk.length })),
     close: vi.fn(async () => undefined),
   });
 
@@ -400,7 +401,7 @@ describe('handleDaemonRecordsExport', () => {
     );
     expect({
       chmod: file.chmod.mock.calls,
-      written: file.write.mock.calls.map(([text]) => text).join(''),
+      written: file.write.mock.calls.map(([chunk]) => String(chunk)).join(''),
       closed: file.close.mock.calls.length,
       stdout,
       stderr,
@@ -425,13 +426,35 @@ describe('handleDaemonRecordsExport', () => {
       out: '/tmp/records.json',
     });
     expect({
-      written: file.write.mock.calls.map(([text]) => text).join(''),
+      written: file.write.mock.calls.map(([chunk]) => String(chunk)).join(''),
       stderr,
     }).toStrictEqual({
       written: `[\n${JSON.stringify(first, null, 2)},\n${JSON.stringify(second, null, 2)}\n]\n`,
       stderr:
         'Wrote 2 records and 0 attestations in 2 pages, signed by 12D3KooWPeer, to /tmp/records.json\n',
     });
+  });
+
+  it('writes the rest of a page a short write left', async () => {
+    vi.mocked(sendCommand).mockResolvedValueOnce(success(whole));
+    const file = makeFile();
+    file.write.mockImplementationOnce(async (chunk: Buffer) => ({
+      bytesWritten: Math.floor(chunk.length / 2),
+    }));
+    vi.mocked(open).mockResolvedValueOnce(file as never);
+    await handleDaemonRecordsExport(socketPath, {
+      filter: { kind: 'delivery' },
+      out: '/tmp/records.json',
+    });
+    expect(file.write.mock.calls.map(([chunk]) => String(chunk))).toStrictEqual(
+      [
+        `[\n${JSON.stringify(whole, null, 2)}`,
+        `[\n${JSON.stringify(whole, null, 2)}`.slice(
+          Math.floor(`[\n${JSON.stringify(whole, null, 2)}`.length / 2),
+        ),
+        '\n]\n',
+      ],
+    );
   });
 
   it('leaves a file that exists alone unless told to replace it, for its owner only', async () => {
@@ -529,7 +552,7 @@ describe('handleDaemonRecordsExport', () => {
       );
       expect({
         outcome,
-        written: file.write.mock.calls.map(([text]) => text).join(''),
+        written: file.write.mock.calls.map(([chunk]) => String(chunk)).join(''),
         closed: file.close.mock.calls.length,
         stderr,
       }).toStrictEqual({

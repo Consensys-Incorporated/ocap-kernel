@@ -268,13 +268,17 @@ async function openExportSink(
   // Readable by the owner only, as the records are under `$OCAP_HOME`;
   // the mode given on opening applies only to a file made then.
   await file.chmod(0o600);
+  // A write may be short, on a pipe or a slow disk; every byte goes.
+  const writeAll = async (chunk: string): Promise<void> => {
+    let pending = Buffer.from(chunk, 'utf8');
+    while (pending.length > 0) {
+      const { bytesWritten } = await file.write(pending);
+      pending = pending.subarray(bytesWritten);
+    }
+  };
   return harden({
-    write: async (page) => {
-      await file.write(text(page));
-    },
-    end: async () => {
-      await file.write('\n]\n');
-    },
+    write: async (page) => writeAll(text(page)),
+    end: async () => writeAll('\n]\n'),
     close: async () => file.close(),
   });
 }
