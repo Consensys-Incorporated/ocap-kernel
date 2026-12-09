@@ -1,5 +1,5 @@
 import type { CapData } from '@endo/marshal';
-import { VatNotFoundError } from '@metamask/kernel-errors';
+import { VatNotFoundError } from '@consensys/kernel-errors';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock, MockInstance } from 'vitest';
 
@@ -37,15 +37,19 @@ describe('KernelRouter', () => {
   let getEndpoint: (endpointId: EndpointId) => EndpointHandle;
   let endpointHandle: EndpointHandle;
   let kernelRouter: KernelRouter;
+  let mockInvokeKernelService: Mock<
+    (
+      target: KRef,
+      message: KernelMessage,
+      sender: Sender,
+    ) => CrankResult['afterCommit']
+  >;
   let mockRestartVat: Mock<(vatId: VatId) => Promise<CrankResult | undefined>>;
   let mockTerminateVat: Mock<
     (vatId: VatId, reason?: CapData<KRef>) => Promise<CrankResult | undefined>
   >;
   let mockApplyIncarnationChange: Mock<
     (item: RunQueueItemPeerIncarnation) => CrankResult
-  >;
-  let mockInvokeKernelService: Mock<
-    (target: KRef, message: KernelMessage, sender: Sender) => void
   >;
 
   beforeEach(() => {
@@ -262,26 +266,30 @@ describe('KernelRouter', () => {
         expect(kernelStore.recordConveyance).not.toHaveBeenCalled();
       });
 
-      it('passes the sender to a kernel service', async () => {
+      it("passes the sender to a kernel service and returns its call as the crank's afterCommit", async () => {
         const target = asKRef('ko123');
+        const afterCommit = async (): Promise<void> => undefined;
+        mockInvokeKernelService.mockReturnValueOnce(afterCommit);
         (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
           'kernel',
         );
         const message: KernelMessage = {
           methargs: { body: 'method args', slots: [] },
+          result: null,
         };
-        await kernelRouter.deliver({
+        const result = await kernelRouter.deliver({
           type: 'send',
           target,
           message,
           sender: asVatId('v2'),
           cause: 3,
         });
-        expect(mockInvokeKernelService).toHaveBeenCalledWith(
+        expect(mockInvokeKernelService).toHaveBeenCalledExactlyOnceWith(
           target,
           message,
           'v2',
         );
+        expect(result).toStrictEqual({ didDelivery: 'kernel', afterCommit });
       });
 
       it('splats a message when target is revoked and returns undefined', async () => {
@@ -1464,22 +1472,70 @@ describe('KernelRouter', () => {
       );
     });
 
-    it.each(['v1', 'r1'] as EndpointId[])(
-      'rethrows a GC delivery that %s fails',
-      async (endpointId) => {
-        (
-          endpointHandle.deliverRetireImports as unknown as MockInstance
-        ).mockRejectedValue(new Error('disk I/O error'));
-
-        await expect(
-          kernelRouter.deliver({
+    describe('a notify, GC action or reap its endpoint throws on', () => {
+      const items = [
+        [
+          'notify',
+          'deliverNotify',
+          (endpointId: EndpointId): RunQueueItem => makeLiveNotify(endpointId),
+        ],
+        [
+          'retireImports',
+          'deliverRetireImports',
+          (endpointId: EndpointId): RunQueueItem => ({
             type: 'retireImports',
             endpointId,
             krefs: [asKRef('ko1')],
           }),
-        ).rejects.toThrow('disk I/O error');
-      },
-    );
+        ],
+        [
+          'bringOutYourDead',
+          'deliverBringOutYourDead',
+          (endpointId: EndpointId): RunQueueItem => ({
+            type: 'bringOutYourDead',
+            endpointId,
+          }),
+        ],
+      ] as const;
+
+      it.each(items)(
+        'drops a %s a remote throws on',
+        async (_what, deliverMethod, makeItem) => {
+          const endpointId = asRemoteId('r1');
+          (
+            endpointHandle[deliverMethod] as unknown as MockInstance
+          ).mockRejectedValueOnce(new RangeError('Invalid string length'));
+
+          expect(
+            await kernelRouter.deliver(makeItem(endpointId)),
+          ).toStrictEqual({ didDelivery: endpointId });
+        },
+      );
+
+      it.each([
+        { what: "a vat's failure", endpointId: v1, failure: new Error('bug') },
+        {
+          what: "a remote's store fault",
+          endpointId: asRemoteId('r1'),
+          failure: makeStoreFault(),
+        },
+      ])(
+        'throws $what, for the run loop to roll back',
+        async ({ endpointId, failure }) => {
+          (
+            endpointHandle.deliverRetireImports as unknown as MockInstance
+          ).mockRejectedValueOnce(failure);
+
+          await expect(
+            kernelRouter.deliver({
+              type: 'retireImports',
+              endpointId,
+              krefs: [asKRef('ko1')],
+            }),
+          ).rejects.toBe(failure);
+        },
+      );
+    });
 
     describe('a vat lost while a delivery is in flight', () => {
       const endpointId = 'v2' as EndpointId;
@@ -1585,6 +1641,24 @@ describe('KernelRouter', () => {
         ).rejects.toThrow('kernel fault');
       });
 
+      it('still throws a store fault in a delivery whose vat dies under it', async () => {
+        const storeFault = makeStoreFault();
+        (
+          endpointHandle.deliverBringOutYourDead as unknown as MockInstance
+        ).mockImplementationOnce(async () => {
+          (getEndpoint as unknown as MockInstance).mockImplementation(
+            (requested: EndpointId) => {
+              throw new VatNotFoundError(requested as VatId);
+            },
+          );
+          throw storeFault;
+        });
+
+        await expect(
+          kernelRouter.deliver({ type: 'bringOutYourDead', endpointId }),
+        ).rejects.toBe(storeFault);
+      });
+
       it('still throws when looking the vat up fails for another reason', async () => {
         (
           endpointHandle.deliverBringOutYourDead as unknown as MockInstance
@@ -1600,7 +1674,7 @@ describe('KernelRouter', () => {
         ).rejects.toThrow('store fault');
       });
 
-      it('still throws for a remote', async () => {
+      it('does not terminate a remote whose delivery throws', async () => {
         (
           endpointHandle.deliverNotify as unknown as MockInstance
         ).mockImplementationOnce(async () => {
@@ -1612,9 +1686,9 @@ describe('KernelRouter', () => {
           throw new Error('transport failed');
         });
 
-        await expect(
-          kernelRouter.deliver(makeLiveNotify('r1' as EndpointId)),
-        ).rejects.toThrow('transport failed');
+        expect(
+          await kernelRouter.deliver(makeLiveNotify('r1' as EndpointId)),
+        ).toStrictEqual({ didDelivery: 'r1' });
       });
     });
 

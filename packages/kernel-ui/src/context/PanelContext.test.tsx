@@ -1,7 +1,7 @@
 import { waitFor, renderHook } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('@metamask/kernel-utils', () => ({
+vi.mock('@consensys/kernel-utils', () => ({
   stringify: JSON.stringify,
 }));
 

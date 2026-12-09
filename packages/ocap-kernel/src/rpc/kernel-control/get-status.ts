@@ -1,5 +1,5 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
-import { EmptyJsonArray } from '@metamask/kernel-utils';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
+import { EmptyJsonArray } from '@consensys/kernel-utils';
 
 import type { Kernel } from '../../Kernel.ts';
 import type { KernelStatus } from '../../types.ts';

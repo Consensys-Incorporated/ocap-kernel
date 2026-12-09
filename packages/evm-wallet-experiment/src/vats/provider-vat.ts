@@ -1,8 +1,8 @@
-import { makeFetch } from '@metamask/kernel-platforms';
-import type { HttpCapability } from '@metamask/kernel-platforms';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Logger } from '@metamask/logger';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeFetch } from '@consensys/kernel-platforms';
+import type { HttpCapability } from '@consensys/kernel-platforms';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Logger } from '@consensys/logger';
+import type { Baggage } from '@consensys/ocap-kernel';
 import { encodeAbiParameters, parseAbiParameters } from 'viem';
 
 import { makeBundlerClient } from '../lib/bundler-client.ts';

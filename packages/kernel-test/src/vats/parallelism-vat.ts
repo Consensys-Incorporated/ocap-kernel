@@ -1,4 +1,4 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 /**
  * Build a vat that spends time in two ways: computing, which holds its

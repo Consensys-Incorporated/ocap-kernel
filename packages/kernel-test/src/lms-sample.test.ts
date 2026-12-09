@@ -1,11 +1,11 @@
 import {
   LANGUAGE_MODEL_SERVICE_NAME,
   makeKernelLanguageModelService,
-} from '@metamask/kernel-language-model-service';
-import { makeMockSample } from '@metamask/kernel-language-model-service/test-utils';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { waitUntilQuiescent } from '@metamask/kernel-utils';
-import type { LogEntry } from '@metamask/logger';
+} from '@consensys/kernel-language-model-service';
+import { makeMockSample } from '@consensys/kernel-language-model-service/test-utils';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import type { LogEntry } from '@consensys/logger';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

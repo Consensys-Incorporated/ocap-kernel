@@ -2,8 +2,8 @@ import { E } from '@endo/eventual-send';
 import { makeExo } from '@endo/exo';
 import { M } from '@endo/patterns';
 import type { Pattern } from '@endo/patterns';
-import { join, narrow, pathUnder } from '@metamask/kernel-utils';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { join, narrow, pathUnder } from '@consensys/kernel-utils';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { describe, expect, it } from 'vitest';
 
 // These call `narrow` and `join` directly, under the real lockdown this

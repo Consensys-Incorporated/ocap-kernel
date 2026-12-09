@@ -1,7 +1,7 @@
 import { makePromiseKit } from '@endo/promise-kit';
-import { makeCounter, stringify } from '@metamask/kernel-utils';
-import type { PromiseCallbacks } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { makeCounter, stringify } from '@consensys/kernel-utils';
+import type { PromiseCallbacks } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { assert as assertStruct } from '@metamask/superstruct';
 import type { StructError } from '@metamask/superstruct';
 import { isJsonRpcFailure, isJsonRpcSuccess } from '@metamask/utils';

@@ -1,4 +1,4 @@
-import { assertSupportedPlatform } from '@metamask/kernel-node-runtime/daemon';
+import { assertSupportedPlatform } from '@consensys/kernel-node-runtime/daemon';
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { pingDaemon } from './daemon-client.ts';
 import { ensureDaemon } from './daemon-spawn.ts';
 
-vi.mock('@metamask/kernel-node-runtime/daemon', () => ({
+vi.mock('@consensys/kernel-node-runtime/daemon', () => ({
   assertSupportedPlatform: vi.fn(),
 }));
 

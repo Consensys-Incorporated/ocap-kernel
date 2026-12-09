@@ -11,59 +11,59 @@
      * declarations, whose branded types do not match those in `src`.
      */
     "paths": {
-      "@metamask/kernel-language-model-service/ollama/nodejs": [
+      "@consensys/kernel-language-model-service/ollama/nodejs": [
         "./packages/kernel-language-model-service/src/ollama/nodejs.ts"
       ],
-      "@metamask/kernel-language-model-service/open-v1/nodejs": [
+      "@consensys/kernel-language-model-service/open-v1/nodejs": [
         "./packages/kernel-language-model-service/src/open-v1/nodejs.ts"
       ],
-      "@metamask/kernel-language-model-service/test-utils": [
+      "@consensys/kernel-language-model-service/test-utils": [
         "./packages/kernel-language-model-service/src/test-utils/index.ts"
       ],
-      "@metamask/kernel-language-model-service/utils/parse-tool-arguments": [
+      "@consensys/kernel-language-model-service/utils/parse-tool-arguments": [
         "./packages/kernel-language-model-service/src/utils/parse-tool-arguments.ts"
       ],
-      "@metamask/kernel-node-runtime/daemon": [
+      "@consensys/kernel-node-runtime/daemon": [
         "./packages/kernel-node-runtime/src/daemon/index.ts"
       ],
-      "@metamask/kernel-platforms/browser": [
+      "@consensys/kernel-platforms/browser": [
         "./packages/kernel-platforms/src/browser.ts"
       ],
-      "@metamask/kernel-platforms/nodejs": [
+      "@consensys/kernel-platforms/nodejs": [
         "./packages/kernel-platforms/src/nodejs.ts"
       ],
-      "@metamask/kernel-shims/*": ["./packages/kernel-shims/src/*.js"],
-      "@metamask/kernel-store/sqlite/nodejs": [
+      "@consensys/kernel-shims/*": ["./packages/kernel-shims/src/*.js"],
+      "@consensys/kernel-store/sqlite/nodejs": [
         "./packages/kernel-store/src/sqlite/nodejs.ts"
       ],
-      "@metamask/kernel-store/sqlite/wasm": [
+      "@consensys/kernel-store/sqlite/wasm": [
         "./packages/kernel-store/src/sqlite/wasm.ts"
       ],
-      "@metamask/kernel-utils/described": [
+      "@consensys/kernel-utils/described": [
         "./packages/kernel-utils/src/described.ts"
       ],
-      "@metamask/kernel-utils/discoverable": [
+      "@consensys/kernel-utils/discoverable": [
         "./packages/kernel-utils/src/discoverable.ts"
       ],
-      "@metamask/kernel-utils/exo": ["./packages/kernel-utils/src/exo.ts"],
-      "@metamask/kernel-utils/json-schema-to-struct": [
+      "@consensys/kernel-utils/exo": ["./packages/kernel-utils/src/exo.ts"],
+      "@consensys/kernel-utils/json-schema-to-struct": [
         "./packages/kernel-utils/src/json-schema-to-struct.ts"
       ],
-      "@metamask/kernel-utils/libp2p": [
+      "@consensys/kernel-utils/libp2p": [
         "./packages/kernel-utils/src/libp2p-relay.ts"
       ],
-      "@metamask/kernel-utils/nodejs": [
+      "@consensys/kernel-utils/nodejs": [
         "./packages/kernel-utils/src/nodejs/index.ts"
       ],
-      "@metamask/kernel-utils/vite-plugins": [
+      "@consensys/kernel-utils/vite-plugins": [
         "./packages/kernel-utils/src/vite-plugins/index.ts"
       ],
-      "@metamask/logger/file-transport": [
+      "@consensys/logger/file-transport": [
         "./packages/logger/src/file-transport.ts"
       ],
-      "@metamask/ocap-kernel/rpc": ["./packages/ocap-kernel/src/rpc/index.ts"],
-      "@metamask/streams/browser": ["./packages/streams/src/browser/index.ts"],
-      "@metamask/*": ["./packages/*/src"],
+      "@consensys/ocap-kernel/rpc": ["./packages/ocap-kernel/src/rpc/index.ts"],
+      "@consensys/streams/browser": ["./packages/streams/src/browser/index.ts"],
+      "@consensys/*": ["./packages/*/src"],
       "@ocap/kernel-agents/agent": ["./packages/kernel-agents/src/agent.ts"],
       "@ocap/kernel-agents/capabilities/*": [
         "./packages/kernel-agents/src/capabilities/*"
@@ -73,6 +73,9 @@
       ],
       "@ocap/kernel-agents/json": [
         "./packages/kernel-agents/src/strategies/json-agent.ts"
+      ],
+      "@ocap/kernel-agents/repl": [
+        "./packages/kernel-agents/src/strategies/repl-agent.ts"
       ],
       "@ocap/kernel-agents/test-utils": [
         "./packages/kernel-agents/src/test-utils.ts"

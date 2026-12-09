@@ -4,7 +4,7 @@
  * @module bip39
  */
 
-import { toHex } from '@metamask/kernel-utils';
+import { toHex } from '@consensys/kernel-utils';
 import {
   generateMnemonic as generateMnemonicInternal,
   mnemonicToSeed as mnemonicToSeedInternal,

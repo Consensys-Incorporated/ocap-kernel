@@ -1,4 +1,4 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { assert } from '@metamask/superstruct';
 
 import { TrackOptionsStruct } from './types.ts';

@@ -1,6 +1,6 @@
 import { E } from '@endo/eventual-send';
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Baggage } from '@metamask/ocap-kernel';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Baggage } from '@consensys/ocap-kernel';
 
 /**
  * Build function for MaaS consumer.

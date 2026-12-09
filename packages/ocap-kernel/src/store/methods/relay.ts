@@ -1,6 +1,6 @@
 import { Fail } from '@endo/errors';
-import type { KVStore } from '@metamask/kernel-store';
-import type { Logger } from '@metamask/logger';
+import type { KVStore } from '@consensys/kernel-store';
+import type { Logger } from '@consensys/logger';
 import { assert } from '@metamask/superstruct';
 
 import type { RelayEntry } from '../types.ts';

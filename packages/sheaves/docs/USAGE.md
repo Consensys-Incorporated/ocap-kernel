@@ -8,7 +8,7 @@ policy as a placeholder:
 
 ```ts
 import { M } from '@endo/patterns';
-import { sheafify, makeSection, noopPolicy } from '@metamask/sheaves';
+import { sheafify, makeSection, noopPolicy } from '@consensys/sheaves';
 
 const priceGuard = M.interface('PriceService', {
   getPrice: M.callWhen(M.await(M.string())).returns(M.await(M.number())),
@@ -41,8 +41,8 @@ The idiomatic pattern is a generator that `yield*`s candidates filtered by
 metadata, expressing priority tiers in source order:
 
 ```ts
-import { sheafify, constant } from '@metamask/sheaves';
-import type { Policy } from '@metamask/sheaves';
+import { sheafify, constant } from '@consensys/sheaves';
+import type { Policy } from '@consensys/sheaves';
 
 type WalletMeta = { mode: 'fast' | 'reliable' };
 
@@ -70,7 +70,7 @@ the policy can adapt before yielding the next candidate.
 Use the `constant` or `callable` helpers to build metadata specs:
 
 ```ts
-import { constant, callable } from '@metamask/sheaves';
+import { constant, callable } from '@consensys/sheaves';
 
 // static value known at construction time
 constant({ mode: 'fast' });
@@ -89,7 +89,7 @@ advertise capability to a third party. It requires a `schema` map describing
 each method:
 
 ```ts
-import type { MethodSchema } from '@metamask/kernel-utils';
+import type { MethodSchema } from '@consensys/kernel-utils';
 
 const schema: Record<string, MethodSchema> = {
   getPrice: { description: 'Get the current price of a token.' },
@@ -110,7 +110,7 @@ guard isn't known until after `sheafify` runs, compute the union with
 `collectSheafGuard` and pass it in:
 
 ```ts
-import { collectSheafGuard } from '@metamask/sheaves';
+import { collectSheafGuard } from '@consensys/sheaves';
 
 const guard = collectSheafGuard(
   'Wallet',
@@ -126,7 +126,7 @@ the remote's guard once at construction and forwarding all calls via `E()`.
 This lets you mix local sections and remote capabilities in the same sheaf:
 
 ```ts
-import { makeSection, makeRemoteSection, constant } from '@metamask/sheaves';
+import { makeSection, makeRemoteSection, constant } from '@consensys/sheaves';
 
 const remoteProvider = await makeRemoteSection(
   'RemoteWallet', // name for the wrapper section
@@ -142,7 +142,7 @@ const sheaf = sheafify({
 
 ## Policy composition
 
-`@metamask/sheaves` exports helpers for building policies from composable
+`@consensys/sheaves` exports helpers for building policies from composable
 parts, useful when policy logic would otherwise be duplicated across callers:
 
 ```ts
@@ -151,7 +151,7 @@ import {
   withFilter,
   withRanking,
   fallthrough,
-} from '@metamask/sheaves';
+} from '@consensys/sheaves';
 ```
 
 - **`withRanking(comparator)(inner)`** — sort candidates by comparator before

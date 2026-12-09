@@ -1,7 +1,7 @@
 import type { VatOneResolution } from '@agoric/swingset-liveslots';
 import type { CapData } from '@endo/marshal';
-import { VatNotFoundError } from '@metamask/kernel-errors';
-import { Logger } from '@metamask/logger';
+import { VatNotFoundError } from '@consensys/kernel-errors';
+import { Logger } from '@consensys/logger';
 
 import { KernelQueue } from './KernelQueue.ts';
 import { kmethodName, makeKernelError } from './liveslots/kernel-marshal.ts';
@@ -56,7 +56,7 @@ type KernelRouterOptions = {
     target: KRef,
     message: KernelMessage,
     sender: Sender,
-  ) => void;
+  ) => CrankResult['afterCommit'];
   restartVat: (vatId: VatId) => Promise<CrankResult | undefined>;
   terminateVat: (
     vatId: VatId,
@@ -82,12 +82,15 @@ export class KernelRouter {
   /** A function that returns an endpoint handle for a given endpoint id. */
   readonly #getEndpoint: (endpointId: EndpointId) => EndpointHandle;
 
-  /** A function that invokes a method on a kernel service. */
+  /**
+   * Takes delivery of a message to a kernel service, returning the call to
+   * make once the crank commits, or undefined if it refused the message.
+   */
   readonly #invokeKernelService: (
     target: KRef,
     message: KernelMessage,
     sender: Sender,
-  ) => void;
+  ) => CrankResult['afterCommit'];
 
   /**
    * A function that replaces a vat's worker, for the crank that carries out a
@@ -123,7 +126,7 @@ export class KernelRouter {
    * @param options.kernelStore - The kernel's store.
    * @param options.kernelQueue - The kernel's queue.
    * @param options.getEndpoint - A function that returns an endpoint handle for a given endpoint id.
-   * @param options.invokeKernelService - A function that calls a method on a kernel service object.
+   * @param options.invokeKernelService - A function that takes delivery of a message to a kernel service.
    * @param options.restartVat - A function that replaces a vat's worker.
    * @param options.terminateVat - A function that ends a vat.
    * @param options.applyIncarnationChange - A function that records a peer's incarnation change.
@@ -226,9 +229,8 @@ export class KernelRouter {
 
     const routeAsSplat = (error?: CapData<KRef>): MessageRoute => {
       if (message.result && error) {
-        // Use the current decider as the resolver. After a crank rollback,
-        // the decider may have reverted to the sending vat rather than the
-        // (now-terminated) target vat.
+        // Undefined: a queued send's result has no decider, and rolling back
+        // a delivery un-names the (now-terminated) target vat.
         const promise = this.#kernelStore.getKernelPromise(message.result);
         this.#kernelQueue.resolvePromises(promise?.decider, [
           [message.result, true, error],
@@ -554,15 +556,15 @@ export class KernelRouter {
    * @param target - The kernel reference of the target service object.
    * @param message - The message to deliver to the service.
    * @param sender - Who sent it.
-   * @returns The crank result indicating the delivery was to the kernel.
+   * @returns The crank result, whose `afterCommit` calls the service.
    */
   #deliverKernelServiceMessage(
     target: KRef,
     message: KernelMessage,
     sender: Sender,
   ): CrankResult {
-    this.#invokeKernelService(target, message, sender);
-    return { didDelivery: 'kernel' };
+    const afterCommit = this.#invokeKernelService(target, message, sender);
+    return { didDelivery: 'kernel', ...(afterCommit && { afterCommit }) };
   }
 
   /**
@@ -682,9 +684,11 @@ export class KernelRouter {
     // promise in the batch here, since the endpoint can never refer to a
     // settled promise by that eref again. Left alone for now because the
     // debug UI discovers exported ocap URLs by scanning these entries.
-    return await this.#deliverUnlessLost(endpointId, async () =>
-      endpoint.deliverNotify(resolutions),
-    );
+    return await this.#deliverOrDrop({
+      endpointId,
+      what: `notify of ${kpid}`,
+      deliver: async () => endpoint.deliverNotify(resolutions),
+    });
   }
 
   /**
@@ -735,9 +739,11 @@ export class KernelRouter {
     const delivered = isRemoteId(endpointId)
       ? erefs.map((eref) => this.#kernelStore.invertRRef(eref as RRef))
       : erefs;
-    return await this.#deliverUnlessLost(endpointId, async () =>
-      endpoint[GC_DELIVERY[type]](delivered),
-    );
+    return await this.#deliverOrDrop({
+      endpointId,
+      what: type,
+      deliver: async () => endpoint[GC_DELIVERY[type]](delivered),
+    });
   }
 
   /**
@@ -806,9 +812,44 @@ export class KernelRouter {
     if (!endpoint) {
       return { didDelivery: endpointId };
     }
-    return await this.#deliverUnlessLost(endpointId, async () =>
-      endpoint.deliverBringOutYourDead(),
-    );
+    return await this.#deliverOrDrop({
+      endpointId,
+      what: 'bringOutYourDead',
+      deliver: async () => endpoint.deliverBringOutYourDead(),
+    });
+  }
+
+  /**
+   * Make a delivery that has nobody to report to, and drop one a remote's
+   * handle throws on, unless it is a store fault.
+   *
+   * @param options - Options bag.
+   * @param options.endpointId - The endpoint the delivery is addressed to.
+   * @param options.what - What is being delivered, for the log.
+   * @param options.deliver - Makes the delivery.
+   * @returns The crank outcome.
+   */
+  async #deliverOrDrop({
+    endpointId,
+    what,
+    deliver,
+  }: {
+    endpointId: EndpointId;
+    what: string;
+    deliver: () => Promise<CrankResult>;
+  }): Promise<CrankResult> {
+    try {
+      return await this.#deliverUnlessLost(endpointId, deliver);
+    } catch (error) {
+      if (!isRemoteId(endpointId) || isStoreFault(error)) {
+        throw error;
+      }
+      this.#logger?.error(
+        `Dropped ${what} for ${endpointId}, which could not be delivered:`,
+        error,
+      );
+      return harden({ didDelivery: endpointId });
+    }
   }
 
   /**
@@ -835,7 +876,11 @@ export class KernelRouter {
       // A vat whose channel dies mid-delivery has its pending commands
       // rejected and its handle taken in one step, so a vat with no handle by
       // now is what tells that apart from a kernel fault.
-      if (!isVatId(endpointId) || this.#isVatRunning(endpointId)) {
+      if (
+        isStoreFault(error) ||
+        !isVatId(endpointId) ||
+        this.#isVatRunning(endpointId)
+      ) {
         throw error;
       }
       if (!this.#kernelStore.isVatActive(endpointId)) {

@@ -1,4 +1,4 @@
-import { Logger } from '@metamask/logger';
+import { Logger } from '@consensys/logger';
 import type {
   Database as SqliteDatabase,
   PreparedStatement,
