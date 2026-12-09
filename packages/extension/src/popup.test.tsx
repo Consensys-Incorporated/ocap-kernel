@@ -13,6 +13,7 @@ vi.mock('react-dom/client', () => ({
 vi.mock('@consensys/kernel-ui', () => ({
   App: vi.fn(() => null),
   StreamDemo: vi.fn(() => null),
+  AgentConsole: vi.fn(() => null),
 }));
 
 describe('popup', () => {
@@ -37,6 +38,7 @@ describe('popup', () => {
     expect(element?.type).toBe(App);
     expect(element?.props.extraTabs.map(({ value }) => value)).toStrictEqual([
       'stream-demo',
+      'agent',
     ]);
   });
 });

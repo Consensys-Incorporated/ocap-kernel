@@ -55,6 +55,11 @@ export default defineConfig(({ mode }) => {
         process.env.LMS_BASE_URL ?? 'http://localhost:11434',
       ),
       'process.env.LMS_MODEL': JSON.stringify(process.env.LMS_MODEL ?? ''),
+      // `undefined` when unset, so the page falls back to its own default.
+      'process.env.OCAP_RELAY':
+        JSON.stringify(process.env.OCAP_RELAY) ?? 'undefined',
+      'process.env.OCAP_ALLOWED_WS_HOSTS':
+        JSON.stringify(process.env.OCAP_ALLOWED_WS_HOSTS) ?? 'undefined',
     },
     resolve: {
       alias: isDev ? getPackageDevAliases(rootDir, pkg.dependencies) : [],
@@ -110,6 +115,13 @@ export default defineConfig(({ mode }) => {
               'packages/kernel-test/src/vats/redactor-vat.ts',
             ),
             output: 'redactor-vat.bundle',
+          },
+          {
+            source: path.resolve(
+              rootDir,
+              'packages/remote-agent-demo/src/vats/console-vat.ts',
+            ),
+            output: 'console-vat.bundle',
           },
         ],
       }),

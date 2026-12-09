@@ -46,6 +46,17 @@ OCAP_HOME=~/.ocap-harness yarn workspace @ocap/remote-agent-demo \
 Each prints its ocap URL. Run them again to print another; the daemon and
 its vat keep running.
 
+**Console**, from the extension: build it, load `packages/extension/dist`
+unpacked in Chrome, open its **Agent** tab, and paste both URLs. It
+remembers them, and reconnects when it opens. With the relay elsewhere,
+build it with that relay:
+
+```sh
+OCAP_RELAY=/ip4/<server ip>/tcp/9001/ws/p2p/<relay peer id> \
+OCAP_ALLOWED_WS_HOSTS=<server ip> \
+yarn workspace @ocap/extension build
+```
+
 **Console**, from a terminal:
 
 ```sh

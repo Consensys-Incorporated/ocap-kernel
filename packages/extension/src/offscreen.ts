@@ -67,10 +67,17 @@ async function main(): Promise<void> {
 async function makeKernelWorker(): Promise<
   DuplexStream<JsonRpcMessage, JsonRpcMessage>
 > {
+  // `OCAP_RELAY` and `OCAP_ALLOWED_WS_HOSTS` at build time, else the relay
+  // `ocap relay start` runs on this machine.
+  const allowedWsHosts = (process.env.OCAP_ALLOWED_WS_HOSTS ?? '')
+    .split(',')
+    .filter(Boolean);
   const workerUrlParams = createCommsQueryString({
     relays: [
-      '/ip4/127.0.0.1/tcp/9001/ws/p2p/12D3KooWJBDqsyHQF2MWiCdU4kdqx4zTsSTLRdShg7Ui6CRWB4uc',
+      process.env.OCAP_RELAY ??
+        '/ip4/127.0.0.1/tcp/9001/ws/p2p/12D3KooWJBDqsyHQF2MWiCdU4kdqx4zTsSTLRdShg7Ui6CRWB4uc',
     ],
+    ...(allowedWsHosts.length > 0 && { allowedWsHosts }),
   });
   workerUrlParams.set('reset-storage', process.env.RESET_STORAGE ?? 'false');
   workerUrlParams.set('lms-base-url', LMS_BASE_URL);
