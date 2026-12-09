@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Record who did what with which object. A vat asks the `accountability` kernel service to `track` an object it holds, and every message delivered to it and every time it is carried to another endpoint is then recorded; `untrack` stops that, and `history` reads the records back, all of them for the owner and its own chain of custody for another holder, without crank numbers and with each cause named by the record of its delivery. Each endpoint's first acquisition of each object is recorded regardless, which `Kernel.make`'s `accountability.recordIntroductions` option turns off. `Kernel.exportAccountabilityRecords` reads records and `Kernel.pruneAccountabilityRecords`, the only thing that deletes them, deletes them ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
+- Every send on the run queue carries its `sender` and `cause`, the crank it was issued in or `'async'`, and a settled kernel promise remembers its `resolver`. The `@@@@` delivery log lines say who sent each message ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
+- `registerKernelServiceObject` takes `withCaller`, which has each method of the service called with `{ caller }`, the sending endpoint as the kernel saw it, ahead of the arguments ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
+
+### Changed
+
+- **BREAKING:** `KernelQueue.enqueueSend` takes an options bag naming the `sender`, `resolveKernelPromise` takes one naming the `resolver`, `enqueuePromiseMessage` and the promise queues carry each message with its provenance, and `invokeKernelService` takes the sender ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
+- The kernel registers an `accountability` service at construction, so every kernel object it creates after that has a kref one higher than before ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
+
 ## [0.8.0]
 
 ### Added

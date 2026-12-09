@@ -11,6 +11,7 @@ import type {
   KernelOneResolution,
   KRef,
   KernelMessage,
+  Sender,
 } from './types.ts';
 import { assert } from './utils/assert.ts';
 
@@ -27,6 +28,11 @@ export type KernelService = {
   kref: KRef;
   service: object;
   systemOnly: boolean;
+  /**
+   * Whether each method is called with `{ caller }`, the endpoint the kernel
+   * saw the message come from, ahead of the caller's own arguments.
+   */
+  withCaller: boolean;
 };
 
 type KernelServiceManagerConstructorProps = {
@@ -93,12 +99,17 @@ export class KernelServiceManager {
    * @param options - Registration options.
    * @param options.systemOnly - Whether the service is only available to system
    * subclusters. Defaults to `false`.
+   * @param options.withCaller - Whether to call each method with the calling
+   * endpoint, as `{ caller }`, ahead of the arguments. Defaults to `false`.
    * @returns The registered kernel service with its kref.
    */
   registerKernelServiceObject(
     name: string,
     service: object,
-    { systemOnly = false }: { systemOnly?: boolean } = {},
+    {
+      systemOnly = false,
+      withCaller = false,
+    }: { systemOnly?: boolean; withCaller?: boolean } = {},
   ): KernelService {
     if (this.#kernelServicesByName.has(name)) {
       throw new Error(`Kernel service "${name}" is already registered`);
@@ -109,7 +120,7 @@ export class KernelServiceManager {
       this.#kernelStore.setKernelServiceKref(name, kref);
       this.#kernelStore.pinObject(kref);
     }
-    const kernelService = { name, kref, service, systemOnly };
+    const kernelService = { name, kref, service, systemOnly, withCaller };
     this.#kernelServicesByName.set(name, kernelService);
     this.#kernelServicesByObject.set(kref, kernelService);
     return kernelService;
@@ -169,6 +180,7 @@ export class KernelServiceManager {
       kref,
       service,
       systemOnly: false,
+      withCaller: false,
     });
     return kref;
   }
@@ -276,6 +288,7 @@ export class KernelServiceManager {
    *
    * @param target - The target kref of the service.
    * @param message - The message to invoke the service with.
+   * @param sender - Who sent it.
    * @returns The crank's `afterCommit`, which calls the service, or undefined
    * if the message was refused in the crank: nothing is registered for
    * `target`, or the method is not a string or the arguments not an array.
@@ -283,6 +296,7 @@ export class KernelServiceManager {
   invokeKernelService(
     target: KRef,
     message: KernelMessage,
+    sender: Sender,
   ): CrankResult['afterCommit'] {
     const kernelService = this.#kernelServicesByObject.get(target);
     if (!kernelService) {
@@ -322,6 +336,9 @@ export class KernelServiceManager {
       string,
       (...methodArgs: unknown[]) => unknown
     >;
+    const callArgs = kernelService.withCaller
+      ? [harden({ caller: sender }), ...args]
+      : args;
 
     return async () => {
       // Use E() so this works for both local objects and remote presences
@@ -330,7 +347,7 @@ export class KernelServiceManager {
       // rejection, where a throw from here would kill the run loop.
       new Promise((resolve) => {
         // oxlint-disable-next-line typescript/no-non-null-assertion
-        resolve(E(service)[method]!(...args));
+        resolve(E(service)[method]!(...callArgs));
       })
         .then(async (resultValue) =>
           result ? this.#settle([result, false, kser(resultValue)]) : undefined,

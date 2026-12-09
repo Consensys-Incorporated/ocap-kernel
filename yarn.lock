@@ -574,6 +574,7 @@ __metadata:
     "@consensys/streams": "workspace:^"
     "@endo/captp": "npm:4.5.0"
     "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/promise-kit": "npm:^1.2.1"
     "@metamask/auto-changelog": "npm:^7.0.1"
     "@metamask/json-rpc-engine": "npm:^11.0.0"
     "@metamask/rpc-errors": "npm:^7.0.3"

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import {
   isStoreFault,
+  markAccountabilityRecordStoreFaults,
   markStoreFaults,
   markVatStoreFaults,
 } from './store-fault.ts';
@@ -53,6 +54,28 @@ describe('markStoreFaults', () => {
       marked: false,
     });
   });
+});
+
+describe('markAccountabilityRecordStoreFaults', () => {
+  it.each(['append', 'query', 'delete'] as const)(
+    'marks what %s throws',
+    (method) => {
+      const fault = new Error('disk I/O error');
+      const store = markAccountabilityRecordStoreFaults({
+        append: () => 1,
+        query: () => [],
+        delete: () => 0,
+        [method]: () => {
+          throw fault;
+        },
+      });
+
+      expect(() => (store[method] as (arg?: unknown) => unknown)()).toThrow(
+        fault,
+      );
+      expect(isStoreFault(fault)).toBe(true);
+    },
+  );
 });
 
 describe('markVatStoreFaults', () => {
