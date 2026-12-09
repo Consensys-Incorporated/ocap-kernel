@@ -2,9 +2,9 @@ import type {
   ChatMessage,
   ChatResult,
   Tool,
-} from '@metamask/kernel-language-model-service';
-import { parseToolArguments } from '@metamask/kernel-language-model-service/utils/parse-tool-arguments';
-import type { Logger } from '@metamask/logger';
+} from '@consensys/kernel-language-model-service';
+import { parseToolArguments } from '@consensys/kernel-language-model-service/utils/parse-tool-arguments';
+import type { Logger } from '@consensys/logger';
 
 import { extractCapabilitySchemas } from '../capabilities/capability.ts';
 import type { Agent } from '../types/agent.ts';

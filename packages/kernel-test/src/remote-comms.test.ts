@@ -1,16 +1,16 @@
 import { generateKeyPairFromSeed } from '@libp2p/crypto/keys';
 import { peerIdFromPrivateKey } from '@libp2p/peer-id';
-import { NodejsPlatformServices } from '@metamask/kernel-node-runtime';
-import type { KernelDatabase } from '@metamask/kernel-store';
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { fromHex, waitUntilQuiescent } from '@metamask/kernel-utils';
+import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
+import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { fromHex, waitUntilQuiescent } from '@consensys/kernel-utils';
 import {
   makeKernelStore,
   kser,
   kunser,
   Kernel,
   verifyKernelSignature,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import type {
   Chain,
   ClusterConfig,
@@ -21,7 +21,7 @@ import type {
   RemoteCommsOptions,
   RemoteMessageHandler,
   VatId,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

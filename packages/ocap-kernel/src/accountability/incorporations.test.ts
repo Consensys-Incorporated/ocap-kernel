@@ -1,4 +1,4 @@
-import type { VatStore } from '@metamask/kernel-store';
+import type { VatStore } from '@consensys/kernel-store';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { recordIncorporations } from './incorporations.ts';

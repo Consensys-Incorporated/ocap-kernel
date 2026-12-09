@@ -1,4 +1,4 @@
-import type { KVStore } from '@metamask/kernel-store';
+import type { KVStore } from '@consensys/kernel-store';
 
 /** Minimum gap in milliseconds to consider a cross-incarnation wake (1 hour). */
 const WAKE_THRESHOLD_MS = 3_600_000;

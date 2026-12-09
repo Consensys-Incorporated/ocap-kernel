@@ -1,8 +1,8 @@
-import { StoredAttestationStruct } from '@metamask/ocap-kernel/accountability';
+import { StoredAttestationStruct } from '@consensys/ocap-kernel/accountability';
 import type {
   AttestationFilter,
   StoredAttestation,
-} from '@metamask/ocap-kernel/accountability';
+} from '@consensys/ocap-kernel/accountability';
 import { array, assert } from '@metamask/superstruct';
 import { isJsonRpcFailure } from '@metamask/utils';
 

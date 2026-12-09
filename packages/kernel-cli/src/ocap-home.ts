@@ -1,1 +1,1 @@
-export { getOcapHome } from '@metamask/kernel-utils/nodejs';
+export { getOcapHome } from '@consensys/kernel-utils/nodejs';

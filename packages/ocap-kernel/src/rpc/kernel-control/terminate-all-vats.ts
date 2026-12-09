@@ -1,5 +1,5 @@
-import type { MethodSpec, Handler } from '@metamask/kernel-rpc-methods';
-import { EmptyJsonArray } from '@metamask/kernel-utils';
+import type { MethodSpec, Handler } from '@consensys/kernel-rpc-methods';
+import { EmptyJsonArray } from '@consensys/kernel-utils';
 import { literal } from '@metamask/superstruct';
 import type { Json } from '@metamask/utils';
 

@@ -144,7 +144,7 @@ BUNDLE_DIR="$PKG_ROOT/src/vats"
 OCAP_BIN="$REPO_ROOT/packages/kernel-cli/dist/app.js"
 
 if [[ ! -f "$OCAP_BIN" ]]; then
-  echo "Error: ocap CLI not found at $OCAP_BIN. Run 'yarn workspace @metamask/kernel-cli build' first." >&2
+  echo "Error: ocap CLI not found at $OCAP_BIN. Run 'yarn workspace @consensys/kernel-cli build' first." >&2
   exit 1
 fi
 
@@ -207,9 +207,9 @@ daemon_qm() {
 
 if [[ "$SKIP_BUILD" == false ]]; then
   info "Building packages..."
-  (cd "$REPO_ROOT" && yarn workspace @metamask/ocap-kernel build) >&2
-  (cd "$REPO_ROOT" && yarn workspace @metamask/kernel-node-runtime build) >&2
-  (cd "$REPO_ROOT" && yarn workspace @metamask/kernel-cli build) >&2
+  (cd "$REPO_ROOT" && yarn workspace @consensys/ocap-kernel build) >&2
+  (cd "$REPO_ROOT" && yarn workspace @consensys/kernel-node-runtime build) >&2
+  (cd "$REPO_ROOT" && yarn workspace @consensys/kernel-cli build) >&2
   (cd "$REPO_ROOT" && yarn workspace @ocap/evm-wallet-experiment build) >&2
   ok "Build complete"
 else

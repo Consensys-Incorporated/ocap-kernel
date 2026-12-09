@@ -2,8 +2,8 @@ import {
   isMarshaledError,
   marshalError,
   unmarshalError,
-} from '@metamask/kernel-errors';
-import { stringify } from '@metamask/kernel-utils';
+} from '@consensys/kernel-errors';
+import { stringify } from '@consensys/kernel-utils';
 import type { Infer } from '@metamask/superstruct';
 import { is, literal } from '@metamask/superstruct';
 import {

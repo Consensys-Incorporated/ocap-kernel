@@ -1,4 +1,4 @@
-import type { SubclusterId, VatConfig, VatId } from '@metamask/ocap-kernel';
+import type { SubclusterId, VatConfig, VatId } from '@consensys/ocap-kernel';
 import { setupOcapKernelMock } from '@ocap/repo-tools/test-utils';
 import { waitFor, renderHook } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -11,7 +11,7 @@ vi.mock('../context/PanelContext.tsx', () => ({
 
 setupOcapKernelMock();
 
-vi.mock('@metamask/kernel-utils', async (importOriginal) => ({
+vi.mock('@consensys/kernel-utils', async (importOriginal) => ({
   ...(await importOriginal()),
   stringify: JSON.stringify,
 }));

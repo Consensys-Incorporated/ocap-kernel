@@ -1,4 +1,4 @@
-import type { VatCheckpoint, VatStore } from '@metamask/kernel-store';
+import type { VatCheckpoint, VatStore } from '@consensys/kernel-store';
 
 import type { KernelStore } from '../store/index.ts';
 import type { ERef, VatId } from '../types.ts';

@@ -1,14 +1,14 @@
-# `@metamask/kernel-language-model-service`
+# `@consensys/kernel-language-model-service`
 
 A package providing language model service implementations for the ocap kernel. This package defines interfaces and implementations for integrating various language model providers (like Ollama) into the kernel's object capability system.
 
 ## Installation
 
-`yarn add @metamask/kernel-language-model-service`
+`yarn add @consensys/kernel-language-model-service`
 
 or
 
-`npm install @metamask/kernel-language-model-service`
+`npm install @consensys/kernel-language-model-service`
 
 ## Overview
 
@@ -34,7 +34,7 @@ All model instances are hardened using `harden()` from `@endo/ses` for security.
 ### Basic Ollama Integration
 
 ```typescript
-import { OllamaNodejsService } from '@metamask/kernel-language-model-service/ollama/nodejs';
+import { OllamaNodejsService } from '@consensys/kernel-language-model-service/ollama/nodejs';
 
 // Create a service instance with required endowments
 const service = new OllamaNodejsService({

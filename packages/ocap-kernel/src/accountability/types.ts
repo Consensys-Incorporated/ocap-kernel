@@ -1,5 +1,5 @@
 import type { CapData } from '@endo/marshal';
-import type { AccountabilityRecordFilter as StoreRecordFilter } from '@metamask/kernel-store';
+import type { AccountabilityRecordFilter as StoreRecordFilter } from '@consensys/kernel-store';
 import {
   boolean,
   enums,

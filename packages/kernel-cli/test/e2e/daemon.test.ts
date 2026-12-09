@@ -1,5 +1,5 @@
 /* oxlint-disable node/no-sync -- existsSync is fine in tests */
-import { verifyKernelSignature } from '@metamask/ocap-kernel/accountability';
+import { verifyKernelSignature } from '@consensys/ocap-kernel/accountability';
 import {
   assertIsJsonRpcFailure,
   assertIsJsonRpcSuccess,
@@ -224,7 +224,7 @@ describe('Daemon CLI e2e', { timeout: 60_000 }, () => {
 
     it('purges state after stop', async () => {
       const { deleteDaemonState } =
-        await import('@metamask/kernel-node-runtime/daemon');
+        await import('@consensys/kernel-node-runtime/daemon');
       await deleteDaemonState({
         ocapHome: daemon.ocapHome,
         socketPath: daemon.socketPath,

@@ -77,7 +77,7 @@ See [`docs/contributing/updating-changelogs.md`](docs/contributing/updating-chan
 
 ### Releasing
 
-For information on creating releases, see the [MetaMask/core release documentation](https://github.com/MetaMask/core/blob/d6ce6e1c917b1a05356df365281a5db83f500210/docs/processes/releasing.md).
+See [`docs/contributing/releasing.md`](docs/contributing/releasing.md).
 
 ## References
 

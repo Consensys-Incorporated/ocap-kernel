@@ -78,8 +78,12 @@
  */
 
 import { Fail } from '@endo/errors';
-import type { KernelDatabase, KVStore, VatStore } from '@metamask/kernel-store';
-import { Logger } from '@metamask/logger';
+import type {
+  KernelDatabase,
+  KVStore,
+  VatStore,
+} from '@consensys/kernel-store';
+import { Logger } from '@consensys/logger';
 
 import type { KRef, VatId } from '../types.ts';
 import { getActivityMethods } from './methods/activity.ts';
@@ -104,7 +108,7 @@ import { getSubclusterMethods } from './methods/subclusters.ts';
 import { getTranslators } from './methods/translators.ts';
 import { getVatMethods } from './methods/vat.ts';
 import type { StoreContext, StoredValue } from './types.ts';
-import { markStoreFaults } from './utils/store-fault.ts';
+import { markStoreFaults, markVatStoreFaults } from './utils/store-fault.ts';
 
 /**
  * The prefix shared by the issuance count of every object an ocap URL names,
@@ -260,7 +264,7 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
    * @returns a a VatStore object for the given vat.
    */
   function makeVatStore(vatID: string): VatStore {
-    return kdb.makeVatStore(vatID);
+    return markVatStoreFaults(kdb.makeVatStore(vatID));
   }
 
   /**

@@ -1,8 +1,8 @@
 import { makeExo } from '@endo/exo';
 import { M } from '@endo/patterns';
 import type { MethodGuard, Pattern } from '@endo/patterns';
-import { join, narrow, pathUnder } from '@metamask/kernel-utils';
-import type { NarrowingDelta } from '@metamask/kernel-utils';
+import { join, narrow, pathUnder } from '@consensys/kernel-utils';
+import type { NarrowingDelta } from '@consensys/kernel-utils';
 
 import type {
   HttpCapability,

@@ -1,14 +1,14 @@
-# `@metamask/kernel-cli`
+# `@consensys/kernel-cli`
 
 Ocap Kernel CLI tool for bundling and serving vat bundles.
 
 ## Installation
 
-`yarn add @metamask/kernel-cli`
+`yarn add @consensys/kernel-cli`
 
 or
 
-`npm install @metamask/kernel-cli`
+`npm install @consensys/kernel-cli`
 
 ## Commands
 
@@ -60,7 +60,7 @@ ocap daemon records --follow --witness vat
 
 ### `ocap daemon records export [filter options] [--out <file>] [--overwrite]`
 
-Write the records the filter selects, with the attestations the kernel holds, as a bundle signed by the kernel, to standard output or to a file readable by its owner only. `verifyKernelSignature` from `@metamask/ocap-kernel/accountability` checks the bundle.
+Write the records the filter selects, with the attestations the kernel holds, as a bundle signed by the kernel, to standard output or to a file readable by its owner only. `verifyKernelSignature` from `@consensys/ocap-kernel/accountability` checks the bundle.
 
 ### `ocap daemon records prune [filter options] --force`
 

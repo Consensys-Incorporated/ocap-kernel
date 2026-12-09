@@ -1,5 +1,5 @@
-import { deleteDaemonState } from '@metamask/kernel-node-runtime/daemon';
-import { isCapData, prettifySmallcaps } from '@metamask/kernel-utils';
+import { deleteDaemonState } from '@consensys/kernel-node-runtime/daemon';
+import { isCapData, prettifySmallcaps } from '@consensys/kernel-utils';
 import { isJsonRpcFailure } from '@metamask/utils';
 import { readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

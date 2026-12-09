@@ -1,4 +1,4 @@
-import '@metamask/kernel-shims/endoify';
+import '@consensys/kernel-shims/endoify';
 import { EventEmitter } from 'node:events';
 import { createConnection } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';

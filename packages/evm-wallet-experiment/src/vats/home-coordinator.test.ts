@@ -1,4 +1,4 @@
-import type { Baggage } from '@metamask/ocap-kernel';
+import type { Baggage } from '@consensys/ocap-kernel';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Address, Delegation, DelegationGrant, Hex } from '../types.ts';
@@ -14,10 +14,10 @@ vi.mock('@endo/eventual-send', () => ({
       },
     }),
 }));
-vi.mock('@metamask/kernel-utils/exo', () => ({
+vi.mock('@consensys/kernel-utils/exo', () => ({
   makeDefaultExo: (_name: string, methods: Record<string, unknown>) => methods,
 }));
-vi.mock('@metamask/kernel-utils/discoverable', () => ({
+vi.mock('@consensys/kernel-utils/discoverable', () => ({
   makeDiscoverableExo: (_name: string, methods: Record<string, unknown>) =>
     methods,
 }));

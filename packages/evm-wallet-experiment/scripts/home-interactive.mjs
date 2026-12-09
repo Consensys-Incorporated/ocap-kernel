@@ -334,16 +334,16 @@ async function main() {
   // -----------------------------------------------------------------------
 
   info('Activating SES lockdown...');
-  await import('@metamask/kernel-shims/endoify-node');
+  await import('@consensys/kernel-shims/endoify-node');
   ok('SES lockdown active');
 
   const { makeSQLKernelDatabase } =
-    await import('@metamask/kernel-store/sqlite/nodejs');
-  const { waitUntilQuiescent } = await import('@metamask/kernel-utils');
-  const { Kernel, kunser, kslot } = await import('@metamask/ocap-kernel');
-  const { Logger } = await import('@metamask/logger');
+    await import('@consensys/kernel-store/sqlite/nodejs');
+  const { waitUntilQuiescent } = await import('@consensys/kernel-utils');
+  const { Kernel, kunser, kslot } = await import('@consensys/ocap-kernel');
+  const { Logger } = await import('@consensys/logger');
   const { NodejsPlatformServices } =
-    await import('@metamask/kernel-node-runtime');
+    await import('@consensys/kernel-node-runtime');
   const { makeWalletClusterConfig } = await import('../src/cluster-config.ts');
 
   // -----------------------------------------------------------------------

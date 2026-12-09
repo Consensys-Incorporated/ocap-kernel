@@ -1,5 +1,5 @@
-import { stringify } from '@metamask/kernel-utils';
-import type { Logger } from '@metamask/logger';
+import { stringify } from '@consensys/kernel-utils';
+import type { Logger } from '@consensys/logger';
 
 /** How long a post-failure shutdown may take before the process is killed. */
 export const SHUTDOWN_TIMEOUT_MS = 10_000;

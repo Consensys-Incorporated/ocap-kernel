@@ -1,7 +1,7 @@
 import { generateKeyPairFromSeed } from '@libp2p/crypto/keys';
 import { peerIdFromPrivateKey } from '@libp2p/peer-id';
-import type { KVStore } from '@metamask/kernel-store';
-import { toHex } from '@metamask/kernel-utils';
+import type { KVStore } from '@consensys/kernel-store';
+import { toHex } from '@consensys/kernel-utils';
 
 import { attestationSigningBytes } from '../src/accountability/parties.ts';
 import type {

@@ -1,4 +1,4 @@
-import { VatNotFoundError } from '@metamask/kernel-errors';
+import { VatNotFoundError } from '@consensys/kernel-errors';
 import { describe, it, expect } from 'vitest';
 
 import { stringify } from './stringify.ts';

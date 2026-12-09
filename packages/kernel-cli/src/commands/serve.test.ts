@@ -1,6 +1,6 @@
-import '@metamask/kernel-shims/endoify';
+import '@consensys/kernel-shims/endoify';
 
-import { makeCounter } from '@metamask/kernel-utils';
+import { makeCounter } from '@consensys/kernel-utils';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import serveMiddleware from 'serve-handler';
