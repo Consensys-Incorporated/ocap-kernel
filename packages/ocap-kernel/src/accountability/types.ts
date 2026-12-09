@@ -33,10 +33,10 @@ export const AccountabilityRecordFilterStruct = object({
   sender: exactOptional(string()),
   involving: exactOptional(string()),
   trace: exactOptional(string()),
-  crank: exactOptional(integer()),
-  throughCrank: exactOptional(integer()),
-  afterSeq: exactOptional(integer()),
-  limit: exactOptional(integer()),
+  crank: exactOptional(min(integer(), 0)),
+  throughCrank: exactOptional(min(integer(), 0)),
+  afterSeq: exactOptional(min(integer(), 0)),
+  limit: exactOptional(min(integer(), 0)),
 });
 
 type Satisfies<Check extends true> = Check;
