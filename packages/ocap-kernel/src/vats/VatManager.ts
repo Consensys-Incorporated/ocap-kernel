@@ -652,7 +652,10 @@ export class VatManager {
         `Vat ${vatId} was terminated`,
       );
       for (const kpid of this.#kernelStore.getPromisesByDecider(vatId)) {
-        this.#kernelQueue.resolvePromises(vatId, [[kpid, true, failure]]);
+        // Not the open delivery's trace: the vat's end is nobody's act.
+        this.#kernelQueue.resolvePromises(vatId, [[kpid, true, failure]], {
+          trace: null,
+        });
       }
       this.releaseVatRootPin(vatId);
       this.#kernelStore.markVatAsTerminated(vatId);

@@ -444,6 +444,7 @@ describe('KernelRouter', () => {
           message,
           sender: v1,
           cause: 1,
+          trace: { id: 't', hop: 1, hopLimit: 8 },
         };
         const result = await kernelRouter.deliver(sendItem);
 
@@ -469,7 +470,7 @@ describe('KernelRouter', () => {
           'kp1',
           'deliver|splat|result',
         );
-        // Verify the promise was rejected with 'revoked object'
+        // Rejected on the send's trace, one hop on.
         expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
           undefined,
           expect.arrayContaining([
@@ -482,6 +483,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: { id: 't', hop: 2, hopLimit: 8 } },
         );
       });
 
@@ -544,6 +546,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: null },
         );
       });
 
@@ -759,6 +762,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: null },
         );
       });
 
@@ -803,6 +807,7 @@ describe('KernelRouter', () => {
           expect.arrayContaining([
             expect.arrayContaining(['kp2', true, rejection]),
           ]),
+          { trace: null },
         );
       });
 
