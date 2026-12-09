@@ -250,7 +250,10 @@ describe('KernelRouter', () => {
           cause: 3,
           method: 'poke',
           message,
+          recordArgs: false,
         });
+        // Once per distinct slot, for the first exports and the conveyances both.
+        expect(kernelStore.isTracked).toHaveBeenCalledTimes(2);
         expect(kernelStore.recordConveyance).toHaveBeenCalledTimes(1);
         expect(kernelStore.recordConveyance).toHaveBeenCalledWith({
           kref: 'ko2',
@@ -365,7 +368,7 @@ describe('KernelRouter', () => {
           trace,
         });
         expect(kernelStore.recordDelivery).toHaveBeenCalledWith(
-          expect.objectContaining({ target, trace }),
+          expect.objectContaining({ target, trace, recordArgs: true }),
         );
         expect(endpointHandle.deliverMessage).toHaveBeenCalledWith(
           `translated-${target}`,
@@ -473,6 +476,7 @@ describe('KernelRouter', () => {
           method: 'poke',
           message,
           attribution,
+          recordArgs: false,
         });
       });
 
@@ -1144,6 +1148,7 @@ describe('KernelRouter', () => {
           via: 'notify',
           sender: 'v2',
         });
+        expect(kernelStore.isTracked).toHaveBeenCalledTimes(1);
         expect(kernelStore.recordConveyance).toHaveBeenCalledTimes(1);
         expect(kernelStore.recordConveyance).toHaveBeenCalledWith({
           kref: tracked,

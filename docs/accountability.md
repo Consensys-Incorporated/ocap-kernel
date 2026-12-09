@@ -296,10 +296,13 @@ conveyance {
 
 The router already walks every slot of every delivery and resolution to
 translate it; checking each against the tracked set is a lookup on a path
-that is doing more expensive work, and writes happen only on a hit. A
-conveyance record is written for each tracked slot, so a message carrying the
-same reference in three places yields one record, and one carrying two
-tracked references yields two.
+that is doing more expensive work, and writes happen only on a hit. The
+store keeps a count of tracked objects, so a kernel in which nothing is
+tracked, which is most of them, makes no such lookup at all, and the slots
+of a delivery are checked once for both the conveyances and the first
+exports. A conveyance record is written for each tracked slot, so a message
+carrying the same reference in three places yields one record, and one
+carrying two tracked references yields two.
 
 Arguments are not recorded by default. They are the bulk of the bytes, they
 are the private content of the interaction, and the slots they carry are

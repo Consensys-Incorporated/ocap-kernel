@@ -1,5 +1,5 @@
 import type { VatStore } from '@consensys/kernel-store';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { recordIncorporations } from './incorporations.ts';
 import { makeKernelStore } from '../store/index.ts';
@@ -32,6 +32,19 @@ describe('recordIncorporations', () => {
     tracked = kernelStore.initKernelObject(owner);
     kernelStore.addCListEntry(vat, tracked, asVRef('o-1'));
     kernelStore.trackObject(tracked, owner);
+  });
+
+  it('reads no state while nothing is tracked', () => {
+    kernelStore.untrackObject(tracked, owner);
+    const getKVValue = vi.fn();
+    recordIncorporations({
+      kernelStore,
+      vatStore: { ...vatStore, getKVValue },
+      vatId: vat,
+      sets: [[`vom.${durable}`, stateWith('o-1', 'o-2')]],
+    });
+    expect(getKVValue).not.toHaveBeenCalled();
+    expect(kernelStore.getAccountabilityRecords()).toStrictEqual([]);
   });
 
   it('records a tracked object newly written into a durable object', () => {
