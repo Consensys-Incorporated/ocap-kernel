@@ -2187,6 +2187,17 @@ describe('Kernel', () => {
       ).toHaveLength(warnings);
     });
 
+    it('refuses a retention it cannot keep before touching the store', async () => {
+      const clearSpy = vi.spyOn(mockKernelDatabase, 'clear');
+      await expect(
+        Kernel.make(mockPlatformServices, mockKernelDatabase, {
+          resetStorage: true,
+          accountability: { retention: { maxRecords: 0 } },
+        }),
+      ).rejects.toThrow(/maxRecords/u);
+      expect(clearSpy).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['a cap below one', { maxRecords: 0 }, /maxRecords/u],
       ['a fractional cap', { maxRecords: 1.5 }, /maxRecords/u],

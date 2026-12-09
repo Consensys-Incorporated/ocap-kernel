@@ -32,6 +32,7 @@ import type {
 } from './accountability/types.ts';
 import {
   AccountabilityRecordFilterStruct,
+  AccountabilityRetentionStruct,
   DEFAULT_RETENTION,
   QueueMessageOptionsStruct,
 } from './accountability/types.ts';
@@ -217,6 +218,13 @@ export class Kernel {
     if (options.accountability?.recordIntroductions === false) {
       this.#kernelStore.setIntroductionRecording(false);
     }
+    // Checked before anything below touches the store, applied after any
+    // reset, so that a store still past the cap is warned of at start.
+    const retention = {
+      ...DEFAULT_RETENTION,
+      ...options.accountability?.retention,
+    };
+    assert(retention, AccountabilityRetentionStruct);
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
     }
@@ -227,12 +235,7 @@ export class Kernel {
       // to allow recovery with the new mnemonic
       this.#resetKernelState({ resetIdentity: Boolean(options.mnemonic) });
     }
-    // Set whether given or not, and after any reset, so that a store still
-    // past the cap is warned of at start.
-    this.#kernelStore.setAccountabilityRetention({
-      ...DEFAULT_RETENTION,
-      ...options.accountability?.retention,
-    });
+    this.#kernelStore.setAccountabilityRetention(retention);
 
     // `stopVat`, not `terminateVat`: this runs inside a crank, and
     // `terminateVat` would wait for a crank that cannot start until it ends.
