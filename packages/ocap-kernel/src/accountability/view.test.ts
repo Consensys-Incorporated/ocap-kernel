@@ -22,6 +22,7 @@ describe('records as a vat reads them', () => {
       sender: holder,
       cause,
       method: 'poke',
+      recordArgs: false,
       message: { methargs: { body: '#["poke",[]]', slots: [] } },
     });
 
@@ -60,6 +61,7 @@ describe('records as a vat reads them', () => {
           sender: owner,
           cause: 1,
           method: 'nudge',
+          recordArgs: false,
           message: { methargs: { body: '#["nudge",[]]', slots: [] } },
         });
         poke(0);
@@ -81,6 +83,7 @@ describe('records as a vat reads them', () => {
           sender: owner,
           cause: 0,
           method: 'nudge',
+          recordArgs: false,
           message: { methargs: { body: '#["nudge",[]]', slots: [] } },
         });
         poke({ crankNumber: 0, witness: 'liveslots' });
@@ -109,6 +112,7 @@ describe('records as a vat reads them', () => {
       sender: holder,
       cause: 0,
       method: 'poke',
+      recordArgs: false,
       message: { methargs: { body: '#["poke",[]]', slots: [] } },
     });
     kernelStore.recordExercise({

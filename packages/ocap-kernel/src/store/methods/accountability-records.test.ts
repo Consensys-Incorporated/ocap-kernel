@@ -68,7 +68,51 @@ describe('accountability record methods', () => {
       kernelStore.trackObject(ko1, v1);
       kernelStore.deleteKernelObject(ko1);
       expect(kernelStore.isTracked(ko1)).toBe(false);
+      expect(kernelStore.hasTrackedObjects()).toBe(false);
       expect(kdb.kernelKVStore.get(`tracker.${v1}.${ko1}`)).toBeUndefined();
+    });
+
+    it('counts the objects tracked, not the trackers', () => {
+      const ko2 = kernelStore.initKernelObject(v1);
+      kernelStore.trackObject(ko1, v1);
+      kernelStore.trackObject(ko1, v2);
+      kernelStore.trackObject(ko2, v2);
+      expect(kernelStore.hasTrackedObjects()).toBe(true);
+      kernelStore.untrackObject(ko1, v1);
+      kernelStore.untrackObject(ko1, v2);
+      expect(kernelStore.hasTrackedObjects()).toBe(true);
+      kernelStore.untrackObject(ko2, v2);
+      expect(kernelStore.hasTrackedObjects()).toBe(false);
+    });
+
+    it('looks nothing up while nothing is tracked', () => {
+      const reads = vi.spyOn(kdb.kernelKVStore, 'get');
+      const trackedReads = () =>
+        reads.mock.calls.filter(([key]) => key.startsWith('tracked.')).length;
+      expect(kernelStore.isTracked(ko1)).toBe(false);
+      expect(kernelStore.getTrackers(ko1)).toStrictEqual({});
+      kernelStore.deleteKernelObject(kernelStore.initKernelObject(v1));
+      expect(trackedReads()).toBe(0);
+      kernelStore.trackObject(ko1, v1);
+      expect(kernelStore.isTracked(ko1)).toBe(true);
+      expect(trackedReads()).toBeGreaterThan(0);
+    });
+
+    it('forgets the tracking of a crank that rolls back', async () => {
+      const sqlStore = makeKernelStore(
+        await makeSQLKernelDatabase({ dbFilename: ':memory:' }),
+      );
+      const kref = sqlStore.initKernelObject(v1);
+      sqlStore.startCrank();
+      sqlStore.createCrankSavepoint('crank');
+      sqlStore.trackObject(kref, v2);
+      expect(sqlStore.hasTrackedObjects()).toBe(true);
+      sqlStore.rollbackCrank('crank');
+      sqlStore.endCrank();
+      expect([
+        sqlStore.hasTrackedObjects(),
+        sqlStore.isTracked(kref),
+      ]).toStrictEqual([false, false]);
     });
 
     it('untracks everything a deleted endpoint tracked, and nothing else', () => {
@@ -86,6 +130,7 @@ describe('accountability record methods', () => {
       expect(kernelStore.getTrackers(ko2)).toStrictEqual({ r0: {} });
       expect(kernelStore.getPinCount(ko2)).toBe(1);
       expect(kernelStore.getTrackers(ko3)).toStrictEqual({ r0: {} });
+      expect(kernelStore.hasTrackedObjects()).toBe(true);
     });
 
     it('untracks the exports of a vat being cleaned up', () => {
@@ -155,6 +200,7 @@ describe('accountability record methods', () => {
         sender: v2,
         cause: 4,
         method: 'doIt',
+        recordArgs: false,
         message: {
           ...message,
           methargs: { ...message.methargs, slots: [ko1, ko1] },
@@ -192,6 +238,7 @@ describe('accountability record methods', () => {
         sender: 'kernel',
         cause: 'async',
         method: 'doIt',
+        recordArgs: false,
         message: { methargs: message.methargs },
         attribution: { onBehalfOf: 'ed25519:00', intent },
       });
@@ -200,21 +247,34 @@ describe('accountability record methods', () => {
       );
     });
 
-    it('keeps the arguments when a tracker asked for them', () => {
-      kernelStore.trackObject(ko1, v1);
-      kernelStore.trackObject(ko1, v2, { recordArgs: true });
-      kernelStore.recordDelivery({
-        target: ko1,
-        targetEndpoint: v1,
-        sender: v2,
-        cause: 'async',
-        method: 'doIt',
-        message: { methargs: message.methargs },
-      });
-      expect(kernelStore.getAccountabilityRecords()[0]).toStrictEqual(
-        expect.objectContaining({ args: message.methargs, result: null }),
-      );
-    });
+    it.each([
+      { recordArgs: true, asked: false },
+      { recordArgs: false, asked: true },
+    ])(
+      'keeps the arguments as told, recordArgs $recordArgs, not as a tracker asked',
+      ({ recordArgs, asked }) => {
+        kernelStore.trackObject(ko1, v2, { recordArgs: asked });
+        kernelStore.recordDelivery({
+          target: ko1,
+          targetEndpoint: v1,
+          sender: v2,
+          cause: 'async',
+          method: 'doIt',
+          recordArgs,
+          message: { methargs: message.methargs },
+        });
+        const records = kernelStore.getAccountabilityRecords();
+        expect(records.map((record) => 'args' in record)).toStrictEqual([
+          recordArgs,
+        ]);
+        expect(records[0]).toStrictEqual(
+          expect.objectContaining({
+            result: null,
+            ...(recordArgs ? { args: message.methargs } : {}),
+          }),
+        );
+      },
+    );
   });
 
   describe('attestations', () => {
@@ -291,6 +351,7 @@ describe('accountability record methods', () => {
       sender: v2,
       cause: 4,
       method: 'doIt',
+      recordArgs: false,
       message: { methargs: { body: '', slots: [] } },
       trace,
     });

@@ -174,6 +174,8 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     crankNumber: ['crankNumber', '0'],
     /** How many accountability records the table holds */
     accountabilityRecordCount: ['accountabilityRecordCount', '0'],
+    /** How many objects anyone tracks */
+    trackedCount: ['trackedCount', '0'],
     // Garbage collection
     gcActions: ['gcActions', '[]'],
     reapQueue: ['reapQueue', '[]'],

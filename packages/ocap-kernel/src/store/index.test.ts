@@ -154,6 +154,7 @@ describe('kernel store', () => {
         'getVatIDs',
         'getVatSubcluster',
         'hasCListEntry',
+        'hasTrackedObjects',
         'holdResult',
         'importsKernelSlot',
         'incRefCount',

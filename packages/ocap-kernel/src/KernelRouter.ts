@@ -437,14 +437,12 @@ export class KernelRouter {
           );
         }
       }
+      const trackedSlots = this.#trackedAmong(message.methargs.slots);
       if (endpoint) {
         // endpoint is only set when !isKernelServiceMessage, so endpointId
         // is narrowed to EndpointId here (TS can't infer this).
         const eid = endpointId as EndpointId;
-        const firstExports = this.#firstExports(
-          eid,
-          this.#trackedAmong(message.methargs.slots),
-        );
+        const firstExports = this.#firstExports(eid, trackedSlots);
         const endpointTarget = this.#kernelStore.translateRefKtoE(
           eid,
           target,
@@ -464,7 +462,8 @@ export class KernelRouter {
           );
           this.#recordSend(item, target, eid, {
             trace,
-            tracked: Object.keys(trackers).length > 0,
+            trackers,
+            trackedSlots,
           });
         } catch (error) {
           // A peer must not be able to stop the kernel. A vat's worker
@@ -493,7 +492,8 @@ export class KernelRouter {
       } else if (isKernelServiceMessage) {
         this.#recordSend(item, target, endpointId, {
           trace,
-          tracked: Object.keys(trackers).length > 0,
+          trackers,
+          trackedSlots,
         });
         crankResult = this.#deliverKernelServiceMessage(target, message, {
           sender,
@@ -564,16 +564,26 @@ export class KernelRouter {
    * @param endpointId - The endpoint the object belongs to.
    * @param options - Options bag.
    * @param options.trace - The trace the delivery is on, if any.
-   * @param options.tracked - Whether the object is tracked.
+   * @param options.trackers - Who tracks the object, if anyone.
+   * @param options.trackedSlots - The tracked references it carries.
    */
   #recordSend(
     item: RunQueueItemSend,
     target: KRef,
     endpointId: EndpointId | 'kernel',
-    { trace, tracked }: { trace: TraceContext | undefined; tracked: boolean },
+    {
+      trace,
+      trackers,
+      trackedSlots,
+    }: {
+      trace: TraceContext | undefined;
+      trackers: Trackers;
+      trackedSlots: KRef[];
+    },
   ): void {
     const { message, sender, cause, attribution } = item;
-    if (attribution !== undefined || trace !== undefined || tracked) {
+    const asks = Object.values(trackers);
+    if (attribution !== undefined || trace !== undefined || asks.length > 0) {
       this.#kernelStore.recordDelivery({
         target,
         targetEndpoint: endpointId,
@@ -583,10 +593,11 @@ export class KernelRouter {
         message,
         attribution,
         trace,
+        recordArgs: asks.some((ask) => ask.recordArgs),
       });
     }
     this.#recordConveyances({
-      slots: message.methargs.slots,
+      tracked: trackedSlots,
       sender,
       to: endpointId,
       via: 'message',
@@ -608,33 +619,31 @@ export class KernelRouter {
   }
 
   /**
-   * Record the conveyance of each tracked reference among a delivery's slots.
+   * Record the conveyance of each tracked reference a delivery carries.
    *
    * @param options - Options bag.
-   * @param options.slots - The slots, repeats included.
+   * @param options.tracked - The tracked references among its slots, each once.
    * @param options.sender - Who sent them.
    * @param options.to - Who receives them.
    * @param options.via - What carries them.
    * @param options.carrier - The target or promise carrying them.
    * @param options.trace - The trace the delivery is on, if any.
-   * @returns The tracked slots, each once.
    */
   #recordConveyances({
-    slots,
+    tracked,
     sender,
     to,
     via,
     carrier,
     trace,
   }: {
-    slots: KRef[];
+    tracked: KRef[];
     sender: Sender;
     to: EndpointId | 'kernel';
     via: 'message' | 'notify';
     carrier: KRef;
     trace: TraceContext | undefined;
-  }): KRef[] {
-    const tracked = this.#trackedAmong(slots);
+  }): void {
     for (const slot of tracked) {
       this.#kernelStore.recordConveyance({
         kref: slot,
@@ -645,7 +654,6 @@ export class KernelRouter {
         trace,
       });
     }
-    return tracked;
   }
 
   /**
@@ -824,6 +832,7 @@ export class KernelRouter {
       });
       const resolvedBy = sender;
       const settled = tPromise.value;
+      const trackedSlots = this.#trackedAmong(settled.slots);
       records.push(() => {
         if (tPromise.trace !== undefined) {
           this.#kernelStore.recordResolution({
@@ -836,7 +845,7 @@ export class KernelRouter {
           });
         }
         this.#recordConveyances({
-          slots: settled.slots,
+          tracked: trackedSlots,
           sender: resolvedBy,
           to: endpointId,
           via: 'notify',
@@ -844,7 +853,6 @@ export class KernelRouter {
           trace: tPromise.trace,
         });
       });
-      const trackedSlots = this.#trackedAmong(settled.slots);
       const firstExports = this.#firstExports(endpointId, trackedSlots);
       const eref = this.#kernelStore.translateRefKtoE(
         endpointId,

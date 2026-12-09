@@ -27,6 +27,7 @@ export type StoreContext = {
   nextRemoteId: StoredValue; // Holds string
   crankNumber: StoredValue; // Holds string
   accountabilityRecordCount: StoredValue; // Holds string
+  trackedCount: StoredValue; // Holds string
   maybeFreeKrefs: Set<KRef>;
   gcActions: StoredValue; // Holds GCAction[]
   reapQueue: StoredValue; // Holds ReapAction[]
