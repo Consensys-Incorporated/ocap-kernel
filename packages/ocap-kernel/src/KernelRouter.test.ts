@@ -21,6 +21,7 @@ import type {
   CrankResult,
   EndpointHandle,
   RemoteId,
+  Cause,
   Sender,
   VatId,
   KRef,
@@ -41,7 +42,7 @@ describe('KernelRouter', () => {
     (
       target: KRef,
       message: KernelMessage,
-      sender: Sender,
+      provenance: { sender: Sender; cause: Cause },
     ) => CrankResult['afterCommit']
   >;
   let mockRestartVat: Mock<(vatId: VatId) => Promise<CrankResult | undefined>>;
@@ -266,7 +267,35 @@ describe('KernelRouter', () => {
         expect(kernelStore.recordConveyance).not.toHaveBeenCalled();
       });
 
-      it("passes the sender to a kernel service and returns its call as the crank's afterCommit", async () => {
+      it('records a delivery the host attributed to a party, to an untracked object', async () => {
+        (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
+          v1,
+        );
+        const message: KernelMessage = {
+          methargs: kser(['poke', []]),
+          result: null,
+        };
+        const attribution = { onBehalfOf: 'ed25519:00' };
+        await kernelRouter.deliver({
+          type: 'send',
+          target: asKRef('ko123'),
+          message,
+          sender: 'kernel',
+          cause: 'async',
+          attribution,
+        });
+        expect(kernelStore.recordDelivery).toHaveBeenCalledWith({
+          target: 'ko123',
+          targetEndpoint: v1,
+          sender: 'kernel',
+          cause: 'async',
+          method: 'poke',
+          message,
+          attribution,
+        });
+      });
+
+      it("passes the sender and cause to a kernel service and returns its call as the crank's afterCommit", async () => {
         const target = asKRef('ko123');
         const afterCommit = async (): Promise<void> => undefined;
         mockInvokeKernelService.mockReturnValueOnce(afterCommit);
@@ -287,7 +316,7 @@ describe('KernelRouter', () => {
         expect(mockInvokeKernelService).toHaveBeenCalledExactlyOnceWith(
           target,
           message,
-          'v2',
+          { sender: 'v2', cause: 3 },
         );
         expect(result).toStrictEqual({ didDelivery: 'kernel', afterCommit });
       });
@@ -454,6 +483,32 @@ describe('KernelRouter', () => {
           target,
           'requeue|target',
         );
+      });
+
+      it('queues an attributed message on a promise with its attribution', async () => {
+        const target = asKRef('kp123');
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockReturnValueOnce({ state: 'unresolved' });
+        const message: KernelMessage = {
+          methargs: { body: 'method args', slots: [] },
+          result: null,
+        };
+        const attribution = { onBehalfOf: 'ed25519:00' };
+        await kernelRouter.deliver({
+          type: 'send',
+          target,
+          message,
+          sender: 'kernel',
+          cause: 'async',
+          attribution,
+        });
+        expect(kernelStore.enqueuePromiseMessage).toHaveBeenCalledWith(target, {
+          message,
+          sender: 'kernel',
+          cause: 'async',
+          attribution,
+        });
       });
 
       it('hands over every reference a requeued message carries', async () => {
