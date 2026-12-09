@@ -2153,6 +2153,26 @@ describe('Kernel', () => {
       });
     });
 
+    it('warns at start of a store already past the default cap', async () => {
+      const warn = vi.fn();
+      const logger = {
+        log: vi.fn(),
+        debug: vi.fn(),
+        info: vi.fn(),
+        error: vi.fn(),
+        warn,
+        subLogger: () => logger,
+      } as unknown as Logger;
+      mockKernelDatabase.kernelKVStore.set(
+        'accountabilityRecordCount',
+        '2000000',
+      );
+      await Kernel.make(mockPlatformServices, mockKernelDatabase, { logger });
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('retention cap of 1000000'),
+      );
+    });
+
     it.each([
       ['a cap below one', { maxRecords: 0 }, /maxRecords/u],
       ['a fractional cap', { maxRecords: 1.5 }, /maxRecords/u],
