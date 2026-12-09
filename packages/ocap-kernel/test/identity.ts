@@ -23,6 +23,7 @@ export async function seedIdentity(kv: KVStore, seedByte = 1): Promise<string> {
   const peerId = peerIdFromPrivateKey(keyPair).toString();
   kv.set('keySeed', toHex(seed));
   kv.set('peerId', peerId);
+  kv.set('incarnationId', globalThis.crypto.randomUUID());
   return peerId;
 }
 

@@ -136,7 +136,7 @@ export function makeKernelSigner({
   return harden({
     async sign<Payload>(payload: Payload): Promise<Signed<Payload>> {
       const { privateKey, peerId } = await getKey();
-      const incarnationId = kernelStore.provideIncarnationId();
+      const incarnationId = kernelStore.getIncarnationId();
       const signature = toHex(
         await privateKey.sign(
           signingBytes({ payload, signer: peerId, incarnationId }),
