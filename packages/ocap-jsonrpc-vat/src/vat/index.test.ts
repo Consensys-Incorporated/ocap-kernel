@@ -1,4 +1,4 @@
-import type { Baggage } from '@metamask/ocap-kernel';
+import type { Baggage } from '@consensys/ocap-kernel';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -11,7 +11,7 @@ import { JSON_RPC_ERROR } from '../json-rpc.ts';
 
 // The exo wrapper is irrelevant here and would need lockdown; the method bag
 // is what these tests drive. Same approach as the other vat tests in the repo.
-vi.mock('@metamask/kernel-utils/exo', () => ({
+vi.mock('@consensys/kernel-utils/exo', () => ({
   makeDefaultExo: (_name: string, methods: Record<string, unknown>) => methods,
 }));
 

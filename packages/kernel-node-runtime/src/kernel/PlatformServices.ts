@@ -1,9 +1,9 @@
 import { quic } from '@chainsafe/libp2p-quic';
 import { makePromiseKit } from '@endo/promise-kit';
 import { tcp } from '@libp2p/tcp';
-import { isJsonRpcMessage } from '@metamask/kernel-utils';
-import type { JsonRpcMessage } from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+import { isJsonRpcMessage } from '@consensys/kernel-utils';
+import type { JsonRpcMessage } from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import type {
   DirectTransport,
   PlatformServices,
@@ -13,10 +13,10 @@ import type {
   StopRemoteComms,
   RemoteCommsOptions,
   OnIncarnationChange,
-} from '@metamask/ocap-kernel';
-import { initTransport } from '@metamask/ocap-kernel';
-import { NodeWorkerDuplexStream } from '@metamask/streams';
-import type { DuplexStream } from '@metamask/streams';
+} from '@consensys/ocap-kernel';
+import { initTransport } from '@consensys/ocap-kernel';
+import { NodeWorkerDuplexStream } from '@consensys/streams';
+import type { DuplexStream } from '@consensys/streams';
 import { Worker as NodeWorker } from 'node:worker_threads';
 
 // Worker file loads from the built dist directory, requires rebuild after change

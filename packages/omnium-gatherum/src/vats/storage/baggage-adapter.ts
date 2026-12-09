@@ -1,4 +1,4 @@
-import type { Baggage } from '@metamask/ocap-kernel';
+import type { Baggage } from '@consensys/ocap-kernel';
 import type { Json } from '@metamask/utils';
 
 import type { StorageAdapter } from '../../controllers/storage/types.ts';

@@ -1,12 +1,12 @@
-import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
-import { stringify } from '@metamask/kernel-utils';
-import { Kernel, kunser, makeKernelStore } from '@metamask/ocap-kernel';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
+import { stringify } from '@consensys/kernel-utils';
+import { Kernel, kunser, makeKernelStore } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
   KRef,
   KernelStatus,
   RemoteCommsOptions,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 import { makeTestKernel } from './kernel.ts';
 

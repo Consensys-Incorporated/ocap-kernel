@@ -1,4 +1,4 @@
-import { makeCounter } from '@metamask/kernel-utils';
+import { makeCounter } from '@consensys/kernel-utils';
 
 /**
  * Validates a bundle URL.

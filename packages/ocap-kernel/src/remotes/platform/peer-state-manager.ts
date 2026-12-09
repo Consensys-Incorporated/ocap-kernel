@@ -1,4 +1,4 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 
 import { DEFAULT_STALE_PEER_TIMEOUT_MS } from './constants.ts';
 import type { Channel } from '../types.ts';

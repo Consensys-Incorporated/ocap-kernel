@@ -1,4 +1,4 @@
-import type { KRef } from '@metamask/ocap-kernel';
+import type { KRef } from '@consensys/ocap-kernel';
 import { waitFor, renderHook } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -10,7 +10,7 @@ vi.mock('../context/PanelContext.tsx', () => ({
   usePanelContext: vi.fn(),
 }));
 
-vi.mock('@metamask/kernel-utils', () => ({
+vi.mock('@consensys/kernel-utils', () => ({
   stringify: JSON.stringify,
 }));
 

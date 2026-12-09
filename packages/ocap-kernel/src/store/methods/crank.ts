@@ -1,6 +1,6 @@
 import { Fail, q } from '@endo/errors';
 import { makePromiseKit } from '@endo/promise-kit';
-import type { KernelDatabase } from '@metamask/kernel-store';
+import type { KernelDatabase } from '@consensys/kernel-store';
 
 import type { DeliveryContext } from '../../types.ts';
 import type { CrankBufferItem, Savepoint, StoreContext } from '../types.ts';

@@ -1,8 +1,8 @@
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 
 import type { SampleCollector } from './types.ts';
 
-export { ifDefined } from '@metamask/kernel-utils';
+export { ifDefined } from '@consensys/kernel-utils';
 
 /**
  * Await a promise, and call the abort callback when done or on error.

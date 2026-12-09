@@ -1,6 +1,6 @@
 import type { Stream } from '@libp2p/interface';
 import type { LengthPrefixedStream } from '@libp2p/utils';
-import type { Logger } from '@metamask/logger';
+import type { Logger } from '@consensys/logger';
 
 import type { KRef } from '../types.ts';
 

@@ -126,7 +126,7 @@ OCAP_HOME_DIR="${OCAP_HOME:-${HOME}/.ocap}"
 LLM_CONFIG_PATH="$OCAP_HOME_DIR/llm.json"
 
 if [[ ! -f "$OCAP_BIN" ]]; then
-  fail "ocap CLI not found at $OCAP_BIN. Run \`yarn workspace @metamask/kernel-cli build\` first."
+  fail "ocap CLI not found at $OCAP_BIN. Run \`yarn workspace @consensys/kernel-cli build\` first."
 fi
 
 # ---------------------------------------------------------------------------

@@ -1,14 +1,14 @@
-# `@metamask/kernel-store`
+# `@consensys/kernel-store`
 
 Ocap Kernel storage abstractions and implementations.
 
 ## Installation
 
-`yarn add @metamask/kernel-store`
+`yarn add @consensys/kernel-store`
 
 or
 
-`npm install @metamask/kernel-store`
+`npm install @consensys/kernel-store`
 
 ## Contributing
 

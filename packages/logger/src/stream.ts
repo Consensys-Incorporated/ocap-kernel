@@ -1,6 +1,6 @@
-import type { JsonRpcCall, JsonRpcMessage } from '@metamask/kernel-utils';
-import { split } from '@metamask/streams';
-import type { DuplexStream } from '@metamask/streams';
+import type { JsonRpcCall, JsonRpcMessage } from '@consensys/kernel-utils';
+import { split } from '@consensys/streams';
+import type { DuplexStream } from '@consensys/streams';
 import { isJsonRpcNotification } from '@metamask/utils';
 
 import { TOKEN_UNDEFINED } from './constants.ts';

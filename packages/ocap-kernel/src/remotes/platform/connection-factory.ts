@@ -14,13 +14,13 @@ import { lpStream } from '@libp2p/utils';
 import { webRTC } from '@libp2p/webrtc';
 import { webSockets } from '@libp2p/websockets';
 import { webTransport } from '@libp2p/webtransport';
-import { AbortError, isRetryableNetworkError } from '@metamask/kernel-errors';
+import { AbortError, isRetryableNetworkError } from '@consensys/kernel-errors';
 import {
   calculateReconnectionBackoff,
   fromHex,
   retryWithBackoff,
-} from '@metamask/kernel-utils';
-import { Logger } from '@metamask/logger';
+} from '@consensys/kernel-utils';
+import { Logger } from '@consensys/logger';
 import { multiaddr } from '@multiformats/multiaddr';
 import type { Multiaddr } from '@multiformats/multiaddr';
 import { createLibp2p } from 'libp2p';

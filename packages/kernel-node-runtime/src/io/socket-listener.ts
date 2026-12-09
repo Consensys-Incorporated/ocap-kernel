@@ -1,4 +1,4 @@
-import type { IOChannel, IOListener } from '@metamask/ocap-kernel';
+import type { IOChannel, IOListener } from '@consensys/ocap-kernel';
 import fs from 'node:fs/promises';
 import * as net from 'node:net';
 import { StringDecoder } from 'node:string_decoder';

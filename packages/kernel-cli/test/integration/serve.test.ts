@@ -1,5 +1,5 @@
-import '@metamask/kernel-shims/endoify';
-import { isVatBundle, makeCounter, stringify } from '@metamask/kernel-utils';
+import '@consensys/kernel-shims/endoify';
+import { isVatBundle, makeCounter, stringify } from '@consensys/kernel-utils';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

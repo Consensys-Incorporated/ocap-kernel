@@ -1,9 +1,9 @@
-import { makeDefaultExo } from '@metamask/kernel-utils/exo';
-import type { Logger } from '@metamask/logger';
+import { makeDefaultExo } from '@consensys/kernel-utils/exo';
+import type { Logger } from '@consensys/logger';
 import type {
   ClusterConfig,
   SubclusterLaunchResult,
-} from '@metamask/ocap-kernel';
+} from '@consensys/ocap-kernel';
 
 import type {
   CapletId,

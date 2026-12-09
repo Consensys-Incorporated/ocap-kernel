@@ -1,4 +1,4 @@
-import type { KVStore } from '@metamask/kernel-store';
+import type { KVStore } from '@consensys/kernel-store';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { getObjectMethods } from './object.ts';

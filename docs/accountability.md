@@ -632,7 +632,7 @@ can report, only something it can bracket.
 
 **A support library**, imported by vat code and outside the trusted computing
 base, is the only way to account at object granularity within a vat.
-`makeAccounting(service)`, from `@metamask/kernel-utils/accountable`, gives a
+`makeAccounting(service)`, from `@consensys/kernel-utils/accountable`, gives a
 vat an `accountable(exo)` wrapper, which records each method invocation on
 the wrapper as an `exercise { kref, endpoint, method, cause }` of it, and a
 `convey(ref, to)` helper, which records a hand-off the developer chooses to
