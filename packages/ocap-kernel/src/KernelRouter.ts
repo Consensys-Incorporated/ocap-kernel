@@ -31,6 +31,9 @@ import type {
   Sender,
   VatId,
 } from './types.ts';
+import { nextHop, startTrace } from './accountability/trace.ts';
+import { DEFAULT_HOP_LIMIT } from './accountability/types.ts';
+import type { TraceContext, Trackers } from './accountability/types.ts';
 import { isRemoteId, isVatId } from './types.ts';
 import { assert, Fail } from './utils/assert.ts';
 import { makeLostVatReason } from './vats/lost-vat-reason.ts';
@@ -56,7 +59,7 @@ type KernelRouterOptions = {
   invokeKernelService: (
     target: KRef,
     message: KernelMessage,
-    provenance: { sender: Sender; cause: Cause },
+    provenance: { sender: Sender; cause: Cause; trace?: TraceContext },
   ) => CrankResult['afterCommit'];
   restartVat: (vatId: VatId) => Promise<CrankResult | undefined>;
   terminateVat: (
@@ -90,7 +93,7 @@ export class KernelRouter {
   readonly #invokeKernelService: (
     target: KRef,
     message: KernelMessage,
-    provenance: { sender: Sender; cause: Cause },
+    provenance: { sender: Sender; cause: Cause; trace?: TraceContext },
   ) => CrankResult['afterCommit'];
 
   /**
@@ -233,9 +236,13 @@ export class KernelRouter {
         // Undefined: a queued send's result has no decider, and rolling back
         // a delivery un-names the (now-terminated) target vat.
         const promise = this.#kernelStore.getKernelPromise(message.result);
-        this.#kernelQueue.resolvePromises(promise?.decider, [
-          [message.result, true, error],
-        ]);
+        this.#kernelQueue.resolvePromises(
+          promise?.decider,
+          [[message.result, true, error]],
+          // Named here, as the delivery has not begun and the crank may still
+          // carry the trace of the one before.
+          { trace: nextHop(item.trace) ?? null },
+        );
       }
       return null;
     };
@@ -302,11 +309,13 @@ export class KernelRouter {
    * @param endpointId - The endpoint that was to have decided it.
    * @param kpid - The result promise.
    * @param failure - Why the message could not be delivered.
+   * @param trace - The trace to reject it on, or none.
    */
   #rejectResultIfPending(
     endpointId: EndpointId,
     kpid: KRef,
     failure: CapData<KRef>,
+    trace: TraceContext | null,
   ): void {
     const { state } = this.#kernelStore.getKernelPromise(kpid);
     if (state !== 'unresolved') {
@@ -317,7 +326,9 @@ export class KernelRouter {
       );
       return;
     }
-    this.#kernelQueue.resolvePromises(endpointId, [[kpid, true, failure]]);
+    this.#kernelQueue.resolvePromises(endpointId, [[kpid, true, failure]], {
+      trace,
+    });
   }
 
   /**
@@ -354,7 +365,13 @@ export class KernelRouter {
       `deliver ${endpointId} send ${target}<-${JSON.stringify(message)} from ${sender}, cause ${cause}`,
     );
     if (endpointId) {
-      this.#kernelStore.setCurrentDelivery({ via: 'message', sender });
+      const trackers = this.#kernelStore.getTrackers(target);
+      const trace = item.trace ?? this.#traceAskedFor(trackers);
+      this.#kernelStore.setCurrentDelivery({
+        via: 'message',
+        sender,
+        ...(trace === undefined ? {} : { trace }),
+      });
       const isKernelServiceMessage = endpointId === 'kernel';
       let endpoint: EndpointHandle | null = null;
       if (!isKernelServiceMessage) {
@@ -368,16 +385,22 @@ export class KernelRouter {
           // yet cleaned up). Treat the same as a splat.
           if (message.result) {
             const promise = this.#kernelStore.getKernelPromise(message.result);
-            this.#kernelQueue.resolvePromises(promise.decider, [
+            this.#kernelQueue.resolvePromises(
+              promise.decider,
               [
-                message.result,
-                true,
-                makeKernelError(
-                  'ENDPOINT_UNREACHABLE',
-                  'Target endpoint is unreachable (terminated or disconnected)',
-                ),
+                [
+                  message.result,
+                  true,
+                  makeKernelError(
+                    'ENDPOINT_UNREACHABLE',
+                    'Target endpoint is unreachable (terminated or disconnected)',
+                  ),
+                ],
               ],
-            ]);
+              // The send's own trace, not one this delivery was to start: a
+              // delivery that did not happen leaves no record to head it.
+              { trace: nextHop(item.trace) ?? null },
+            );
             this.#kernelStore.decrementRefCount(
               message.result,
               'deliver|splat|result',
@@ -420,9 +443,16 @@ export class KernelRouter {
         );
         try {
           crankResult = await this.#deliverUnlessLost(eid, async () =>
-            endpoint.deliverMessage(endpointTarget, endpointMessage),
+            endpoint.deliverMessage(
+              endpointTarget,
+              endpointMessage,
+              trace === undefined ? {} : { trace },
+            ),
           );
-          this.#recordSend(item, target, eid);
+          this.#recordSend(item, target, eid, {
+            trace,
+            tracked: Object.keys(trackers).length > 0,
+          });
         } catch (error) {
           // A peer must not be able to stop the kernel. A vat's worker
           // failures are crank results by the time they get here, so what a
@@ -438,14 +468,19 @@ export class KernelRouter {
               eid,
               message.result,
               makeKernelError('DELIVERY_FAILED', capReasonText(detail)),
+              nextHop(item.trace) ?? null,
             );
           }
         }
       } else if (isKernelServiceMessage) {
-        this.#recordSend(item, target, endpointId);
+        this.#recordSend(item, target, endpointId, {
+          trace,
+          tracked: Object.keys(trackers).length > 0,
+        });
         crankResult = this.#deliverKernelServiceMessage(target, message, {
           sender,
           cause,
+          ...(trace === undefined ? {} : { trace }),
         });
       } else {
         Fail`no owner for kernel object ${target}`;
@@ -467,6 +502,7 @@ export class KernelRouter {
         ...(item.attribution === undefined
           ? {}
           : { attribution: item.attribution }),
+        ...(item.trace === undefined ? {} : { trace: item.trace }),
       });
       this.#kernelStore.decrementRefCount(item.target, 'requeue|target');
       if (message.result) {
@@ -481,25 +517,45 @@ export class KernelRouter {
   }
 
   /**
+   * The trace a delivery to an object starts, if a tracker of the object
+   * asked for one: as long as the longest asked for.
+   *
+   * @param trackers - The object's trackers.
+   * @returns The trace, or undefined if nobody asked.
+   */
+  #traceAskedFor(trackers: Trackers): TraceContext | undefined {
+    const limits = Object.values(trackers)
+      .filter((options) => options.trace !== undefined)
+      .map((options) => options.trace?.hopLimit ?? DEFAULT_HOP_LIMIT);
+    return limits.length === 0
+      ? undefined
+      : startTrace({ hopLimit: Math.max(...limits) });
+  }
+
+  /**
    * Record what a send does with tracked objects: a delivery, if its target is
-   * tracked or the host attributed the send to a party, and a conveyance of
-   * each tracked reference it carries. Written once the delivery is made,
-   * inside the crank's savepoint: a delivery that is rolled back takes its
-   * records with it, and one a remote fails, which the crank survives, leaves
-   * none.
+   * tracked, the host attributed the send to a party, or it is on a trace;
+   * and a conveyance of each tracked reference it carries. Written once the
+   * delivery is made, inside the crank's savepoint: a delivery that is rolled
+   * back takes its records with it, and one a remote fails, which the crank
+   * survives, leaves none.
    *
    * @param item - The send.
    * @param target - The object it is delivered to, which may not be the one
    * it was aimed at if that was a promise.
    * @param endpointId - The endpoint the object belongs to.
+   * @param options - Options bag.
+   * @param options.trace - The trace the delivery is on, if any.
+   * @param options.tracked - Whether the object is tracked.
    */
   #recordSend(
     item: RunQueueItemSend,
     target: KRef,
     endpointId: EndpointId | 'kernel',
+    { trace, tracked }: { trace: TraceContext | undefined; tracked: boolean },
   ): void {
     const { message, sender, cause, attribution } = item;
-    if (attribution !== undefined || this.#kernelStore.isTracked(target)) {
+    if (attribution !== undefined || trace !== undefined || tracked) {
       this.#kernelStore.recordDelivery({
         target,
         targetEndpoint: endpointId,
@@ -508,6 +564,7 @@ export class KernelRouter {
         method: kmethodName(message.methargs),
         message,
         attribution,
+        trace,
       });
     }
     this.#recordConveyances({
@@ -516,6 +573,7 @@ export class KernelRouter {
       to: endpointId,
       via: 'message',
       carrier: target,
+      trace,
     });
   }
 
@@ -528,6 +586,7 @@ export class KernelRouter {
    * @param options.to - Who receives them.
    * @param options.via - What carries them.
    * @param options.carrier - The target or promise carrying them.
+   * @param options.trace - The trace the delivery is on, if any.
    */
   #recordConveyances({
     slots,
@@ -535,12 +594,14 @@ export class KernelRouter {
     to,
     via,
     carrier,
+    trace,
   }: {
     slots: KRef[];
     sender: Sender;
     to: EndpointId | 'kernel';
     via: 'message' | 'notify';
     carrier: KRef;
+    trace: TraceContext | undefined;
   }): void {
     for (const slot of new Set(slots)) {
       if (this.#kernelStore.isTracked(slot)) {
@@ -550,6 +611,7 @@ export class KernelRouter {
           to,
           via,
           carrier,
+          trace,
         });
       }
     }
@@ -566,7 +628,7 @@ export class KernelRouter {
   #deliverKernelServiceMessage(
     target: KRef,
     message: KernelMessage,
-    provenance: { sender: Sender; cause: Cause },
+    provenance: { sender: Sender; cause: Cause; trace?: TraceContext },
   ): CrankResult {
     const afterCommit = this.#invokeKernelService(target, message, provenance);
     return { didDelivery: 'kernel', ...(afterCommit && { afterCommit }) };
@@ -661,6 +723,14 @@ export class KernelRouter {
       return { didDelivery: endpointId };
     }
     const resolutions: VatOneResolution[] = [];
+    const traces: Record<ERef, TraceContext> = {};
+    // The trace the endpoint's response inherits, where a batch carries
+    // several: the first.
+    let trace: TraceContext | undefined;
+    let sender: Sender = 'kernel';
+    // Written once the notify is delivered: a remote's failure, which the
+    // crank survives, leaves no record of a notification it never took.
+    const records: (() => void)[] = [];
     for (const toResolve of targets) {
       const tPromise = this.#kernelStore.getKernelPromise(toResolve);
       if (tPromise.state === 'unresolved') {
@@ -670,21 +740,54 @@ export class KernelRouter {
         throw Fail`target promise ${toResolve} has no value`;
       }
       // Per promise: a notify can carry several, each settled by someone.
-      const sender = tPromise.resolver ?? 'kernel';
-      this.#kernelStore.setCurrentDelivery({ via: 'notify', sender });
-      this.#recordConveyances({
-        slots: tPromise.value.slots,
-        sender,
-        to: endpointId,
+      sender = tPromise.resolver ?? 'kernel';
+      trace ??= tPromise.trace;
+      this.#kernelStore.setCurrentDelivery({
         via: 'notify',
-        carrier: toResolve,
+        sender,
+        ...(tPromise.trace === undefined ? {} : { trace: tPromise.trace }),
       });
+      const resolvedBy = sender;
+      const settled = tPromise.value;
+      records.push(() => {
+        if (tPromise.trace !== undefined) {
+          this.#kernelStore.recordResolution({
+            kpid: toResolve,
+            endpoint: endpointId,
+            sender: resolvedBy,
+            rejected: tPromise.state === 'rejected',
+            slots: [...new Set(settled.slots)],
+            trace: tPromise.trace,
+          });
+        }
+        this.#recordConveyances({
+          slots: settled.slots,
+          sender: resolvedBy,
+          to: endpointId,
+          via: 'notify',
+          carrier: toResolve,
+          trace: tPromise.trace,
+        });
+      });
+      const eref = this.#kernelStore.translateRefKtoE(
+        endpointId,
+        toResolve,
+        true,
+      );
+      if (tPromise.trace !== undefined) {
+        traces[eref] = tPromise.trace;
+      }
       resolutions.push([
-        this.#kernelStore.translateRefKtoE(endpointId, toResolve, true),
+        eref,
         tPromise.state === 'rejected',
         this.#kernelStore.translateCapDataKtoE(endpointId, tPromise.value),
       ]);
     }
+    this.#kernelStore.setCurrentDelivery({
+      via: 'notify',
+      sender,
+      ...(trace === undefined ? {} : { trace }),
+    });
     // TODO(#1006 follow-up): SwingSet also tears down the c-list entry for each
     // promise in the batch here, since the endpoint can never refer to a
     // settled promise by that eref again. Left alone for now because the
@@ -692,7 +795,16 @@ export class KernelRouter {
     return await this.#deliverOrDrop({
       endpointId,
       what: `notify of ${kpid}`,
-      deliver: async () => endpoint.deliverNotify(resolutions),
+      deliver: async () => {
+        const result = await endpoint.deliverNotify(
+          resolutions,
+          Object.keys(traces).length === 0 ? {} : { traces },
+        );
+        for (const record of records) {
+          record();
+        }
+        return result;
+      },
     });
   }
 

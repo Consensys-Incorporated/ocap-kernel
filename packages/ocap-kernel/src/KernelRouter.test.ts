@@ -105,8 +105,10 @@ describe('KernelRouter', () => {
       createCrankSavepoint: vi.fn(),
       setCurrentDelivery: vi.fn(),
       isTracked: vi.fn().mockReturnValue(false),
+      getTrackers: vi.fn().mockReturnValue({}),
       recordDelivery: vi.fn(),
       recordConveyance: vi.fn(),
+      recordResolution: vi.fn(),
     } as unknown as KernelStore;
 
     // Mock KernelQueue
@@ -173,6 +175,7 @@ describe('KernelRouter', () => {
         expect(endpointHandle.deliverMessage).toHaveBeenCalledWith(
           `translated-${target}`,
           message,
+          {},
         );
         expect(result).toStrictEqual(mockCrankResult);
         expect(kernelStore.decrementRefCount).toHaveBeenCalledWith(
@@ -215,8 +218,11 @@ describe('KernelRouter', () => {
         (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
           v1,
         );
+        (kernelStore.getTrackers as unknown as MockInstance).mockReturnValue({
+          v1: {},
+        });
         (kernelStore.isTracked as unknown as MockInstance).mockImplementation(
-          (kref: KRef) => kref === target || kref === 'ko2',
+          (kref: KRef) => kref === 'ko2',
         );
         const message: KernelMessage = {
           methargs: kser([
@@ -248,6 +254,100 @@ describe('KernelRouter', () => {
           via: 'message',
           carrier: target,
         });
+      });
+
+      it('starts a trace at an object whose tracker asked for one, as long as the longest asked', async () => {
+        const target = asKRef('ko123');
+        (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
+          v1,
+        );
+        (kernelStore.getTrackers as unknown as MockInstance).mockReturnValue({
+          v1: { trace: { hopLimit: 5 } },
+          v2: { trace: { hopLimit: 3 } },
+          v3: { recordArgs: true },
+        });
+        const message: KernelMessage = {
+          methargs: kser(['poke', []]),
+          result: null,
+        };
+        await kernelRouter.deliver({
+          type: 'send',
+          target,
+          message,
+          sender: asVatId('v2'),
+          cause: 3,
+        });
+        const trace = { id: expect.any(String), hop: 0, hopLimit: 5 };
+        expect(kernelStore.setCurrentDelivery).toHaveBeenCalledWith({
+          via: 'message',
+          sender: 'v2',
+          trace,
+        });
+        expect(kernelStore.recordDelivery).toHaveBeenCalledWith(
+          expect.objectContaining({ target, trace }),
+        );
+        expect(endpointHandle.deliverMessage).toHaveBeenCalledWith(
+          `translated-${target}`,
+          message,
+          { trace },
+        );
+      });
+
+      it('keeps the trace a send arrives on at an object whose tracker asked for one', async () => {
+        const target = asKRef('ko123');
+        const trace = { id: 't', hop: 2, hopLimit: 8 };
+        (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
+          v1,
+        );
+        (kernelStore.getTrackers as unknown as MockInstance).mockReturnValue({
+          v1: { trace: {} },
+        });
+        await kernelRouter.deliver({
+          type: 'send',
+          target,
+          message: { methargs: kser(['poke', []]), result: null },
+          sender: asVatId('v2'),
+          cause: 3,
+          trace,
+        });
+        expect(kernelStore.setCurrentDelivery).toHaveBeenCalledWith({
+          via: 'message',
+          sender: 'v2',
+          trace,
+        });
+      });
+
+      it('records a traced delivery to an untracked object, and hands the trace on', async () => {
+        const target = asKRef('ko123');
+        const trace = { id: 't', hop: 2, hopLimit: 8 };
+        (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
+          v1,
+        );
+        const message: KernelMessage = {
+          methargs: kser(['poke', [kslot(asKRef('ko2'))]]),
+          result: null,
+        };
+        await kernelRouter.deliver({
+          type: 'send',
+          target,
+          message,
+          sender: asVatId('v2'),
+          cause: 3,
+          trace,
+        });
+        expect(kernelStore.setCurrentDelivery).toHaveBeenCalledWith({
+          via: 'message',
+          sender: 'v2',
+          trace,
+        });
+        expect(kernelStore.recordDelivery).toHaveBeenCalledWith(
+          expect.objectContaining({ target, trace }),
+        );
+        expect(endpointHandle.deliverMessage).toHaveBeenCalledWith(
+          `translated-${target}`,
+          message,
+          { trace },
+        );
       });
 
       it('records nothing for a message to an untracked object carrying no tracked reference', async () => {
@@ -295,8 +395,9 @@ describe('KernelRouter', () => {
         });
       });
 
-      it("passes the sender and cause to a kernel service and returns its call as the crank's afterCommit", async () => {
+      it("passes the sender, cause and trace to a kernel service and returns its call as the crank's afterCommit", async () => {
         const target = asKRef('ko123');
+        const trace = { id: 't', hop: 2, hopLimit: 8 };
         const afterCommit = async (): Promise<void> => undefined;
         mockInvokeKernelService.mockReturnValueOnce(afterCommit);
         (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
@@ -312,11 +413,12 @@ describe('KernelRouter', () => {
           message,
           sender: asVatId('v2'),
           cause: 3,
+          trace,
         });
         expect(mockInvokeKernelService).toHaveBeenCalledExactlyOnceWith(
           target,
           message,
-          { sender: 'v2', cause: 3 },
+          { sender: 'v2', cause: 3, trace },
         );
         expect(result).toStrictEqual({ didDelivery: 'kernel', afterCommit });
       });
@@ -342,6 +444,7 @@ describe('KernelRouter', () => {
           message,
           sender: v1,
           cause: 1,
+          trace: { id: 't', hop: 1, hopLimit: 8 },
         };
         const result = await kernelRouter.deliver(sendItem);
 
@@ -367,7 +470,7 @@ describe('KernelRouter', () => {
           'kp1',
           'deliver|splat|result',
         );
-        // Verify the promise was rejected with 'revoked object'
+        // Rejected on the send's trace, one hop on.
         expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
           undefined,
           expect.arrayContaining([
@@ -380,6 +483,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: { id: 't', hop: 2, hopLimit: 8 } },
         );
       });
 
@@ -442,6 +546,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: null },
         );
       });
 
@@ -483,6 +588,31 @@ describe('KernelRouter', () => {
           target,
           'requeue|target',
         );
+      });
+
+      it('queues a traced message on a promise with its trace', async () => {
+        const target = asKRef('kp1');
+        const trace = { id: 't', hop: 2, hopLimit: 8 };
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockReturnValueOnce({ state: 'unresolved' });
+        const message: KernelMessage = {
+          methargs: { body: '', slots: [] },
+        };
+        await kernelRouter.deliver({
+          type: 'send',
+          target,
+          message,
+          sender: v1,
+          cause: 1,
+          trace,
+        });
+        expect(kernelStore.enqueuePromiseMessage).toHaveBeenCalledWith(target, {
+          message,
+          sender: v1,
+          cause: 1,
+          trace,
+        });
       });
 
       it('queues an attributed message on a promise with its attribution', async () => {
@@ -577,6 +707,7 @@ describe('KernelRouter', () => {
         expect(endpointHandle.deliverMessage).toHaveBeenCalledWith(
           `translated-${routedTarget}`,
           message,
+          {},
         );
         expect(
           (kernelStore.decrementRefCount as unknown as MockInstance).mock.calls,
@@ -631,6 +762,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: null },
         );
       });
 
@@ -675,6 +807,7 @@ describe('KernelRouter', () => {
           expect.arrayContaining([
             expect.arrayContaining(['kp2', true, rejection]),
           ]),
+          { trace: null },
         );
       });
 
@@ -718,6 +851,7 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          { trace: null },
         );
       });
 
@@ -756,9 +890,11 @@ describe('KernelRouter', () => {
 
           await kernelRouter.deliver(sendItem);
 
-          expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(endpointId, [
-            ['kp1', true, makeKernelError('DELIVERY_FAILED', detail)],
-          ]);
+          expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
+            endpointId,
+            [['kp1', true, makeKernelError('DELIVERY_FAILED', detail)]],
+            { trace: null },
+          );
           expect(kernelStore.recordDelivery).not.toHaveBeenCalled();
           expect(kernelStore.recordConveyance).not.toHaveBeenCalled();
         },
@@ -857,6 +993,7 @@ describe('KernelRouter', () => {
         expect(getEndpoint).toHaveBeenCalledWith(endpointId);
         expect(endpointHandle.deliverNotify).toHaveBeenCalledWith(
           expect.any(Array),
+          {},
         );
         expect(kernelStore.decrementRefCount).toHaveBeenCalledWith(
           kpid,
@@ -899,6 +1036,132 @@ describe('KernelRouter', () => {
           via: 'notify',
           carrier: kpid,
         });
+      });
+
+      it('records a resolution on a trace, and hands the trace on', async () => {
+        const kpid = asKRef('kp123');
+        const tracked = asKRef('ko7');
+        const trace = { id: 't', hop: 3, hopLimit: 8 };
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockReturnValue({
+          state: 'rejected',
+          value: { body: '#"$0"', slots: [tracked, tracked] },
+          resolver: asVatId('v2'),
+          trace,
+        });
+        (kernelStore.krefToEref as unknown as MockInstance).mockReturnValueOnce(
+          'p+123',
+        );
+        (
+          kernelStore.getKpidsToRetire as unknown as MockInstance
+        ).mockReturnValueOnce([kpid]);
+        (kernelStore.isTracked as unknown as MockInstance).mockImplementation(
+          (kref: KRef) => kref === tracked,
+        );
+
+        await kernelRouter.deliver({ type: 'notify', endpointId: v1, kpid });
+
+        expect(kernelStore.setCurrentDelivery).toHaveBeenLastCalledWith({
+          via: 'notify',
+          sender: 'v2',
+          trace,
+        });
+        expect(kernelStore.recordResolution).toHaveBeenCalledWith({
+          kpid,
+          endpoint: v1,
+          sender: 'v2',
+          rejected: true,
+          slots: [tracked],
+          trace,
+        });
+        expect(kernelStore.recordConveyance).toHaveBeenCalledWith(
+          expect.objectContaining({ kref: tracked, via: 'notify', trace }),
+        );
+        expect(endpointHandle.deliverNotify).toHaveBeenCalledWith(
+          expect.any(Array),
+          { traces: { [`translated-${kpid}`]: trace } },
+        );
+      });
+
+      it('records nothing of a notify a remote fails to take', async () => {
+        const kpid = asKRef('kp123');
+        const tracked = asKRef('ko7');
+        const trace = { id: 't', hop: 3, hopLimit: 8 };
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockReturnValue({
+          state: 'fulfilled',
+          value: { body: '#"$0"', slots: [tracked] },
+          resolver: asVatId('v2'),
+          trace,
+        });
+        (kernelStore.krefToEref as unknown as MockInstance).mockReturnValueOnce(
+          'p+123',
+        );
+        (
+          kernelStore.getKpidsToRetire as unknown as MockInstance
+        ).mockReturnValueOnce([kpid]);
+        (kernelStore.isTracked as unknown as MockInstance).mockImplementation(
+          (kref: KRef) => kref === tracked,
+        );
+        (
+          endpointHandle.deliverNotify as unknown as MockInstance
+        ).mockRejectedValueOnce(new Error('send queue full'));
+
+        const result = await kernelRouter.deliver({
+          type: 'notify',
+          endpointId: asRemoteId('r1'),
+          kpid,
+        });
+
+        expect(result).toStrictEqual({ didDelivery: 'r1' });
+        expect(kernelStore.recordResolution).not.toHaveBeenCalled();
+        expect(kernelStore.recordConveyance).not.toHaveBeenCalled();
+      });
+
+      it('records each settled promise in a batch on its own trace, and hands the endpoint the first', async () => {
+        const kpid = asKRef('kp123');
+        const other = asKRef('kp124');
+        const traces = {
+          [kpid]: { id: 't', hop: 3, hopLimit: 8 },
+          [other]: { id: 'u', hop: 1, hopLimit: 8 },
+        };
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockImplementation((which: KRef) => ({
+          state: 'fulfilled',
+          value: { body: '1', slots: [] },
+          resolver: asVatId('v2'),
+          trace: traces[which],
+        }));
+        (kernelStore.krefToEref as unknown as MockInstance).mockReturnValueOnce(
+          'p+123',
+        );
+        (
+          kernelStore.getKpidsToRetire as unknown as MockInstance
+        ).mockReturnValueOnce([kpid, other]);
+
+        await kernelRouter.deliver({ type: 'notify', endpointId: v1, kpid });
+
+        expect(kernelStore.recordResolution).toHaveBeenCalledTimes(2);
+        expect(kernelStore.recordResolution).toHaveBeenCalledWith(
+          expect.objectContaining({ kpid: other, trace: traces[other] }),
+        );
+        expect(kernelStore.setCurrentDelivery).toHaveBeenLastCalledWith({
+          via: 'notify',
+          sender: 'v2',
+          trace: traces[kpid],
+        });
+        expect(endpointHandle.deliverNotify).toHaveBeenCalledWith(
+          expect.any(Array),
+          {
+            traces: {
+              [`translated-${kpid}`]: traces[kpid],
+              [`translated-${other}`]: traces[other],
+            },
+          },
+        );
       });
 
       it('names the kernel as the sender of a notify for a promise with no resolver', async () => {

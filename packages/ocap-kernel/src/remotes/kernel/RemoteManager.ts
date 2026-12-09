@@ -214,12 +214,13 @@ export class RemoteManager {
 
     const { remoteId } = remote;
     const failure = makeKernelError('CONNECTION_LOST', connectionLost(peerId));
+    // Off the open crank's trace: the rejections are the kernel's own doing,
+    // not a consequence of whatever that crank delivered.
     for (const kpid of [...this.#kernelStore.getPromisesByDecider(remoteId)]) {
-      this.#kernelQueue.resolvePromises(
-        remoteId,
-        [[kpid, true, failure]],
-        false,
-      );
+      this.#kernelQueue.resolvePromises(remoteId, [[kpid, true, failure]], {
+        immediate: false,
+        trace: null,
+      });
     }
   }
 
@@ -366,7 +367,7 @@ export class RemoteManager {
       this.#kernelQueue.resolvePromises(
         remote.remoteId,
         [[kpid, true, failure]],
-        false,
+        { immediate: false, trace: null },
       );
     }
 
