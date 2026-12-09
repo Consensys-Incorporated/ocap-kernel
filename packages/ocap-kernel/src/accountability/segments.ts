@@ -6,7 +6,6 @@ import {
   literal,
   nullable,
   object,
-  size,
   string,
   union,
 } from '@metamask/superstruct';
@@ -69,8 +68,6 @@ export const SegmentStruct = object({
   incarnationId: string(),
   signature: string(),
 });
-
-const SegmentsStruct = size(array(SegmentStruct), 1, MAX_SEGMENTS);
 
 export type SegmentIssuer = {
   /**
@@ -154,14 +151,21 @@ export async function verifySegments({
   peerId: string;
   ref: ERef;
 }): Promise<Segment[]> {
-  if (!is(segments, SegmentsStruct)) {
+  if (
+    !Array.isArray(segments) ||
+    segments.length === 0 ||
+    segments.length > MAX_SEGMENTS
+  ) {
     return harden([]);
   }
   const verified: Segment[] = [];
   for (const segment of segments) {
     const expectedSigner =
       verified.length === 0 ? peerId : verified.at(-1)?.payload.from;
+    // Checked one by one, so that a malformed segment ends the list where
+    // it stands, as one that does not check does.
     if (
+      !is(segment, SegmentStruct) ||
       segment.signer !== expectedSigner ||
       (verified.length === 0 && segment.payload.ref !== ref) ||
       !(await verifyKernelSignature(segment))

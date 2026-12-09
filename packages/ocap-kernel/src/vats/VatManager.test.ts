@@ -291,6 +291,7 @@ describe('VatManager', () => {
                 makeKernelError('VAT_TERMINATED', 'Vat v1 was terminated'),
               ],
             ],
+            { trace: null },
           ],
         ],
         terminated: [['v1']],
@@ -685,13 +686,17 @@ describe('VatManager', () => {
         reportStreamFailure(cause);
         await delay(10);
 
-        expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith('v1', [
+        expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+          'v1',
           [
-            'kp1',
-            true,
-            makeKernelError('VAT_TERMINATED', 'Vat v1 was terminated'),
+            [
+              'kp1',
+              true,
+              makeKernelError('VAT_TERMINATED', 'Vat v1 was terminated'),
+            ],
           ],
-        ]);
+          { trace: null },
+        );
         expect(mockKernelStore.deleteVat).toHaveBeenCalledWith('v1');
         expect(mockKernelStore.markVatAsTerminated).toHaveBeenCalledWith('v1');
         expect(mockPlatformServices.terminate).toHaveBeenCalledWith(
@@ -1320,13 +1325,17 @@ describe('VatManager', () => {
           slots: [],
         });
 
-        expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith('v1', [
+        expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+          'v1',
           [
-            'kp1',
-            true,
-            makeKernelError('VAT_TERMINATED', 'Vat v1 was terminated'),
+            [
+              'kp1',
+              true,
+              makeKernelError('VAT_TERMINATED', 'Vat v1 was terminated'),
+            ],
           ],
-        ]);
+          { trace: null },
+        );
         expect(log).toHaveBeenCalledWith('Terminating vat v1: Custom reason');
       });
 

@@ -111,6 +111,7 @@ describe('kernel store', () => {
         'getGCActions',
         'getHeldResults',
         'getImporters',
+        'getIncarnationId',
         'getKernelPromise',
         'getKernelPromiseMessageQueue',
         'getKernelServiceKref',
@@ -756,6 +757,13 @@ describe('kernel store', () => {
       const loaded = ks2.provideIncarnationId();
 
       expect(loaded).toBe(incarnationId);
+    });
+
+    it('reads the incarnation ID provided, and refuses to read one not yet provided', () => {
+      const ks = makeKernelStore(mockKernelDatabase);
+      expect(() => ks.getIncarnationId()).toThrow(/no incarnation ID/u);
+      const provided = ks.provideIncarnationId();
+      expect(ks.getIncarnationId()).toBe(provided);
     });
 
     it('regenerates incarnation ID after storage reset', () => {
