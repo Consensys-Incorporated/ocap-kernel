@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A streamed chunk's delta carries the model's thinking as `reasoning`, from an Open /v1 server that sends it apart from `content` as `reasoning` (Ollama) or `reasoning_content` (vLLM)
+- `ChatParams` takes `reasoning_effort` (`low`, `medium` or `high`), which the Open /v1 client sends on. Ollama leaves a thinking model's thinking off for a request with its own system prompt unless asked
 - `languageModelService.chatStream(params)` hands a vat a `ChatStreamReader`, an async iterator whose `next()` answers with every chunk since the last. The reader is released once the vat has drained it, taken its error, or returned it; returning it, or the subcluster going, aborts the upstream request. A backend supplies it as `chatStream` in `makeKernelLanguageModelService`'s options ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
 - `makeChatStreamClient(lmsRef, defaultModel)` reads `chatStream` from a vat: `stream(params)` yields each chunk and `text(params)` each chunk's content. Leaving the loop early stops the request ([#1385](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1385))
 - The open-v1 service's streaming `chat` takes `{ signal }`, which it passes to `fetch` ([#1384](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1384))
