@@ -2155,7 +2155,14 @@ describe('Kernel', () => {
       });
     });
 
-    it('warns at start of a store already past the default cap', async () => {
+    it.each([
+      ['warns at start of a store already past the default cap', {}, 1],
+      [
+        'warns of nothing when the store is reset at start',
+        { resetStorage: true },
+        0,
+      ],
+    ])('%s', async (_what, options, warnings) => {
       const warn = vi.fn();
       const logger = {
         log: vi.fn(),
@@ -2169,10 +2176,15 @@ describe('Kernel', () => {
         'accountabilityRecordCount',
         '2000000',
       );
-      await Kernel.make(mockPlatformServices, mockKernelDatabase, { logger });
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('retention cap of 1000000'),
-      );
+      await Kernel.make(mockPlatformServices, mockKernelDatabase, {
+        logger,
+        ...options,
+      });
+      expect(
+        warn.mock.calls.filter(([message]) =>
+          String(message).includes('retention cap of 1000000'),
+        ),
+      ).toHaveLength(warnings);
     });
 
     it.each([

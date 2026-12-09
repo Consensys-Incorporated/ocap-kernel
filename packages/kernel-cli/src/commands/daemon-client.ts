@@ -107,6 +107,9 @@ export async function sendCommand({
     signal?.addEventListener('abort', giveUp, { once: true });
     try {
       await writeLine(socket, JSON.stringify(request));
+      // Told to give up as the write landed: the socket is gone, and a read
+      // of it would wait for nothing.
+      signal?.throwIfAborted();
       const responseLine = await readLine(socket, timeoutMs);
       const parsed: unknown = JSON.parse(responseLine);
       assertIsJsonRpcResponse(parsed);

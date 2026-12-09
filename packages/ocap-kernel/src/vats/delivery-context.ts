@@ -11,6 +11,9 @@ const BODY_READS: Set<string | symbol> = new Set([
 /** The reader methods that read from the body. */
 const READS: Set<string | symbol> = new Set(['read']);
 
+/** The iterator methods that read from the body. */
+const STEPS: Set<string | symbol> = new Set(['next', 'return', 'throw']);
+
 /**
  * The crank a vat's work is charged to, kept by the supervisor so that a
  * callback the vat schedules during a delivery runs as that delivery's
@@ -195,6 +198,22 @@ export class DeliveryContext {
                   this.#bound(reader, name, crankNumber, READS),
               },
             );
+        }
+        if (property === Symbol.asyncIterator || property === 'values') {
+          return (...args: unknown[]) =>
+            new Proxy(
+              (target.values as (...rest: unknown[]) => object)(...args),
+              {
+                get: (iterator, name) =>
+                  this.#bound(iterator, name, crankNumber, STEPS),
+              },
+            );
+        }
+        if (property === 'tee') {
+          return () =>
+            target
+              .tee()
+              .map((branch) => this.#chargingStream(branch, crankNumber));
         }
         return this.#bound(target, property, crankNumber);
       },

@@ -116,6 +116,33 @@ describe('sendCommand', () => {
     });
   });
 
+  it('gives up between the write and the read, rather than waiting for nothing', async () => {
+    const socket = makeSocket();
+    const controller = new AbortController();
+    const { write } = socket;
+    socket.write = (data, callback) => {
+      const written = write(data, callback);
+      // Told to give up as the write lands, with no read yet to fail.
+      controller.abort(new Error('no need'));
+      return written;
+    };
+    vi.mocked(createConnection).mockImplementation(((
+      _path: string,
+      connected: () => void,
+    ) => {
+      queueMicrotask(connected);
+      return socket;
+    }) as never);
+    await expect(
+      sendCommand({
+        socketPath: '/tmp/x.sock',
+        method: 'ping',
+        signal: controller.signal,
+      }),
+    ).rejects.toThrow('no need');
+    expect(socket.destroyed).toBe(true);
+  });
+
   it('does not connect when already told to give up', async () => {
     const controller = new AbortController();
     controller.abort(new Error('no need'));
