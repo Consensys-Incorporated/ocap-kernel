@@ -99,6 +99,11 @@ export async function sendCommand({
     const giveUp = (): void => {
       socket.destroy();
     };
+    if (signal?.aborted) {
+      // Aborted while connecting, which the listener below would not hear.
+      giveUp();
+      signal.throwIfAborted();
+    }
     signal?.addEventListener('abort', giveUp, { once: true });
     try {
       await writeLine(socket, JSON.stringify(request));
