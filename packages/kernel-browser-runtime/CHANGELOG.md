@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Handle each request on an internal connection, such as the UI's, without waiting on the ones before it. A `queueMessage` whose result waits on a later request, as a reader's `next` waits on the answer that unblocks it, held that request back for good
+
 ## [0.7.0]
 
 ### Added

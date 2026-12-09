@@ -168,16 +168,30 @@ export const receiveInternalConnections = ({
     logger.debug(`Connecting to internal process "${channelName}"`);
     connectToInternalProcess(channelName)
       .then(async (kernelRpcStream) => {
+        const handle = async (message: JsonRpcCall): Promise<void> => {
+          try {
+            const messageHandler = handler ?? (await handlerReady);
+            const reply = await messageHandler(message);
+            if (reply !== undefined) {
+              await kernelRpcStream.write(reply);
+            }
+          } catch (error) {
+            logger.error(
+              `Error handling message from internal process "${channelName}":`,
+              error,
+            );
+          }
+        };
         return kernelRpcStream.drain(async (message) => {
           logger.debug(
             `Received message from internal process "${channelName}": ${JSON.stringify(message)}`,
           );
-
-          const messageHandler = handler ?? (await handlerReady);
-          const reply = await messageHandler(message);
-          if (reply !== undefined) {
-            await kernelRpcStream.write(reply);
-          }
+          // Not awaited: a request whose reply waits on a later one, as a
+          // reader's `next` waits on the answer that unblocks it, would hold
+          // the later one back for good. Replies carry their request's id,
+          // so they may go out in any order. `handle` reports its own errors.
+          // oxlint-disable-next-line typescript/no-floating-promises
+          handle(message);
         });
       })
       .catch((error) => {

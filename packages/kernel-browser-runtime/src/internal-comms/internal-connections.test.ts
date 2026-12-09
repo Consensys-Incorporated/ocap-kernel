@@ -254,6 +254,63 @@ describe('internal-connections', () => {
       });
     });
 
+    // As a reader's `next` waits on the answer that unblocks it.
+    it('answers a later request while an earlier one waits', async () => {
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const handler = vi.fn(
+        async (request: JsonRpcCall): Promise<JsonRpcResponse | undefined> => {
+          const id = 'id' in request ? request.id : null;
+          if (request.method === 'slow') {
+            await released;
+          }
+          return { id, jsonrpc: '2.0' as const, result: request.method };
+        },
+      );
+      receiveInternalConnections({ handler, logger });
+      MockBroadcastChannel.channels
+        .get(COMMS_CONTROL_CHANNEL_NAME)
+        ?.onmessage?.(
+          new MessageEvent('message', {
+            data: {
+              method: 'init',
+              params: { channelName: 'internal-process-channel' },
+            },
+          }),
+        );
+      await delay();
+      const writeSpy = vi.spyOn(streamInstances[0]!, 'write');
+      const commsChannel = MockBroadcastChannel.channels.get(
+        'internal-process-channel',
+      )!;
+
+      for (const [id, method] of [
+        [1, 'slow'],
+        [2, 'fast'],
+      ] as const) {
+        commsChannel.onmessage?.(
+          new MessageEvent('message', { data: { method, params: null, id } }),
+        );
+      }
+      await delay();
+      const beforeRelease = writeSpy.mock.calls.map(([reply]) => reply);
+      release();
+      await delay();
+
+      expect({
+        beforeRelease,
+        all: writeSpy.mock.calls.map(([reply]) => reply),
+      }).toStrictEqual({
+        beforeRelease: [{ id: 2, jsonrpc: '2.0', result: 'fast' }],
+        all: [
+          { id: 2, jsonrpc: '2.0', result: 'fast' },
+          { id: 1, jsonrpc: '2.0', result: 'slow' },
+        ],
+      });
+    });
+
     it('should handle JSON-RPC notifications', async () => {
       receiveInternalConnections({
         handler: mockHandleMessage,
