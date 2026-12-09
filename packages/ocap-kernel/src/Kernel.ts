@@ -25,9 +25,14 @@ import { makeAccountabilityService } from './accountability/service.ts';
 import { makeKernelSigner } from './accountability/signing.ts';
 import type { KernelSigner } from './accountability/signing.ts';
 import type { AccountabilityExport } from './accountability/record-struct.ts';
-import type { AccountabilityRecordFilter } from './accountability/types.ts';
+import type {
+  AccountabilityRecordFilter,
+  AccountabilityRetention,
+} from './accountability/types.ts';
 import {
   AccountabilityRecordFilterStruct,
+  AccountabilityRetentionStruct,
+  DEFAULT_RETENTION,
   QueueMessageOptionsStruct,
 } from './accountability/types.ts';
 import type {
@@ -78,6 +83,12 @@ export type AccountabilityOptions = {
    * record per c-list entry. Defaults to `true`.
    */
   recordIntroductions?: boolean;
+  /**
+   * How many records to keep, and what to do once there are more: `warn`
+   * logs once and keeps writing, `prune` deletes the oldest. Defaults to a
+   * million records, about a quarter gigabyte, and `warn`.
+   */
+  retention?: Partial<AccountabilityRetention>;
   /**
    * The operator attestation to install at start: a party's signed statement
    * that it answers for this kernel, which the kernel countersigns.
@@ -209,6 +220,14 @@ export class Kernel {
     }
     if (options.accountability?.recordIntroductions === false) {
       this.#kernelStore.setIntroductionRecording(false);
+    }
+    if (options.accountability?.retention !== undefined) {
+      const retention = {
+        ...DEFAULT_RETENTION,
+        ...options.accountability.retention,
+      };
+      assert(retention, AccountabilityRetentionStruct);
+      this.#kernelStore.setAccountabilityRetention(retention);
     }
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
@@ -1100,6 +1119,10 @@ export class Kernel {
       runLoop,
       vats: this.getVats(),
       subclusters: this.#subclusterManager.getSubclusters(),
+      accountability: {
+        records: this.#kernelStore.getAccountabilityRecordCount(),
+        ...this.#kernelStore.getAccountabilityRetention(),
+      },
     };
 
     if (this.#remoteManager.isRemoteCommsInitialized()) {

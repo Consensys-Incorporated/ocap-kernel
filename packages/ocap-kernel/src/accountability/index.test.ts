@@ -8,6 +8,7 @@ describe('accountability', () => {
       'AccountabilityExportStruct',
       'AccountabilityRecordFilterStruct',
       'AccountabilityRecordStruct',
+      'AccountabilityRetentionStruct',
       'AttestationFilterStruct',
       'StoredAttestationStruct',
       'attestationKinds',

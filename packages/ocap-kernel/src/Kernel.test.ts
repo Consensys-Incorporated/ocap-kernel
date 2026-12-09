@@ -915,6 +915,7 @@ describe('Kernel', () => {
         vats: [],
         subclusters: [],
         runLoop: { state: 'running' },
+        accountability: { records: 0, maxRecords: 1_000_000, onFull: 'warn' },
         remoteComms: {
           state: 'disconnected',
         },
@@ -2048,6 +2049,40 @@ describe('Kernel', () => {
       expect(
         kernelStore.getAccountabilityRecords({ kind: 'introduction' }),
       ).toHaveLength(expected);
+    });
+
+    it('keeps the records within the retention it is given, over the defaults', async () => {
+      let kernelStore: KernelStore | undefined;
+      vi.spyOn(storeModule, 'makeKernelStore').mockImplementationOnce(
+        (...args) => {
+          kernelStore = makeKernelStore(...args);
+          return kernelStore;
+        },
+      );
+      await Kernel.make(mockPlatformServices, mockKernelDatabase, {
+        accountability: { retention: { maxRecords: 1, onFull: 'prune' } },
+      });
+      assert(kernelStore);
+      expect(kernelStore.getAccountabilityRetention()).toStrictEqual({
+        maxRecords: 1,
+        onFull: 'prune',
+      });
+      kernelStore.initEndpoint(asVatId('v2'));
+      for (const kref of [
+        kernelStore.initKernelObject(asVatId('v1')),
+        kernelStore.initKernelObject(asVatId('v1')),
+      ]) {
+        kernelStore.translateRefKtoE(asVatId('v2'), kref, true);
+      }
+      expect(kernelStore.getAccountabilityRecords()).toHaveLength(1);
+    });
+
+    it('refuses a retention it cannot keep', async () => {
+      await expect(
+        Kernel.make(mockPlatformServices, mockKernelDatabase, {
+          accountability: { retention: { maxRecords: 0 } },
+        }),
+      ).rejects.toThrow(/maxRecords/u);
     });
 
     it('exports the records and attestations signed, and prunes records', async () => {

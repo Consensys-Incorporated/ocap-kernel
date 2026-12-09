@@ -8,6 +8,7 @@ import { getPinMethods } from './pinned.ts';
 import type {
   AccountabilityRecord,
   AccountabilityRecordInput,
+  AccountabilityRetention,
   Attribution,
   ConveyanceRecord,
   DeliveryRecord,
@@ -141,6 +142,51 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
     }
   }
 
+  /** Whether the retention cap has been warned of since the count last fell below it. */
+  let warnedOfCap = false;
+
+  /**
+   * How many records the table holds.
+   *
+   * @returns The count.
+   */
+  function getAccountabilityRecordCount(): number {
+    return Number(ctx.accountabilityRecordCount.get() ?? '0');
+  }
+
+  /**
+   * Note a change in how many records the table holds.
+   *
+   * @param delta - How many were added, or deleted if negative.
+   */
+  function adjustRecordCount(delta: number): void {
+    const count = Math.max(0, getAccountabilityRecordCount() + delta);
+    ctx.accountabilityRecordCount.set(`${count}`);
+    if (count <= ctx.retention.maxRecords) {
+      warnedOfCap = false;
+    }
+  }
+
+  /**
+   * Keep the records within the retention cap, once one more has been
+   * written: delete the oldest past it, or warn once that it was passed.
+   */
+  function enforceRetention(): void {
+    const { maxRecords, onFull } = ctx.retention;
+    const excess = getAccountabilityRecordCount() - maxRecords;
+    if (excess <= 0) {
+      return;
+    }
+    if (onFull === 'prune') {
+      adjustRecordCount(-ctx.accountabilityRecords.delete({ limit: excess }));
+    } else if (!warnedOfCap) {
+      warnedOfCap = true;
+      ctx.logger?.warn(
+        `Accountability records exceed the retention cap of ${maxRecords}; prune them, raise accountability.retention.maxRecords, or set accountability.retention.onFull to 'prune'`,
+      );
+    }
+  }
+
   /**
    * Write a record, stamped with the current crank and its witness.
    *
@@ -164,7 +210,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
       [kref, endpoint] = [input.kref, input.endpoint];
     }
     const crankNumber = Number(ctx.crankNumber.get());
-    return ctx.accountabilityRecords.append({
+    const seq = ctx.accountabilityRecords.append({
       kind: input.kind,
       witness,
       crank: crankNumber,
@@ -174,6 +220,9 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
       trace: 'traceId' in input ? (input.traceId ?? null) : null,
       data: JSON.stringify({ ...input, witness, crankNumber }),
     });
+    adjustRecordCount(1);
+    enforceRetention();
+    return seq;
   }
 
   /**
@@ -404,7 +453,30 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
   function pruneAccountabilityRecords(
     filter?: AccountabilityRecordFilter,
   ): number {
-    return ctx.accountabilityRecords.delete(filter);
+    const deleted = ctx.accountabilityRecords.delete(filter);
+    adjustRecordCount(-deleted);
+    return deleted;
+  }
+
+  /**
+   * Set how many records to keep, and what to do past that.
+   *
+   * @param retention - The retention.
+   */
+  function setAccountabilityRetention(
+    retention: AccountabilityRetention,
+  ): void {
+    ctx.retention = retention;
+    warnedOfCap = false;
+  }
+
+  /**
+   * Get how many records are kept, and what is done past that.
+   *
+   * @returns The retention.
+   */
+  function getAccountabilityRetention(): AccountabilityRetention {
+    return ctx.retention;
   }
 
   /**
@@ -504,7 +576,10 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
     recordExercise,
     recordDeclaredConveyance,
     getAccountabilityRecords,
+    getAccountabilityRecordCount,
+    getAccountabilityRetention,
     pruneAccountabilityRecords,
+    setAccountabilityRetention,
     setIntroductionRecording,
     addAttestation,
     getAttestations,

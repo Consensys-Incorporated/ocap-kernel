@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { makeSQLKernelDatabase } from '@metamask/kernel-store/sqlite/nodejs';
+import type { Logger } from '@metamask/logger';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { kser } from '../../liveslots/kernel-marshal.ts';
 import type { Segment } from '../../accountability/segments.ts';
@@ -408,6 +410,73 @@ describe('accountability record methods', () => {
       expect(
         kernelStore.getAccountabilityRecords().map((record) => record.seq),
       ).toStrictEqual([2]);
+    });
+  });
+
+  describe('retention', () => {
+    const introduce = (howMany: number): void => {
+      for (let i = 0; i < howMany; i++) {
+        kernelStore.recordIntroduction({ kref: ko1, endpoint: v2 });
+      }
+    };
+
+    it('keeps a million records and warns by default', () => {
+      expect(kernelStore.getAccountabilityRetention()).toStrictEqual({
+        maxRecords: 1_000_000,
+        onFull: 'warn',
+      });
+    });
+
+    it('counts the records as they are written and pruned', () => {
+      expect(kernelStore.getAccountabilityRecordCount()).toBe(0);
+      introduce(3);
+      expect(kernelStore.getAccountabilityRecordCount()).toBe(3);
+      kernelStore.pruneAccountabilityRecords({ limit: 2 });
+      expect(kernelStore.getAccountabilityRecordCount()).toBe(1);
+    });
+
+    it('deletes the oldest past the cap when told to prune', () => {
+      kernelStore.setAccountabilityRetention({
+        maxRecords: 2,
+        onFull: 'prune',
+      });
+      introduce(4);
+      expect(
+        kernelStore.getAccountabilityRecords().map((record) => record.seq),
+      ).toStrictEqual([3, 4]);
+      expect(kernelStore.getAccountabilityRecordCount()).toBe(2);
+    });
+
+    it('warns once when the cap is passed, and again once a prune brings the count back under it', () => {
+      const warn = vi.fn();
+      const logger = {
+        warn,
+        subLogger: () => logger,
+      } as unknown as Logger;
+      kernelStore = makeKernelStore(kdb, logger);
+      kernelStore.setAccountabilityRetention({ maxRecords: 2, onFull: 'warn' });
+      introduce(4);
+      expect(kernelStore.getAccountabilityRecordCount()).toBe(4);
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]?.[0]).toMatch(/retention cap of 2/u);
+      kernelStore.pruneAccountabilityRecords({ limit: 3 });
+      introduce(2);
+      expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('restores the count when a crank rolls back', async () => {
+      const sqlStore = makeKernelStore(
+        await makeSQLKernelDatabase({ dbFilename: ':memory:' }),
+      );
+      const kref = sqlStore.initKernelObject(v1);
+      sqlStore.startCrank();
+      sqlStore.createCrankSavepoint('crank');
+      sqlStore.recordIntroduction({ kref, endpoint: v2 });
+      expect(sqlStore.getAccountabilityRecordCount()).toBe(1);
+      sqlStore.rollbackCrank('crank');
+      sqlStore.endCrank();
+      expect(sqlStore.getAccountabilityRecordCount()).toBe(0);
+      expect(sqlStore.getAccountabilityRecords()).toStrictEqual([]);
     });
   });
 });

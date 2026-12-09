@@ -5,6 +5,7 @@ import type {
 import type { Logger } from '@metamask/logger';
 import { object, string, number, boolean, refine } from '@metamask/superstruct';
 
+import type { AccountabilityRetention } from '../accountability/types.ts';
 import type {
   DeliveryContext,
   KRef,
@@ -25,6 +26,7 @@ export type StoreContext = {
   nextVatId: StoredValue; // Holds string
   nextRemoteId: StoredValue; // Holds string
   crankNumber: StoredValue; // Holds string
+  accountabilityRecordCount: StoredValue; // Holds string
   maybeFreeKrefs: Set<KRef>;
   gcActions: StoredValue; // Holds GCAction[]
   reapQueue: StoredValue; // Holds ReapAction[]
@@ -42,6 +44,7 @@ export type StoreContext = {
   auditRefCounts: boolean; // If set, verify refcounts against ground truth every crank
   accountabilityRecords: AccountabilityRecordStore; // The accountability records table
   recordIntroductions: boolean; // If set, record each endpoint's first acquisition of each object
+  retention: AccountabilityRetention; // How many records to keep, and what to do past that
   logger?: Logger | undefined;
 };
 

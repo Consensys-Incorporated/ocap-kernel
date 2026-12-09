@@ -25,6 +25,7 @@ import {
   literal,
   boolean,
   number,
+  enums,
   exactOptional,
   type,
 } from '@metamask/superstruct';
@@ -37,6 +38,7 @@ import {
   TraceContextStruct,
 } from './accountability/types.ts';
 import type { Segment } from './accountability/segments.ts';
+import { retentionPolicies } from './accountability/types.ts';
 import type { TraceContext } from './accountability/types.ts';
 import type {
   RemoteMessageHandler,
@@ -950,6 +952,14 @@ export const KernelStatusStruct = type({
   // the cost that a reply from a kernel predating this field fails validation
   // outright, which `remoteComms` already implies for older kernels too.
   runLoop: RunLoopStatusStruct,
+  /** How many accountability records the kernel holds, and how many it keeps. */
+  accountability: exactOptional(
+    object({
+      records: number(),
+      maxRecords: number(),
+      onFull: enums(retentionPolicies),
+    }),
+  ),
   remoteComms: exactOptional(
     union([
       RemoteCommsDisconnectedStruct,

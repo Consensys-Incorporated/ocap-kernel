@@ -81,6 +81,7 @@ import { Fail } from '@endo/errors';
 import type { KernelDatabase, KVStore, VatStore } from '@metamask/kernel-store';
 import { Logger } from '@metamask/logger';
 
+import { DEFAULT_RETENTION } from '../accountability/types.ts';
 import type { KRef, VatId } from '../types.ts';
 import { getActivityMethods } from './methods/activity.ts';
 import { getBaseMethods } from './methods/base.ts';
@@ -163,6 +164,8 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     nextRemoteId: ['nextRemoteId', '1'],
     /** Number of the most recent crank */
     crankNumber: ['crankNumber', '0'],
+    /** How many accountability records the table holds */
+    accountabilityRecordCount: ['accountabilityRecordCount', '0'],
     // Garbage collection
     gcActions: ['gcActions', '[]'],
     reapQueue: ['reapQueue', '[]'],
@@ -227,6 +230,7 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     auditRefCounts: false,
     accountabilityRecords: kdb.accountabilityRecords,
     recordIntroductions: true,
+    retention: DEFAULT_RETENTION,
     // Logging
     logger: logger?.subLogger({ tags: ['kernel-store'] }),
   };
