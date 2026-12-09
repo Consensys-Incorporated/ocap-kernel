@@ -644,6 +644,7 @@ describe('vat store methods', () => {
       vatMethods.forgetEndpointImports(endpointId);
 
       expect(mockKV.get(`owner.ko42`)).toBe('someoneElse');
+      expect(mockUntrackAll).not.toHaveBeenCalled();
       // Our c-list pair is still torn down: the peer can't reach the kref
       // through us anymore.
       expect(mockKV.has(`slot.${endpointId}.ko42`)).toBe(false);
