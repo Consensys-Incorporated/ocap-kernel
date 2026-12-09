@@ -41,6 +41,23 @@ describe('makeKernelSigner', () => {
     await expect(signer.sign({})).rejects.toThrow(/no incarnation ID/u);
   });
 
+  it('signs under the incarnation it is given, as a caller that read in a crank gives it', async () => {
+    const kdb = makeMapKernelDatabase();
+    const peerId = await seedIdentity(kdb.kernelKVStore);
+    const signer = makeKernelSigner({
+      kernelStore: makeKernelStore(kdb),
+      ensureIdentity: vi.fn(),
+    });
+    const signed = await signer.sign({ x: 1 }, { incarnationId: 'then' });
+    expect({ ...signed, signature: undefined }).toStrictEqual({
+      payload: { x: 1 },
+      signer: peerId,
+      incarnationId: 'then',
+      signature: undefined,
+    });
+    expect(await verifyKernelSignature(signed)).toBe(true);
+  });
+
   it('signs with the identity in the store, and the signature checks against the peer ID', async () => {
     const kdb = makeMapKernelDatabase();
     const peerId = await seedIdentity(kdb.kernelKVStore);

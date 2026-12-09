@@ -2424,37 +2424,43 @@ describe('Kernel', () => {
     });
 
     it.each([
-      ['a field left undefined', { kref: undefined }],
-      ['a field it does not know', { krefs: 'ko1' }],
-    ])('refuses a filter with %s, deleting nothing', async (_what, filter) => {
-      await seedIdentity(mockKernelDatabase.kernelKVStore);
-      const kernel = await Kernel.make(
-        mockPlatformServices,
-        mockKernelDatabase,
-      );
-      mockKernelDatabase.accountabilityRecords.append({
-        kind: 'introduction',
-        witness: 'kernel',
-        crank: 1,
-        kref: 'ko1',
-        endpoint: 'v1',
-        sender: null,
-        trace: null,
-        data: '{}',
-      });
-      await expect(
-        kernel.getAccountabilityRecords(filter as never),
-      ).rejects.toThrow(/kref/u);
-      await expect(
-        kernel.pruneAccountabilityRecords(filter as never),
-      ).rejects.toThrow(/kref/u);
-      await expect(
-        kernel.exportAccountabilityRecords(filter as never),
-      ).rejects.toThrow(/kref/u);
-      expect(
-        (await kernel.exportAccountabilityRecords()).payload.records,
-      ).toHaveLength(1);
-    });
+      ['a field left undefined', { kref: undefined }, /kref/u],
+      ['a field it does not know', { krefs: 'ko1' }, /kref/u],
+      ['a negative limit', { limit: -1 }, /limit/u],
+      ['a fractional crank', { crank: 1.5 }, /crank/u],
+      ['a record number below zero', { afterSeq: -1 }, /afterSeq/u],
+    ])(
+      'refuses a filter with %s, deleting nothing',
+      async (_what, filter, error) => {
+        await seedIdentity(mockKernelDatabase.kernelKVStore);
+        const kernel = await Kernel.make(
+          mockPlatformServices,
+          mockKernelDatabase,
+        );
+        mockKernelDatabase.accountabilityRecords.append({
+          kind: 'introduction',
+          witness: 'kernel',
+          crank: 1,
+          kref: 'ko1',
+          endpoint: 'v1',
+          sender: null,
+          trace: null,
+          data: '{}',
+        });
+        await expect(
+          kernel.getAccountabilityRecords(filter as never),
+        ).rejects.toThrow(error);
+        await expect(
+          kernel.pruneAccountabilityRecords(filter as never),
+        ).rejects.toThrow(error);
+        await expect(
+          kernel.exportAccountabilityRecords(filter as never),
+        ).rejects.toThrow(error);
+        expect(
+          (await kernel.exportAccountabilityRecords()).payload.records,
+        ).toHaveLength(1);
+      },
+    );
   });
 
   describe('pinVatRoot and unpinVatRoot', () => {
