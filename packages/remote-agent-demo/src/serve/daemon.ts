@@ -92,7 +92,7 @@ export const startDaemon = async ({
 
 // Raised when the vats change in a way a running subcluster cannot take up, so
 // that the scripts launch the vats anew.
-const VATS_VERSION = 3;
+const VATS_VERSION = 4;
 
 type Launched = { subclusterId: string; rootKref: string; key: string };
 

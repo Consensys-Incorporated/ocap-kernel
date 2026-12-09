@@ -5,10 +5,11 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   callConsole,
   connect,
-  currentTask,
+  listTasks,
   ensureConsole,
   readStored,
   startTask,
+  stopWatch,
   watchTask,
   writeStored,
 } from './agent-console.ts';
@@ -104,7 +105,7 @@ describe('ensureConsole', () => {
   it('reuses the console it launched before, while it runs', async () => {
     const { callKernelMethod, calls } = makeKernel({}, ['s1']);
     const storage = makeStorage({
-      'ocap.agentConsole.console.v3': JSON.stringify({
+      'ocap.agentConsole.console.v4': JSON.stringify({
         subclusterId: 's1',
         rootKref: 'ko1',
       }),
@@ -119,7 +120,7 @@ describe('ensureConsole', () => {
   it('launches a console, and remembers it, when the one before is gone', async () => {
     const { callKernelMethod, calls } = makeKernel({}, []);
     const storage = makeStorage({
-      'ocap.agentConsole.console.v3': JSON.stringify({
+      'ocap.agentConsole.console.v4': JSON.stringify({
         subclusterId: 's1',
         rootKref: 'ko1',
       }),
@@ -130,7 +131,7 @@ describe('ensureConsole', () => {
     );
     expect({
       calls,
-      remembered: readStored(storage, 'ocap.agentConsole.console.v3'),
+      remembered: readStored(storage, 'ocap.agentConsole.console.v4'),
     }).toStrictEqual({
       calls: [
         ['getStatus', []],
@@ -186,48 +187,58 @@ describe('startTask', () => {
   });
 });
 
-describe('currentTask', () => {
-  it.each([
-    [{ id: 2, events: 5 }, 2],
-    [null, undefined],
-  ])('reads the running task %o', async (running, expected) => {
-    const { callKernelMethod } = makeKernel({ currentTask: running });
+describe('listTasks', () => {
+  it("lists the harness's tasks through the console", async () => {
+    const tasks = [
+      { id: 2, title: 'Two', status: 'idle', pendingApproval: null },
+    ];
+    const { callKernelMethod, calls } = makeKernel({ listTasks: tasks });
 
     expect(
-      await currentTask({ callKernelMethod, consoleRoot: 'ko1' as KRef }),
-    ).toBe(expected);
+      await listTasks({ callKernelMethod, consoleRoot: 'ko1' as KRef }),
+    ).toStrictEqual(tasks);
+    expect(calls[0]).toStrictEqual(['queueMessage', ['ko1', 'listTasks', []]]);
   });
 });
 
-describe('watchTask', () => {
-  it('watches from the first event, keeping the hold on the reader', async () => {
+describe('watchTask and stopWatch', () => {
+  it('watches a task from its first event, keeping the hold on the reader, and stops it', async () => {
     const { callKernelMethod, calls } = makeKernel({
       watch: kslot('ko6' as KRef),
+      return: { done: true },
     });
 
-    expect({
-      watch: await watchTask({ callKernelMethod, consoleRoot: 'ko1' as KRef }),
-      calls,
-    }).toStrictEqual({
+    const watch = await watchTask({
+      callKernelMethod,
+      consoleRoot: 'ko1' as KRef,
+      id: 3,
+    });
+    await stopWatch({ callKernelMethod, watch });
+
+    expect({ watch, calls }).toStrictEqual({
       watch: { reader: 'ko6', hold: 'kp1' },
-      calls: [['queueMessage', ['ko1', 'watch', [0]]]],
+      calls: [
+        ['queueMessage', ['ko1', 'watch', [3, 0]]],
+        ['queueMessage', ['ko6', 'return', []]],
+        ['releaseResult', ['kp2']],
+      ],
     });
   });
 });
 
 describe('callConsole', () => {
-  it('sends the console a method on the running task', async () => {
+  it('sends the console a method on a task', async () => {
     const { callKernelMethod, calls } = makeKernel({ answer: null });
 
     await callConsole({
       callKernelMethod,
       consoleRoot: 'ko1' as KRef,
       method: 'answer',
-      args: ['approval-1', true],
+      args: [3, 'approval-1', true],
     });
 
     expect(calls).toStrictEqual([
-      ['queueMessage', ['ko1', 'answer', ['approval-1', true]]],
+      ['queueMessage', ['ko1', 'answer', [3, 'approval-1', true]]],
       ['releaseResult', ['kp1']],
     ]);
   });

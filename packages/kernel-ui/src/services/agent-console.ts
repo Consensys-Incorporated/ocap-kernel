@@ -38,12 +38,35 @@ export type AgentEvent =
   | { type: 'turn-end' }
   | { type: 'error'; message: string };
 
+/**
+ * Where a task stands. `interrupted` is a task the harness was running, or
+ * waiting on an approval for, when it restarted.
+ */
+export type TaskStatus =
+  | 'running'
+  | 'awaiting-approval'
+  | 'idle'
+  | 'interrupted'
+  | 'closed';
+
+/** A task, as the harness lists it. */
+export type TaskSummary = {
+  id: number;
+  title: string;
+  status: TaskStatus;
+  pendingApproval: {
+    id: string;
+    op: 'read' | 'write';
+    path: string;
+  } | null;
+};
+
 /** A store for what the panel remembers across restarts. */
 export type PanelStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 // Versioned, so that after a change to the console vat's interface the
 // panel launches a new console rather than reuse one that predates it.
-const CONSOLE_KEY = 'ocap.agentConsole.console.v3';
+const CONSOLE_KEY = 'ocap.agentConsole.console.v4';
 
 /**
  * @param storage - The store.
@@ -159,7 +182,7 @@ export const connect = async ({
   ).value as { model: string; directories: string[] };
 
 /**
- * Start a task, closing the one before.
+ * Start a task.
  *
  * @param options - Options.
  * @param options.callKernelMethod - Calls the kernel's RPC.
@@ -192,70 +215,94 @@ export const startTask = async ({
  * @param options - Options.
  * @param options.callKernelMethod - Calls the kernel's RPC.
  * @param options.consoleRoot - The console vat's root.
- * @returns The running task's id, or `undefined` if there is none.
+ * @returns The tasks the harness keeps, newest first.
  */
-export const currentTask = async ({
+export const listTasks = async ({
   callKernelMethod,
   consoleRoot,
 }: {
   callKernelMethod: CallKernelMethod;
   consoleRoot: KRef;
-}): Promise<number | undefined> => {
-  const { value } = await sendMessage({
-    callKernelMethod,
-    target: consoleRoot,
-    method: 'currentTask',
-  });
-  return (value as { id: number } | null)?.id;
-};
+}): Promise<TaskSummary[]> =>
+  (
+    await sendMessage({
+      callKernelMethod,
+      target: consoleRoot,
+      method: 'listTasks',
+    })
+  ).value as TaskSummary[];
 
-/** A reader of the running task's events, and the hold keeping it alive. */
+/** A reader of a task's events, and the hold keeping it alive. */
 export type TaskWatch = { reader: KRef; hold: KRef | undefined };
 
 /**
- * Watch the running task from its first event.
+ * Watch a task from its first event.
  *
  * @param options - Options.
  * @param options.callKernelMethod - Calls the kernel's RPC.
  * @param options.consoleRoot - The console vat's root.
+ * @param options.id - The task's id.
  * @returns The reader, and the hold to release once it is read.
  */
 export const watchTask = async ({
   callKernelMethod,
   consoleRoot,
+  id,
 }: {
   callKernelMethod: CallKernelMethod;
   consoleRoot: KRef;
+  id: number;
 }): Promise<TaskWatch> => {
   const { value, kpid } = await sendMessage({
     callKernelMethod,
     target: consoleRoot,
     method: 'watch',
-    args: [0],
+    args: [id, 0],
     keep: true,
   });
   return { reader: krefOf(value as SlotValue), hold: kpid };
 };
 
 /**
- * Call a method of the console on the running task.
+ * Stop a watch.
+ *
+ * @param options - Options.
+ * @param options.callKernelMethod - Calls the kernel's RPC.
+ * @param options.watch - The watch.
+ */
+export const stopWatch = async ({
+  callKernelMethod,
+  watch,
+}: {
+  callKernelMethod: CallKernelMethod;
+  watch: TaskWatch;
+}): Promise<void> => {
+  await sendMessage({
+    callKernelMethod,
+    target: watch.reader,
+    method: 'return',
+  });
+};
+
+/**
+ * Act on a task through the console.
  *
  * @param options - Options.
  * @param options.callKernelMethod - Calls the kernel's RPC.
  * @param options.consoleRoot - The console vat's root.
- * @param options.method - `send`, `answer` or `closeTask`.
- * @param options.args - Its arguments.
+ * @param options.method - `send`, `answer`, `resume` or `close`.
+ * @param options.args - Its arguments, the task's id first.
  */
 export const callConsole = async ({
   callKernelMethod,
   consoleRoot,
   method,
-  args = [],
+  args,
 }: {
   callKernelMethod: CallKernelMethod;
   consoleRoot: KRef;
-  method: 'send' | 'answer' | 'closeTask';
-  args?: Json[];
+  method: 'send' | 'answer' | 'resume' | 'close';
+  args: Json[];
 }): Promise<void> => {
   await sendMessage({ callKernelMethod, target: consoleRoot, method, args });
 };

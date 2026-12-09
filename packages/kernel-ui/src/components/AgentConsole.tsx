@@ -9,16 +9,18 @@ import {
   TextVariant,
 } from '@metamask/design-system-react';
 import type { ClusterConfig, KRef } from '@consensys/ocap-kernel';
+import type { Json } from '@metamask/utils';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';
 import {
   callConsole,
   connect,
-  currentTask,
+  listTasks,
   ensureConsole,
   readStored,
   startTask,
+  stopWatch,
   watchTask,
   writeStored,
 } from '../services/agent-console.ts';
@@ -27,12 +29,16 @@ import type {
   Mode,
   PanelStorage,
   Permissions,
+  TaskStatus,
+  TaskSummary,
+  TaskWatch,
 } from '../services/agent-console.ts';
 import { readReader, releaseResult } from '../services/kernel-messages.ts';
 import { describeError } from '../services/describe-error.ts';
 
 const URLS_KEY = 'ocap.agentConsole.urls';
 const PERMISSIONS_KEY = 'ocap.agentConsole.permissions';
+const SELECTED_KEY = 'ocap.agentConsole.selected';
 const DEFAULT_PERMISSION = { read: 'on', write: 'ask' } as const;
 
 const inputStyle =
@@ -189,16 +195,31 @@ const EventLine: React.FC<{
   }
 };
 
+const STATUS_LABELS: Record<TaskStatus, string> = {
+  running: 'working',
+  'awaiting-approval': 'needs approval',
+  idle: 'idle',
+  interrupted: 'interrupted',
+  closed: 'closed',
+};
+
+/** How often the panel refreshes the task list, in milliseconds. */
+export const TASK_LIST_REFRESH_MS = 3_000;
+
 /**
  * Direct an agent running in a harness on another kernel, on a model on a
  * third. The panel launches a console subcluster, which connects to the
  * harness by its ocap URL and introduces it to the model by its. The URLs
  * are remembered, and the panel reconnects when it opens.
  *
+ * The harness keeps its tasks across restarts. The panel lists them; a task
+ * picked from the list is replayed, and, if idle or interrupted, takes
+ * feedback, or an answer to the approval it was waiting on, or is resumed.
+ *
  * @param props - Props.
  * @param props.consoleConfig - The console subcluster's config.
- * @param props.storage - Where the panel remembers the URLs and
- * permissions; the browser's local storage by default.
+ * @param props.storage - Where the panel remembers the URLs, permissions and
+ * the task picked; the browser's local storage by default.
  * @returns The panel.
  */
 export const AgentConsole: React.FC<{
@@ -218,7 +239,8 @@ export const AgentConsole: React.FC<{
   const [permissions, setPermissions] = useState<Permissions>(
     readStored<Permissions>(storage, PERMISSIONS_KEY) ?? {},
   );
-  const [task, setTask] = useState<number | undefined>();
+  const [tasks, setTasks] = useState<TaskSummary[]>([]);
+  const [selected, setSelected] = useState<number | undefined>();
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -226,6 +248,7 @@ export const AgentConsole: React.FC<{
   // Each watch has its own generation; a watch whose generation is past
   // stops reading.
   const generation = useRef(0);
+  const currentWatch = useRef<TaskWatch | undefined>(undefined);
 
   const reportError = useCallback((error: unknown) => {
     setEvents((previous) => [
@@ -234,26 +257,50 @@ export const AgentConsole: React.FC<{
     ]);
   }, []);
 
+  const consoleRoot =
+    connection.state === 'connected' ? connection.consoleRoot : undefined;
+
+  const refreshTasks = useCallback(
+    async (root: KRef) => {
+      setTasks(await listTasks({ callKernelMethod, consoleRoot: root }));
+    },
+    [callKernelMethod],
+  );
+
+  const stopWatching = useCallback(() => {
+    generation.current += 1;
+    const watch = currentWatch.current;
+    currentWatch.current = undefined;
+    if (watch) {
+      stopWatch({ callKernelMethod, watch }).catch(() => undefined);
+    }
+  }, [callKernelMethod]);
+
   /**
-   * Show the running task's events from its start, as they happen. The
-   * console keeps them, so this picks up a task started before the panel
-   * last closed.
+   * Show a task's events from its start, as they happen.
    *
-   * @param consoleRoot - The console vat's root.
+   * @param root - The console vat's root.
+   * @param id - The task's id.
    */
   const watch = useCallback(
-    async (consoleRoot: KRef) => {
-      generation.current += 1;
+    async (root: KRef, id: number) => {
+      stopWatching();
       const mine = generation.current;
       setEvents([]);
-      const { reader, hold } = await watchTask({
+      const taskWatch = await watchTask({
         callKernelMethod,
-        consoleRoot,
+        consoleRoot: root,
+        id,
       });
+      if (generation.current !== mine) {
+        await stopWatch({ callKernelMethod, watch: taskWatch });
+        return;
+      }
+      currentWatch.current = taskWatch;
       try {
         for await (const batch of readReader<AgentEvent[]>({
           callKernelMethod,
-          reader,
+          reader: taskWatch.reader,
         })) {
           if (generation.current !== mine) {
             break;
@@ -261,38 +308,58 @@ export const AgentConsole: React.FC<{
           setEvents((previous) => [...previous, ...batch]);
         }
       } finally {
-        await releaseResult({ callKernelMethod, kpid: hold });
+        await releaseResult({ callKernelMethod, kpid: taskWatch.hold });
       }
     },
-    [callKernelMethod],
+    [callKernelMethod, stopWatching],
+  );
+
+  const select = useCallback(
+    (root: KRef, id: number | undefined) => {
+      setSelected(id);
+      writeStored(storage, SELECTED_KEY, id ?? null);
+      if (id === undefined) {
+        stopWatching();
+        setEvents([]);
+      } else {
+        watch(root, id).catch(reportError);
+      }
+    },
+    [reportError, stopWatching, storage, watch],
   );
 
   const doConnect = useCallback(
     async (urls: { modelUrl: string; harnessUrl: string }) => {
       setConnection({ state: 'connecting' });
       try {
-        const consoleRoot = await ensureConsole({
+        const root = await ensureConsole({
           callKernelMethod,
           config: consoleConfig,
           storage,
         });
         const { model, directories } = await connect({
           callKernelMethod,
-          consoleRoot,
+          consoleRoot: root,
           ...urls,
         });
         writeStored(storage, URLS_KEY, urls);
-        setConnection({ state: 'connected', consoleRoot, model, directories });
-        const running = await currentTask({ callKernelMethod, consoleRoot });
-        setTask(running);
-        if (running !== undefined) {
-          watch(consoleRoot).catch(reportError);
+        const listed = await listTasks({ callKernelMethod, consoleRoot: root });
+        setTasks(listed);
+        setConnection({
+          state: 'connected',
+          consoleRoot: root,
+          model,
+          directories,
+        });
+        const remembered = readStored<number | null>(storage, SELECTED_KEY);
+        if (listed.some(({ id }) => id === remembered)) {
+          select(root, remembered ?? undefined);
         }
       } catch (error) {
         setConnection({ state: 'failed', error: describeError(error) });
       }
     },
-    [callKernelMethod, consoleConfig, reportError, storage, watch],
+    [callKernelMethod, consoleConfig, select, storage],
   );
 
   // Reconnect with the remembered links when the panel opens.
@@ -300,9 +367,21 @@ export const AgentConsole: React.FC<{
     if (saved?.modelUrl && saved.harnessUrl) {
       doConnect(saved).catch(() => undefined);
     }
+    return stopWatching;
     // Only on open.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep the task list current: a task's status changes as it works.
+  useEffect(() => {
+    if (consoleRoot === undefined) {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      refreshTasks(consoleRoot).catch(() => undefined);
+    }, TASK_LIST_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [consoleRoot, refreshTasks]);
 
   useEffect(() => {
     if (logRef.current) {
@@ -326,6 +405,26 @@ export const AgentConsole: React.FC<{
     writeStored(storage, PERMISSIONS_KEY, next);
   };
 
+  const act = async (
+    method: 'send' | 'answer' | 'resume' | 'close',
+    args: Json[],
+  ): Promise<void> => {
+    if (consoleRoot === undefined || selected === undefined) {
+      return;
+    }
+    try {
+      await callConsole({
+        callKernelMethod,
+        consoleRoot,
+        method,
+        args: [selected, ...args],
+      });
+    } catch (error) {
+      reportError(error);
+    }
+    await refreshTasks(consoleRoot).catch(() => undefined);
+  };
+
   const submit = async (): Promise<void> => {
     if (connection.state !== 'connected' || !message.trim()) {
       return;
@@ -334,7 +433,7 @@ export const AgentConsole: React.FC<{
     setMessage('');
     setIsSending(true);
     try {
-      if (task === undefined) {
+      if (selected === undefined) {
         const id = await startTask({
           callKernelMethod,
           consoleRoot: connection.consoleRoot,
@@ -346,15 +445,10 @@ export const AgentConsole: React.FC<{
             ]),
           ),
         });
-        setTask(id);
-        watch(connection.consoleRoot).catch(reportError);
+        await refreshTasks(connection.consoleRoot);
+        select(connection.consoleRoot, id);
       } else {
-        await callConsole({
-          callKernelMethod,
-          consoleRoot: connection.consoleRoot,
-          method: 'send',
-          args: [text],
-        });
+        await act('send', [text]);
       }
     } catch (error) {
       reportError(error);
@@ -363,40 +457,27 @@ export const AgentConsole: React.FC<{
     }
   };
 
-  const newTask = async (): Promise<void> => {
-    generation.current += 1;
-    setTask(undefined);
-    setEvents([]);
-    if (connection.state === 'connected') {
-      await callConsole({
-        callKernelMethod,
-        consoleRoot: connection.consoleRoot,
-        method: 'closeTask',
-      }).catch(() => undefined);
-    }
-  };
-
-  const answer = (id: string, approved: boolean): void => {
-    if (connection.state !== 'connected') {
-      return;
-    }
-    callConsole({
-      callKernelMethod,
-      consoleRoot: connection.consoleRoot,
-      method: 'answer',
-      args: [id, approved],
-    }).catch(reportError);
-  };
-
-  // The agent is working from a message until the end of its turn.
-  const lastOf = (type: AgentEvent['type']): number =>
-    events.map((event) => event.type).lastIndexOf(type);
-  const isRunning = isSending || lastOf('user') > lastOf('turn-end');
-  const entries = toLogEntries(events);
-
+  const task = tasks.find(({ id }) => id === selected);
   const answered = new Set(
     events.flatMap((event) => (event.type === 'approval' ? [event.id] : [])),
   );
+  // The agent is working from a message until the end of its turn.
+  const lastOf = (type: AgentEvent['type']): number =>
+    events.map((event) => event.type).lastIndexOf(type);
+  const isRunning =
+    isSending ||
+    task?.status === 'running' ||
+    task?.status === 'awaiting-approval' ||
+    (task?.status !== 'interrupted' && lastOf('user') > lastOf('turn-end'));
+  const isClosed = task?.status === 'closed';
+  // A request is answerable while unanswered, unless the task was sent
+  // feedback in its place, or is closed.
+  const isPending = (id: string): boolean =>
+    !answered.has(id) &&
+    !isClosed &&
+    (task?.status !== 'interrupted' || task.pendingApproval?.id === id) &&
+    task?.status !== 'idle';
+  const entries = toLogEntries(events);
   const connected = connection.state === 'connected' ? connection : undefined;
 
   return (
@@ -466,49 +547,97 @@ export const AgentConsole: React.FC<{
 
       {connected && (
         <>
-          <table className="text-sm text-text-default">
-            <thead>
-              <tr>
-                <th className="text-left font-medium">Directory</th>
-                <th className="text-left font-medium">Read</th>
-                <th className="text-left font-medium">Write</th>
-              </tr>
-            </thead>
-            <tbody>
-              {connected.directories.map((directory) => (
-                <tr key={directory}>
-                  <td className="font-mono text-xs pr-3">{directory}</td>
-                  {(['read', 'write'] as const).map((op) => (
-                    <td key={op} className="pr-3">
-                      <select
-                        aria-label={`${op} ${directory}`}
-                        className={`${inputStyle} h-7`}
-                        value={permissionOf(directory)[op]}
-                        disabled={task !== undefined}
-                        onChange={(event) =>
-                          setMode(directory, op, event.target.value as Mode)
-                        }
-                      >
-                        <option value="on">on</option>
-                        <option value="ask">ask</option>
-                        <option value="off">off</option>
-                      </select>
-                    </td>
-                  ))}
-                </tr>
+          <Box className="flex flex-col gap-1">
+            <Box className="flex items-center justify-between">
+              <TextComponent
+                variant={TextVariant.BodySm}
+                fontWeight={FontWeight.Medium}
+              >
+                Tasks
+              </TextComponent>
+              <Button
+                size={ButtonSize.Sm}
+                variant={ButtonVariant.Secondary}
+                isDisabled={selected === undefined}
+                onClick={() => select(connected.consoleRoot, undefined)}
+                data-testid="agent-new-task"
+              >
+                New task
+              </Button>
+            </Box>
+            {tasks.length === 0 && (
+              <p className="m-0 text-xs text-text-muted">No tasks yet.</p>
+            )}
+            <ul
+              className="m-0 p-0 list-none max-h-40 overflow-y-auto"
+              data-testid="agent-tasks"
+            >
+              {tasks.map((listed) => (
+                <li key={listed.id}>
+                  <button
+                    type="button"
+                    className={`w-full flex justify-between gap-3 px-2 py-1 rounded text-left text-sm ${listed.id === selected ? 'bg-primary-muted' : 'hover:bg-background-hover'}`}
+                    onClick={() => select(connected.consoleRoot, listed.id)}
+                    data-testid={`agent-task-${listed.id}`}
+                  >
+                    <span className="truncate text-text-default">
+                      #{listed.id} {listed.title}
+                    </span>
+                    <span
+                      className={`shrink-0 text-xs ${listed.status === 'awaiting-approval' || listed.status === 'interrupted' ? 'text-warning-default' : 'text-text-alternative'}`}
+                    >
+                      {STATUS_LABELS[listed.status]}
+                    </span>
+                  </button>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </Box>
+
+          {selected === undefined && (
+            <table className="text-sm text-text-default">
+              <thead>
+                <tr>
+                  <th className="text-left font-medium">Directory</th>
+                  <th className="text-left font-medium">Read</th>
+                  <th className="text-left font-medium">Write</th>
+                </tr>
+              </thead>
+              <tbody>
+                {connected.directories.map((directory) => (
+                  <tr key={directory}>
+                    <td className="font-mono text-xs pr-3">{directory}</td>
+                    {(['read', 'write'] as const).map((op) => (
+                      <td key={op} className="pr-3">
+                        <select
+                          aria-label={`${op} ${directory}`}
+                          className={`${inputStyle} h-7`}
+                          value={permissionOf(directory)[op]}
+                          onChange={(event) =>
+                            setMode(directory, op, event.target.value as Mode)
+                          }
+                        >
+                          <option value="on">on</option>
+                          <option value="ask">ask</option>
+                          <option value="off">off</option>
+                        </select>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
 
           <div
             ref={logRef}
             className="max-h-96 min-h-24 overflow-y-auto p-3 rounded border border-border-default bg-background-default text-sm"
             data-testid="agent-log"
           >
-            {events.length === 0 && (
+            {selected === undefined && (
               <p className="m-0 text-text-muted">
-                Describe a task. The permissions above apply to it, and are
-                fixed once it starts.
+                Describe a new task. The permissions above apply to it, and are
+                fixed once it starts. Or pick a task above.
               </p>
             )}
             {entries.map((event, index) => (
@@ -516,59 +645,93 @@ export const AgentConsole: React.FC<{
                 key={index}
                 event={event}
                 pending={
-                  event.type === 'approval-request' && !answered.has(event.id)
+                  event.type === 'approval-request' && isPending(event.id)
                 }
                 streaming={
                   isRunning &&
                   event.type === 'thinking' &&
                   index === entries.length - 1
                 }
-                onAnswer={answer}
+                onAnswer={(id, approved) => {
+                  act('answer', [id, approved]).catch(() => undefined);
+                }}
               />
             ))}
           </div>
 
-          <Box className="flex flex-col gap-2">
-            <textarea
-              className={`${inputStyle} h-20 py-2`}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder={task ? 'Follow up…' : 'What should the agent do?'}
-              data-testid="agent-message"
-            />
-            <Box className="flex gap-3">
+          {task?.status === 'interrupted' && (
+            <Box
+              className="flex flex-wrap items-center gap-3 p-2 rounded bg-warning-muted"
+              data-testid="agent-interrupted"
+            >
+              <TextComponent variant={TextVariant.BodySm}>
+                The harness restarted while this task was{' '}
+                {task.pendingApproval ? 'waiting on an approval' : 'working'}.
+                {task.pendingApproval
+                  ? ' Answer it above, or resume to be asked again, or send feedback.'
+                  : ' Resume it, or send feedback.'}
+              </TextComponent>
               <Button
                 size={ButtonSize.Sm}
                 variant={ButtonVariant.Primary}
-                isDisabled={isRunning || !message.trim()}
                 onClick={() => {
-                  submit().catch(() => undefined);
+                  act('resume', []).catch(() => undefined);
                 }}
-                data-testid="agent-submit"
+                data-testid="agent-resume"
               >
-                {task ? 'Send' : 'Start task'}
+                Resume
               </Button>
-              <Button
-                size={ButtonSize.Sm}
-                variant={ButtonVariant.Secondary}
-                isDisabled={task === undefined}
-                onClick={() => {
-                  newTask().catch(() => undefined);
-                }}
-                data-testid="agent-new-task"
-              >
-                New task
-              </Button>
-              {isRunning && (
-                <TextComponent
-                  variant={TextVariant.BodySm}
-                  color={TextColor.TextAlternative}
-                >
-                  Working…
-                </TextComponent>
-              )}
             </Box>
-          </Box>
+          )}
+
+          {!isClosed && (
+            <Box className="flex flex-col gap-2">
+              <textarea
+                className={`${inputStyle} h-20 py-2`}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                placeholder={
+                  selected === undefined
+                    ? 'What should the agent do?'
+                    : 'Feedback or a follow-up…'
+                }
+                data-testid="agent-message"
+              />
+              <Box className="flex gap-3">
+                <Button
+                  size={ButtonSize.Sm}
+                  variant={ButtonVariant.Primary}
+                  isDisabled={isRunning || !message.trim()}
+                  onClick={() => {
+                    submit().catch(() => undefined);
+                  }}
+                  data-testid="agent-submit"
+                >
+                  {selected === undefined ? 'Start task' : 'Send'}
+                </Button>
+                {selected !== undefined && (
+                  <Button
+                    size={ButtonSize.Sm}
+                    variant={ButtonVariant.Secondary}
+                    onClick={() => {
+                      act('close', []).catch(() => undefined);
+                    }}
+                    data-testid="agent-close-task"
+                  >
+                    Close task
+                  </Button>
+                )}
+                {isRunning && (
+                  <TextComponent
+                    variant={TextVariant.BodySm}
+                    color={TextColor.TextAlternative}
+                  >
+                    Working…
+                  </TextComponent>
+                )}
+              </Box>
+            </Box>
+          )}
         </>
       )}
     </Box>

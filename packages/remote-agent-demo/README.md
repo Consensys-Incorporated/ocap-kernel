@@ -17,6 +17,12 @@ kernel directly, not through the console's.
 Each task sets read and write, per shared directory, to `on`, `ask` or
 `off`. On `ask` the agent waits for the user to approve or decline.
 
+The harness keeps its tasks across restarts: each one's conversation with
+the model, its log, and the approval it waits on. The extension's Agent tab
+lists them, and replays the one picked. A task the harness was working on
+when it restarted is interrupted: resume it, answer the approval it was
+waiting on, or send it feedback.
+
 ## Running it
 
 All three kernels connect out to a relay. Run one where all three can reach
