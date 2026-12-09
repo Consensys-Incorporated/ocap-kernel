@@ -6,12 +6,20 @@ import {
   partyScheme,
 } from './parties.ts';
 import { signingBytes } from './signing.ts';
+import type { PartyRef } from './types.ts';
 import { makeTestParty } from '../../test/identity.ts';
 
 describe('partyScheme', () => {
   it('is the part before the first colon', () => {
     expect(partyScheme('did:key:z6Mk')).toBe('did');
   });
+
+  it.each(['nocolon', ':bare'])(
+    'refuses an identifier with no scheme: %s',
+    (party) => {
+      expect(() => partyScheme(party as PartyRef)).toThrow(/scheme prefix/u);
+    },
+  );
 });
 
 describe('attestationSigningBytes', () => {

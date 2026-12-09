@@ -30,6 +30,17 @@ describe('canonicalJson', () => {
 });
 
 describe('makeKernelSigner', () => {
+  it('refuses to sign for a store with no incarnation ID, rather than minting one', async () => {
+    const kdb = makeMapKernelDatabase();
+    await seedIdentity(kdb.kernelKVStore);
+    kdb.kernelKVStore.delete('incarnationId');
+    const signer = makeKernelSigner({
+      kernelStore: makeKernelStore(kdb),
+      ensureIdentity: vi.fn(),
+    });
+    await expect(signer.sign({})).rejects.toThrow(/no incarnation ID/u);
+  });
+
   it('signs with the identity in the store, and the signature checks against the peer ID', async () => {
     const kdb = makeMapKernelDatabase();
     const peerId = await seedIdentity(kdb.kernelKVStore);

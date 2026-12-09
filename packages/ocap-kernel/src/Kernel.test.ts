@@ -2091,6 +2091,24 @@ describe('Kernel', () => {
       ).toHaveLength(expected);
     });
 
+    it('provides a fresh incarnation ID in the reset itself', async () => {
+      let kernelStore: KernelStore | undefined;
+      vi.spyOn(storeModule, 'makeKernelStore').mockImplementationOnce(
+        (...args) => {
+          kernelStore = makeKernelStore(...args);
+          return kernelStore;
+        },
+      );
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      assert(kernelStore);
+      const before = kernelStore.getIncarnationId();
+      await kernel.reset();
+      expect(kernelStore.getIncarnationId()).not.toBe(before);
+    });
+
     it('exports the records and attestations signed, and prunes records', async () => {
       const peerId = await seedIdentity(mockKernelDatabase.kernelKVStore);
       const kernel = await Kernel.make(
