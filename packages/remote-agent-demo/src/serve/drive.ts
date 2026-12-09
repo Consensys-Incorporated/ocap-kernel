@@ -150,20 +150,18 @@ const main = async (): Promise<void> => {
     `Harness connected to ${model}, sharing ${directories.join(', ')}.\n`,
   );
 
-  const task = krefOf(
-    (await send({
-      callDaemon,
-      target: consoleRoot,
-      method: 'startTask',
-      args: [{ message, permissions: parsePermissions(values.allow) }],
-      keep: true,
-    })) as SlotValue,
-  );
+  await send({
+    callDaemon,
+    target: consoleRoot,
+    method: 'startTask',
+    args: [{ message, permissions: parsePermissions(values.allow) }],
+  });
   const events = krefOf(
     (await send({
       callDaemon,
-      target: task,
-      method: 'events',
+      target: consoleRoot,
+      method: 'watch',
+      args: [0],
       keep: true,
     })) as SlotValue,
   );
@@ -193,13 +191,13 @@ const main = async (): Promise<void> => {
           );
         await send({
           callDaemon,
-          target: task,
+          target: consoleRoot,
           method: 'answer',
           args: [value.id, approved],
         });
       }
       if (value.type === 'turn-end') {
-        await send({ callDaemon, target: task, method: 'close' });
+        await send({ callDaemon, target: consoleRoot, method: 'closeTask' });
       }
     }
   } finally {

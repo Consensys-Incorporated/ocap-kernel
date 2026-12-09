@@ -35,7 +35,9 @@ export type AgentEvent =
 /** A store for what the panel remembers across restarts. */
 export type PanelStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-const CONSOLE_KEY = 'ocap.agentConsole.console';
+// Versioned, so that after a change to the console vat's interface the
+// panel launches a new console rather than reuse one that predates it.
+const CONSOLE_KEY = 'ocap.agentConsole.console.v2';
 
 /**
  * @param storage - The store.
@@ -150,18 +152,15 @@ export const connect = async ({
     })
   ).value as { model: string; directories: string[] };
 
-/** A started task, with the holds that keep it and its events alive. */
-export type StartedTask = { task: KRef; events: KRef; holds: KRef[] };
-
 /**
- * Start a task, and get its events reader.
+ * Start a task, closing the one before.
  *
  * @param options - Options.
  * @param options.callKernelMethod - Calls the kernel's RPC.
  * @param options.consoleRoot - The console vat's root.
  * @param options.message - The user's first message.
  * @param options.permissions - What the task may do in each directory.
- * @returns The task.
+ * @returns The task's id.
  */
 export const startTask = async ({
   callKernelMethod,
@@ -173,68 +172,84 @@ export const startTask = async ({
   consoleRoot: KRef;
   message: string;
   permissions: Permissions;
-}): Promise<StartedTask> => {
-  const started = await sendMessage({
-    callKernelMethod,
-    target: consoleRoot,
-    method: 'startTask',
-    args: [{ message, permissions } as Json],
-    keep: true,
-  });
-  const task = krefOf(started.value as SlotValue);
-  const reader = await sendMessage({
-    callKernelMethod,
-    target: task,
-    method: 'events',
-    keep: true,
-  });
-  return {
-    task,
-    events: krefOf(reader.value as SlotValue),
-    holds: [started.kpid, reader.kpid].filter(
-      (kpid): kpid is KRef => kpid !== undefined,
-    ),
-  };
-};
+}): Promise<number> =>
+  (
+    await sendMessage({
+      callKernelMethod,
+      target: consoleRoot,
+      method: 'startTask',
+      args: [{ message, permissions } as Json],
+    })
+  ).value as number;
 
 /**
- * Call a method of a task.
+ * @param options - Options.
+ * @param options.callKernelMethod - Calls the kernel's RPC.
+ * @param options.consoleRoot - The console vat's root.
+ * @returns The running task's id, or `undefined` if there is none.
+ */
+export const currentTask = async ({
+  callKernelMethod,
+  consoleRoot,
+}: {
+  callKernelMethod: CallKernelMethod;
+  consoleRoot: KRef;
+}): Promise<number | undefined> => {
+  const { value } = await sendMessage({
+    callKernelMethod,
+    target: consoleRoot,
+    method: 'currentTask',
+  });
+  return (value as { id: number } | null)?.id;
+};
+
+/** A reader of the running task's events, and the hold keeping it alive. */
+export type TaskWatch = { reader: KRef; hold: KRef | undefined };
+
+/**
+ * Watch the running task from its first event.
  *
  * @param options - Options.
  * @param options.callKernelMethod - Calls the kernel's RPC.
- * @param options.task - The task.
- * @param options.method - `send`, `answer` or `close`.
+ * @param options.consoleRoot - The console vat's root.
+ * @returns The reader, and the hold to release once it is read.
+ */
+export const watchTask = async ({
+  callKernelMethod,
+  consoleRoot,
+}: {
+  callKernelMethod: CallKernelMethod;
+  consoleRoot: KRef;
+}): Promise<TaskWatch> => {
+  const { value, kpid } = await sendMessage({
+    callKernelMethod,
+    target: consoleRoot,
+    method: 'watch',
+    args: [0],
+    keep: true,
+  });
+  return { reader: krefOf(value as SlotValue), hold: kpid };
+};
+
+/**
+ * Call a method of the console on the running task.
+ *
+ * @param options - Options.
+ * @param options.callKernelMethod - Calls the kernel's RPC.
+ * @param options.consoleRoot - The console vat's root.
+ * @param options.method - `send`, `answer` or `closeTask`.
  * @param options.args - Its arguments.
  */
-export const callTask = async ({
+export const callConsole = async ({
   callKernelMethod,
-  task,
+  consoleRoot,
   method,
   args = [],
 }: {
   callKernelMethod: CallKernelMethod;
-  task: KRef;
-  method: 'send' | 'answer' | 'close';
+  consoleRoot: KRef;
+  method: 'send' | 'answer' | 'closeTask';
   args?: Json[];
 }): Promise<void> => {
-  await sendMessage({ callKernelMethod, target: task, method, args });
-};
-
-/**
- * Release the holds that keep a task alive.
- *
- * @param options - Options.
- * @param options.callKernelMethod - Calls the kernel's RPC.
- * @param options.holds - The task's holds.
- */
-export const releaseTask = async ({
-  callKernelMethod,
-  holds,
-}: {
-  callKernelMethod: CallKernelMethod;
-  holds: KRef[];
-}): Promise<void> => {
-  for (const kpid of holds) {
-    await releaseResult({ callKernelMethod, kpid });
-  }
+  await sendMessage({ callKernelMethod, target: consoleRoot, method, args });
 };

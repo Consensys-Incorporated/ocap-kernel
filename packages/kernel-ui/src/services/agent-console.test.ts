@@ -3,11 +3,13 @@ import type { ClusterConfig, KRef } from '@consensys/ocap-kernel';
 import { describe, it, expect, vi } from 'vitest';
 
 import {
+  callConsole,
   connect,
+  currentTask,
   ensureConsole,
   readStored,
-  releaseTask,
   startTask,
+  watchTask,
   writeStored,
 } from './agent-console.ts';
 import type { PanelStorage } from './agent-console.ts';
@@ -102,7 +104,7 @@ describe('ensureConsole', () => {
   it('reuses the console it launched before, while it runs', async () => {
     const { callKernelMethod, calls } = makeKernel({}, ['s1']);
     const storage = makeStorage({
-      'ocap.agentConsole.console': JSON.stringify({
+      'ocap.agentConsole.console.v2': JSON.stringify({
         subclusterId: 's1',
         rootKref: 'ko1',
       }),
@@ -117,7 +119,7 @@ describe('ensureConsole', () => {
   it('launches a console, and remembers it, when the one before is gone', async () => {
     const { callKernelMethod, calls } = makeKernel({}, []);
     const storage = makeStorage({
-      'ocap.agentConsole.console': JSON.stringify({
+      'ocap.agentConsole.console.v2': JSON.stringify({
         subclusterId: 's1',
         rootKref: 'ko1',
       }),
@@ -128,7 +130,7 @@ describe('ensureConsole', () => {
     );
     expect({
       calls,
-      remembered: readStored(storage, 'ocap.agentConsole.console'),
+      remembered: readStored(storage, 'ocap.agentConsole.console.v2'),
     }).toStrictEqual({
       calls: [
         ['getStatus', []],
@@ -164,33 +166,69 @@ describe('connect', () => {
   });
 });
 
-describe('startTask and releaseTask', () => {
-  it('keeps the holds on the task and its events until released', async () => {
-    const { callKernelMethod, calls } = makeKernel({
-      startTask: kslot('ko5' as KRef),
-      events: kslot('ko6' as KRef),
-    });
+describe('startTask', () => {
+  it('asks the console to start a task, and returns its id', async () => {
+    const { callKernelMethod, calls } = makeKernel({ startTask: 3 });
+    const permissions = { '/a': { read: 'on', write: 'ask' } } as const;
 
-    const started = await startTask({
-      callKernelMethod,
-      consoleRoot: 'ko1' as KRef,
-      message: 'Go',
-      permissions: { '/a': { read: 'on', write: 'ask' } },
+    expect(
+      await startTask({
+        callKernelMethod,
+        consoleRoot: 'ko1' as KRef,
+        message: 'Go',
+        permissions,
+      }),
+    ).toBe(3);
+    expect(calls[0]).toStrictEqual([
+      'queueMessage',
+      ['ko1', 'startTask', [{ message: 'Go', permissions }]],
+    ]);
+  });
+});
+
+describe('currentTask', () => {
+  it.each([
+    [{ id: 2, events: 5 }, 2],
+    [null, undefined],
+  ])('reads the running task %o', async (running, expected) => {
+    const { callKernelMethod } = makeKernel({ currentTask: running });
+
+    expect(
+      await currentTask({ callKernelMethod, consoleRoot: 'ko1' as KRef }),
+    ).toBe(expected);
+  });
+});
+
+describe('watchTask', () => {
+  it('watches from the first event, keeping the hold on the reader', async () => {
+    const { callKernelMethod, calls } = makeKernel({
+      watch: kslot('ko6' as KRef),
     });
-    const beforeRelease = calls.length;
-    await releaseTask({ callKernelMethod, holds: started.holds });
 
     expect({
-      started,
-      beforeRelease,
-      released: calls.slice(beforeRelease),
+      watch: await watchTask({ callKernelMethod, consoleRoot: 'ko1' as KRef }),
+      calls,
     }).toStrictEqual({
-      started: { task: 'ko5', events: 'ko6', holds: ['kp1', 'kp2'] },
-      beforeRelease: 2,
-      released: [
-        ['releaseResult', ['kp1']],
-        ['releaseResult', ['kp2']],
-      ],
+      watch: { reader: 'ko6', hold: 'kp1' },
+      calls: [['queueMessage', ['ko1', 'watch', [0]]]],
     });
+  });
+});
+
+describe('callConsole', () => {
+  it('sends the console a method on the running task', async () => {
+    const { callKernelMethod, calls } = makeKernel({ answer: null });
+
+    await callConsole({
+      callKernelMethod,
+      consoleRoot: 'ko1' as KRef,
+      method: 'answer',
+      args: ['approval-1', true],
+    });
+
+    expect(calls).toStrictEqual([
+      ['queueMessage', ['ko1', 'answer', ['approval-1', true]]],
+      ['releaseResult', ['kp1']],
+    ]);
   });
 });

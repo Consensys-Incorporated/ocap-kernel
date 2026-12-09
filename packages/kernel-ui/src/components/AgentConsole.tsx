@@ -13,12 +13,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { usePanelContext } from '../context/PanelContext.tsx';
 import {
-  callTask,
+  callConsole,
   connect,
+  currentTask,
   ensureConsole,
   readStored,
-  releaseTask,
   startTask,
+  watchTask,
   writeStored,
 } from '../services/agent-console.ts';
 import type {
@@ -26,9 +27,8 @@ import type {
   Mode,
   PanelStorage,
   Permissions,
-  StartedTask,
 } from '../services/agent-console.ts';
-import { readReader } from '../services/kernel-messages.ts';
+import { readReader, releaseResult } from '../services/kernel-messages.ts';
 
 const URLS_KEY = 'ocap.agentConsole.urls';
 const PERMISSIONS_KEY = 'ocap.agentConsole.permissions';
@@ -171,11 +171,54 @@ export const AgentConsole: React.FC<{
   const [permissions, setPermissions] = useState<Permissions>(
     readStored<Permissions>(storage, PERMISSIONS_KEY) ?? {},
   );
-  const [task, setTask] = useState<StartedTask | undefined>();
+  const [task, setTask] = useState<number | undefined>();
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [message, setMessage] = useState('');
-  const [isRunning, setIsRunning] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
+  // Each watch has its own generation; a watch whose generation is past
+  // stops reading.
+  const generation = useRef(0);
+
+  const reportError = useCallback((error: unknown) => {
+    setEvents((previous) => [
+      ...previous,
+      { type: 'error', message: String(error) },
+    ]);
+  }, []);
+
+  /**
+   * Show the running task's events from its start, as they happen. The
+   * console keeps them, so this picks up a task started before the panel
+   * last closed.
+   *
+   * @param consoleRoot - The console vat's root.
+   */
+  const watch = useCallback(
+    async (consoleRoot: KRef) => {
+      generation.current += 1;
+      const mine = generation.current;
+      setEvents([]);
+      const { reader, hold } = await watchTask({
+        callKernelMethod,
+        consoleRoot,
+      });
+      try {
+        for await (const event of readReader<AgentEvent>({
+          callKernelMethod,
+          reader,
+        })) {
+          if (generation.current !== mine) {
+            break;
+          }
+          setEvents((previous) => [...previous, event]);
+        }
+      } finally {
+        await releaseResult({ callKernelMethod, kpid: hold });
+      }
+    },
+    [callKernelMethod],
+  );
 
   const doConnect = useCallback(
     async (urls: { modelUrl: string; harnessUrl: string }) => {
@@ -193,11 +236,16 @@ export const AgentConsole: React.FC<{
         });
         writeStored(storage, URLS_KEY, urls);
         setConnection({ state: 'connected', consoleRoot, model, directories });
+        const running = await currentTask({ callKernelMethod, consoleRoot });
+        setTask(running);
+        if (running !== undefined) {
+          watch(consoleRoot).catch(reportError);
+        }
       } catch (error) {
         setConnection({ state: 'failed', error: String(error) });
       }
     },
-    [callKernelMethod, consoleConfig, storage],
+    [callKernelMethod, consoleConfig, reportError, storage, watch],
   );
 
   // Reconnect with the remembered links when the panel opens.
@@ -231,104 +279,72 @@ export const AgentConsole: React.FC<{
     writeStored(storage, PERMISSIONS_KEY, next);
   };
 
-  const readEvents = useCallback(
-    async (started: StartedTask) => {
-      try {
-        for await (const event of readReader<AgentEvent>({
-          callKernelMethod,
-          reader: started.events,
-        })) {
-          setEvents((previous) => [...previous, event]);
-          if (event.type === 'user') {
-            setIsRunning(true);
-          } else if (event.type === 'turn-end') {
-            setIsRunning(false);
-          }
-        }
-      } catch (error) {
-        setEvents((previous) => [
-          ...previous,
-          { type: 'error', message: String(error) },
-        ]);
-      } finally {
-        setIsRunning(false);
-        await releaseTask({ callKernelMethod, holds: started.holds });
-      }
-    },
-    [callKernelMethod],
-  );
-
   const submit = async (): Promise<void> => {
     if (connection.state !== 'connected' || !message.trim()) {
       return;
     }
     const text = message;
     setMessage('');
+    setIsSending(true);
     try {
-      if (task) {
-        setIsRunning(true);
-        await callTask({
+      if (task === undefined) {
+        const id = await startTask({
           callKernelMethod,
-          task: task.task,
+          consoleRoot: connection.consoleRoot,
+          message: text,
+          permissions: Object.fromEntries(
+            connection.directories.map((directory) => [
+              directory,
+              permissionOf(directory),
+            ]),
+          ),
+        });
+        setTask(id);
+        watch(connection.consoleRoot).catch(reportError);
+      } else {
+        await callConsole({
+          callKernelMethod,
+          consoleRoot: connection.consoleRoot,
           method: 'send',
           args: [text],
         });
-        return;
       }
-      setIsRunning(true);
-      const started = await startTask({
-        callKernelMethod,
-        consoleRoot: connection.consoleRoot,
-        message: text,
-        permissions: Object.fromEntries(
-          connection.directories.map((directory) => [
-            directory,
-            permissionOf(directory),
-          ]),
-        ),
-      });
-      setTask(started);
-      readEvents(started).catch(() => undefined);
     } catch (error) {
-      setIsRunning(false);
-      setEvents((previous) => [
-        ...previous,
-        { type: 'error', message: String(error) },
-      ]);
+      reportError(error);
+    } finally {
+      setIsSending(false);
     }
   };
 
   const newTask = async (): Promise<void> => {
-    const current = task;
+    generation.current += 1;
     setTask(undefined);
     setEvents([]);
-    setIsRunning(false);
-    if (current) {
-      // Closing ends the events reader, whose loop releases the task.
-      await callTask({
+    if (connection.state === 'connected') {
+      await callConsole({
         callKernelMethod,
-        task: current.task,
-        method: 'close',
+        consoleRoot: connection.consoleRoot,
+        method: 'closeTask',
       }).catch(() => undefined);
     }
   };
 
   const answer = (id: string, approved: boolean): void => {
-    if (!task) {
+    if (connection.state !== 'connected') {
       return;
     }
-    callTask({
+    callConsole({
       callKernelMethod,
-      task: task.task,
+      consoleRoot: connection.consoleRoot,
       method: 'answer',
       args: [id, approved],
-    }).catch((error: unknown) =>
-      setEvents((previous) => [
-        ...previous,
-        { type: 'error', message: String(error) },
-      ]),
-    );
+    }).catch(reportError);
   };
+
+  // The agent is working from a message until the end of its turn.
+  const lastOf = (type: AgentEvent['type']): number =>
+    events.map((event) => event.type).lastIndexOf(type);
+  const isRunning = isSending || lastOf('user') > lastOf('turn-end');
 
   const answered = new Set(
     events.flatMap((event) => (event.type === 'approval' ? [event.id] : [])),

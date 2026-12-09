@@ -1,4 +1,4 @@
-import type { ClusterConfig, KRef } from '@consensys/ocap-kernel';
+import type { ClusterConfig } from '@consensys/ocap-kernel';
 import {
   cleanup,
   fireEvent,
@@ -12,8 +12,9 @@ import { AgentConsole } from './AgentConsole.tsx';
 import { usePanelContext } from '../context/PanelContext.tsx';
 import type { PanelContextType } from '../context/PanelContext.tsx';
 import {
-  callTask,
+  callConsole,
   connect,
+  currentTask,
   ensureConsole,
   startTask,
 } from '../services/agent-console.ts';
@@ -31,17 +32,15 @@ vi.mock('../services/agent-console.ts', async (importOriginal) => ({
     model: 'gemma',
     directories: ['/srv/notes', '/srv/drafts'],
   })),
-  startTask: vi.fn(async () => ({
-    task: 'ko5',
-    events: 'ko6',
-    holds: ['kp1'],
-  })),
-  callTask: vi.fn(async () => undefined),
-  releaseTask: vi.fn(async () => undefined),
+  currentTask: vi.fn(async () => undefined),
+  startTask: vi.fn(async () => 1),
+  watchTask: vi.fn(async () => ({ reader: 'ko6', hold: 'kp1' })),
+  callConsole: vi.fn(async () => undefined),
 }));
 
 vi.mock('../services/kernel-messages.ts', () => ({
   readReader: vi.fn(),
+  releaseResult: vi.fn(async () => undefined),
 }));
 
 const config: ClusterConfig = {
@@ -59,30 +58,39 @@ const makeStorage = (entries: Record<string, string> = {}): PanelStorage => {
   };
 };
 
-const savedUrls = makeStorage.bind(null, {
-  'ocap.agentConsole.urls': JSON.stringify({
-    modelUrl: 'ocap:model',
-    harnessUrl: 'ocap:harness',
-  }),
-});
+const savedUrls = (): PanelStorage =>
+  makeStorage({
+    'ocap.agentConsole.urls': JSON.stringify({
+      modelUrl: 'ocap:model',
+      harnessUrl: 'ocap:harness',
+    }),
+  });
 
 /**
- * Make the task's events reader yield `events`, then wait for `release`.
+ * Make the task's watch yield `events`, then stay open.
  *
  * @param events - What it yields.
- * @returns A function that ends the reader.
  */
-const setEvents = (events: AgentEvent[]): (() => void) => {
-  let end: () => void = () => undefined;
-  const ended = new Promise<void>((resolve) => {
-    end = resolve;
-  });
+const setEvents = (events: AgentEvent[]): void => {
   vi.mocked(readReader).mockImplementation(async function* () {
     yield* events as never[];
-    await ended;
+    await new Promise(() => undefined);
   });
-  return end;
 };
+
+const connected = async (): Promise<void> => {
+  await screen.findByText('Connected: the harness uses gemma.');
+};
+
+const startWith = (text: string): void => {
+  fireEvent.change(screen.getByTestId('agent-message'), {
+    target: { value: text },
+  });
+  fireEvent.click(screen.getByTestId('agent-submit'));
+};
+
+const consoleCalls = () =>
+  vi.mocked(callConsole).mock.calls.map(([{ method, args }]) => [method, args]);
 
 describe('AgentConsole', () => {
   beforeEach(() => {
@@ -95,10 +103,8 @@ describe('AgentConsole', () => {
 
   it('reconnects with the remembered links, and lists the shared directories', async () => {
     render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
+    await connected();
 
-    expect(
-      await screen.findByText('Connected: the harness uses gemma.'),
-    ).toBeInTheDocument();
     expect({
       connect: vi.mocked(connect).mock.calls[0]?.[0],
       directories: screen
@@ -127,14 +133,11 @@ describe('AgentConsole', () => {
       target: { value: 'ocap:h' },
     });
     fireEvent.click(screen.getByTestId('agent-connect'));
+    await connected();
 
-    await screen.findByText('Connected: the harness uses gemma.');
     expect(
       JSON.parse(storage.getItem('ocap.agentConsole.urls') ?? ''),
-    ).toStrictEqual({
-      modelUrl: 'ocap:m',
-      harnessUrl: 'ocap:h',
-    });
+    ).toStrictEqual({ modelUrl: 'ocap:m', harnessUrl: 'ocap:h' });
   });
 
   it('shows a failed connection', async () => {
@@ -158,15 +161,12 @@ describe('AgentConsole', () => {
       { type: 'turn-end' },
     ]);
     render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
-    await screen.findByText('Connected: the harness uses gemma.');
+    await connected();
 
     fireEvent.change(screen.getByLabelText('write /srv/drafts'), {
       target: { value: 'on' },
     });
-    fireEvent.change(screen.getByTestId('agent-message'), {
-      target: { value: 'Tidy up' },
-    });
-    fireEvent.click(screen.getByTestId('agent-submit'));
+    startWith('Tidy up');
 
     expect(await screen.findByText('All tidy.')).toBeInTheDocument();
     expect({
@@ -181,67 +181,74 @@ describe('AgentConsole', () => {
     });
   });
 
-  it('answers an approval request, and hides its buttons once answered', async () => {
-    const request: AgentEvent = {
-      type: 'approval-request',
-      id: 'approval-1',
-      op: 'write',
-      path: '/srv/drafts/x.md',
-    };
-    setEvents([{ type: 'user', text: 'Write it' }, request]);
+  it('picks up the task that was running when the panel opens', async () => {
+    vi.mocked(currentTask).mockResolvedValueOnce(4);
+    setEvents([
+      { type: 'user', text: 'Write two haikus' },
+      {
+        type: 'approval-request',
+        id: 'approval-1',
+        op: 'write',
+        path: '/srv/drafts/one.txt',
+      },
+    ]);
     render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
-    await screen.findByText('Connected: the harness uses gemma.');
-    fireEvent.change(screen.getByTestId('agent-message'), {
-      target: { value: 'Write it' },
-    });
-    fireEvent.click(screen.getByTestId('agent-submit'));
+
+    expect(await screen.findByTestId('approve-approval-1')).toBeInTheDocument();
+    expect({
+      started: vi.mocked(startTask).mock.calls.length,
+      submit: screen.getByTestId('agent-submit').textContent,
+    }).toStrictEqual({ started: 0, submit: 'Send' });
+  });
+
+  it('answers an approval request through the console', async () => {
+    setEvents([
+      { type: 'user', text: 'Write it' },
+      {
+        type: 'approval-request',
+        id: 'approval-1',
+        op: 'write',
+        path: '/srv/drafts/x.md',
+      },
+    ]);
+    render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
+    await connected();
+    startWith('Write it');
 
     fireEvent.click(await screen.findByTestId('approve-approval-1'));
 
-    expect(vi.mocked(callTask).mock.calls[0]?.[0]).toStrictEqual({
-      callKernelMethod: expect.any(Function),
-      task: 'ko5' as KRef,
-      method: 'answer',
-      args: ['approval-1', true],
-    });
+    await waitFor(() =>
+      expect(consoleCalls()).toStrictEqual([['answer', ['approval-1', true]]]),
+    );
   });
 
-  it('sends a follow-up to the task, and closes it for a new one', async () => {
+  it('sends a follow-up through the console, and closes the task for a new one', async () => {
     setEvents([
       { type: 'user', text: 'One' },
       { type: 'assistant', text: 'Done one.' },
       { type: 'turn-end' },
     ]);
     render(<AgentConsole consoleConfig={config} storage={savedUrls()} />);
-    await screen.findByText('Connected: the harness uses gemma.');
-    fireEvent.change(screen.getByTestId('agent-message'), {
-      target: { value: 'One' },
-    });
-    fireEvent.click(screen.getByTestId('agent-submit'));
+    await connected();
+    startWith('One');
     await screen.findByText('Done one.');
 
-    fireEvent.change(screen.getByTestId('agent-message'), {
-      target: { value: 'Two' },
-    });
-    await waitFor(() =>
-      expect(screen.getByTestId('agent-submit')).toHaveTextContent('Send'),
-    );
-    fireEvent.click(screen.getByTestId('agent-submit'));
-    await waitFor(() => expect(callTask).toHaveBeenCalledTimes(1));
+    startWith('Two');
+    await waitFor(() => expect(callConsole).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByTestId('agent-new-task'));
-    await waitFor(() => expect(callTask).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(callConsole).toHaveBeenCalledTimes(2));
 
     expect({
-      calls: vi
-        .mocked(callTask)
-        .mock.calls.map(([{ method, args }]) => [method, args]),
+      calls: consoleCalls(),
       submit: screen.getByTestId('agent-submit').textContent,
+      log: screen.getByTestId('agent-log').textContent,
     }).toStrictEqual({
       calls: [
         ['send', ['Two']],
-        ['close', undefined],
+        ['closeTask', undefined],
       ],
       submit: 'Start task',
+      log: expect.stringMatching(/^Describe a task/u),
     });
   });
 });

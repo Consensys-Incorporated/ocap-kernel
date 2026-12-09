@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add an `extraTabs` prop to `App` for tabs after the panel's own, with their type `AppTab`
-- Add `AgentConsole`, a panel that connects a console subcluster to an agent harness and a model by their ocap URLs, remembers them, and runs tasks: it sets each shared directory's read and write to on, ask or off, shows each step, takes approvals and follow-ups, and starts new tasks
+- Add `AgentConsole`, a panel that connects a console subcluster to an agent harness and a model by their ocap URLs, remembers them, and runs tasks: it sets each shared directory's read and write to on, ask or off, shows each step, takes approvals and follow-ups, and starts new tasks. The console keeps the running task, so a panel that closes and opens again picks it up and replays it
 - Add `StreamDemo`, a panel that reads the two readers of text a subcluster's root hands out from `streamPlan()`, each into its own box
 
 ## [0.6.0]

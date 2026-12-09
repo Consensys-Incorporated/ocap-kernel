@@ -334,22 +334,35 @@ describe('remote agent demo', () => {
       'connect',
       [{ harnessUrl, modelUrl }],
     );
-    const task = krefOf(
-      (await send(kernel, consoleSubcluster.rootKref, 'startTask', [
-        {
-          message: 'What is in source?',
-          permissions: { [directories.source]: { read: 'on', write: 'off' } },
-        },
-      ])) as SlotValue,
-    );
-    const events = krefOf((await send(kernel, task, 'events')) as SlotValue);
+    const root = consoleSubcluster.rootKref;
+    const id = await send(kernel, root, 'startTask', [
+      {
+        message: 'What is in source?',
+        permissions: { [directories.source]: { read: 'on', write: 'off' } },
+      },
+    ]);
+    const watch = async (): Promise<KRef> =>
+      krefOf((await send(kernel, root, 'watch', [0])) as SlotValue);
+    // Approvals and follow-ups go through the console, as the panel sends
+    // them.
+    const turn = await readTurn({ kernel, task: root, events: await watch() });
+    // A panel that opens again watches from the start, and sees it all.
+    const replay = await readTurn({
+      kernel,
+      task: root,
+      events: await watch(),
+    });
 
     expect({
+      id,
+      current: await send(kernel, root, 'currentTask'),
+      replayed: replay.map(summarize(directories)),
       connected,
-      turn: (await readTurn({ kernel, task, events })).map(
-        summarize(directories),
-      ),
+      turn: turn.map(summarize(directories)),
     }).toStrictEqual({
+      id: 1,
+      current: { id: 1, events: 5 },
+      replayed: turn.map(summarize(directories)),
       connected: {
         model: 'test-model',
         directories: [
