@@ -397,6 +397,30 @@ describe('OpenV1BaseService', () => {
       expect(received).toStrictEqual([normalizeStreamChunk(wireTool)]);
     });
 
+    it.each([
+      ['Ollama', { role: 'assistant' as const, content: '', reasoning: 'Hmm' }],
+      ['vLLM', { reasoning_content: 'Hmm' }],
+    ])(
+      "yields the model's thinking as %s streams it",
+      async (_server, delta) => {
+        const streamService = new OpenV1BaseService(
+          makeMockStreamFetch([makeWireStreamChunk(delta)]),
+          'http://localhost:11434',
+        );
+
+        const received: ChatStreamChunk[] = [];
+        for await (const chunk of streamService.chat({
+          model: MODEL,
+          messages: [{ role: 'user', content: 'hi' }],
+          stream: true,
+        })) {
+          received.push(chunk);
+        }
+
+        expect(received[0]?.choices[0]?.delta.reasoning).toBe('Hmm');
+      },
+    );
+
     it('rejects streaming chunk when delta role is not assistant', async () => {
       const badChunk: ChatStreamChunkWire = {
         id: 'chat-1',

@@ -192,6 +192,12 @@ function stripStreamDelta(raw: unknown): unknown {
   if ('content' in deltaRow) {
     out.content = deltaRow.content;
   }
+  // The model's thinking, as Ollama and as vLLM name it.
+  for (const key of ['reasoning', 'reasoning_content']) {
+    if (typeof deltaRow[key] === 'string') {
+      out[key] = deltaRow[key];
+    }
+  }
   if (Array.isArray(deltaRow.tool_calls)) {
     out.tool_calls = deltaRow.tool_calls.map(stripStreamToolCallDelta);
   }

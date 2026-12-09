@@ -127,6 +127,8 @@ const ChatStreamToolCallDeltaStruct = object({
 const ChatStreamDeltaWireStruct = object({
   role: optional(literal('assistant')),
   content: optional(string()),
+  reasoning: optional(string()),
+  reasoning_content: optional(string()),
   tool_calls: optional(array(ChatStreamToolCallDeltaStruct)),
 });
 
