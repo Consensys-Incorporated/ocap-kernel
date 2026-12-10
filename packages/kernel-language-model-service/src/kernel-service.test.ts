@@ -67,12 +67,32 @@ describe('makeKernelLanguageModelService', () => {
     });
   });
 
-  it('makes a service with chat and sample methods', async () => {
+  it('makes a service with chat, sample and listModels methods', async () => {
     expect(await serviceOf({ chat: vi.fn() })).toStrictEqual({
       chat: expect.any(Function),
       chatStream: expect.any(Function),
       sample: expect.any(Function),
+      listModels: expect.any(Function),
     });
+  });
+
+  it('lists the models the backend serves', async () => {
+    const service = (await serviceOf({
+      chat: vi.fn(),
+      listModels: async () => ['a', 'b'],
+    })) as unknown as { listModels: () => Promise<string[]> };
+
+    expect(await service.listModels()).toStrictEqual(['a', 'b']);
+  });
+
+  it('refuses to list models without a backend that can', async () => {
+    const service = (await serviceOf({ chat: vi.fn() })) as unknown as {
+      listModels: () => Promise<string[]>;
+    };
+
+    await expect(service.listModels()).rejects.toThrow(
+      'listing models not supported by this backend',
+    );
   });
 
   it('chat delegates to underlying function and returns hardened result', async () => {

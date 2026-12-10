@@ -41,6 +41,11 @@ export type KernelLanguageModelServiceOptions = {
    * throws "raw sampling not supported by this backend".
    */
   sample?: (params: SampleParams) => Promise<SampleResult>;
+  /**
+   * Lists the models the backend serves. If omitted, `service.listModels()`
+   * throws "listing models not supported by this backend".
+   */
+  listModels?: () => Promise<string[]>;
 };
 
 /**
@@ -70,12 +75,14 @@ const assertNotStreaming = (method: string, params: object): void => {
  * @param options.chat - Performs a chat completion request.
  * @param options.chatStream - Performs a streaming chat completion request.
  * @param options.sample - Performs a raw token-prediction request.
+ * @param options.listModels - Lists the models the backend serves.
  * @returns The service's registration.
  */
 export const makeKernelLanguageModelService = ({
   chat,
   chatStream: streamChat,
   sample,
+  listModels,
 }: KernelLanguageModelServiceOptions): SubclusterServiceRegistration => {
   const factory: SubclusterServiceFactory = ({ subclusterId, host }) => {
     const inFlight = new Set<AbortController>();
@@ -130,6 +137,12 @@ export const makeKernelLanguageModelService = ({
         }
         assertNotStreaming('sample', params);
         return harden(await sample(params));
+      },
+      async listModels(): Promise<string[]> {
+        if (!listModels) {
+          throw new Error('listing models not supported by this backend');
+        }
+        return harden([...(await listModels())]);
       },
     });
     return harden({

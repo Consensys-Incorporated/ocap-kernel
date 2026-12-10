@@ -214,6 +214,13 @@ export type ChatStreamService = {
 };
 
 /**
+ * Service interface for listing the models a backend serves.
+ */
+export type ModelListService = {
+  listModels: () => Promise<string[]>;
+};
+
+/**
  * Minimal service interface required by `makeSampleClient`.
  */
 export type SampleService = {

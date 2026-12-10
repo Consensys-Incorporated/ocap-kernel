@@ -153,7 +153,7 @@ export async function makeLlmKernelService(
   logger?: Pick<Logger, 'error'>,
 ): Promise<ReturnType<typeof makeKernelLanguageModelService>> {
   const apiKey = await resolveLlmApiKey(config);
-  const { chat } = makeOpenV1NodejsService({
+  const { chat, listModels } = makeOpenV1NodejsService({
     endowments: { fetch: globalThis.fetch.bind(globalThis) },
     baseUrl: config.baseUrl,
     ...(apiKey === undefined ? {} : { apiKey }),
@@ -189,5 +189,6 @@ export async function makeLlmKernelService(
   return makeKernelLanguageModelService({
     chat: loggedChat,
     chatStream: loggedChatStream,
+    listModels,
   });
 }

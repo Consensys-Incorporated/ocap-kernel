@@ -212,7 +212,31 @@ describe('llm-config', () => {
         chat: expect.any(Function),
         chatStream: expect.any(Function),
         sample: expect.any(Function),
+        listModels: expect.any(Function),
       });
+    });
+
+    it("lists the server's models", async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          text: async () => JSON.stringify({ data: [{ id: 'llama3.2' }] }),
+          json: async () => ({ data: [{ id: 'llama3.2' }] }),
+        }),
+      );
+      const { factory } = await makeLlmKernelService({
+        provider: 'open-v1',
+        baseUrl: 'http://127.0.0.1:18789',
+      });
+      const { service } = await factory(serviceArgs);
+
+      expect(
+        await (service as { listModels: () => Promise<string[]> }).listModels(),
+      ).toStrictEqual(['llama3.2']);
+      vi.unstubAllGlobals();
     });
 
     it('streams chat with an abortable request', async () => {
