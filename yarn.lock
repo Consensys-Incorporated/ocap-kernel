@@ -585,7 +585,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     tsx: "npm:^4.20.6"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
@@ -621,7 +621,7 @@ __metadata:
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
     serve-handler: "npm:^6.1.6"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -644,7 +644,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -666,7 +666,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -699,7 +699,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -722,7 +722,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -762,7 +762,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -784,7 +784,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -864,7 +864,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     setimmediate: "npm:^1.0.5"
     typescript: "npm:~7.0.2"
     vitest: "npm:^4.1.3"
@@ -898,7 +898,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -948,7 +948,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     uint8arrays: "npm:^5.1.0"
     vite: "npm:^8.3.3"
@@ -970,7 +970,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -995,7 +995,7 @@ __metadata:
     oxlint: "npm:1.89.0"
     playwright: "npm:^1.64.1"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -1283,10 +1283,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@endo/immutable-arraybuffer@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@endo/immutable-arraybuffer@npm:2.0.0"
-  checksum: 10/c5d8be59a61d858f6cadd86e09486d8bf49c5b2699e5e03de1c7f9eba0880b774f39e09d0241b27ad45c9c5a45e77c8e66a3ee29a1c96796c53cbfbfd8e8d65f
+"@endo/immutable-arraybuffer@npm:^2.0.1":
+  version: 2.0.1
+  resolution: "@endo/immutable-arraybuffer@npm:2.0.1"
+  checksum: 10/2cc67b3d7acf1546d852b974f664fcb0ebcad22b67e68cc3e78bd36c91090dcbab5cc9761705e435eabb8226c36f9633e8f68ef7cd82093519737fcf497d01af
   languageName: node
   linkType: hard
 
@@ -3544,7 +3544,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     tsx: "npm:^4.20.6"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
@@ -3571,7 +3571,7 @@ __metadata:
     oxlint: "npm:1.89.0"
     partial-json: "npm:^0.1.7"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -3736,7 +3736,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     rimraf: "npm:^6.0.1"
     semver: "npm:^7.7.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     tsx: "npm:^4.20.6"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
@@ -3777,7 +3777,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.3.1"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -11491,14 +11491,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ses@npm:^2.0.0, ses@npm:^2.3.0":
-  version: 2.3.0
-  resolution: "ses@npm:2.3.0"
+"ses@npm:^2.0.0, ses@npm:^2.3.0, ses@npm:^2.3.1":
+  version: 2.4.0
+  resolution: "ses@npm:2.4.0"
   dependencies:
     "@endo/cache-map": "npm:^1.1.0"
     "@endo/env-options": "npm:^1.1.11"
-    "@endo/immutable-arraybuffer": "npm:^2.0.0"
-  checksum: 10/67fd3dcf5171ea64edd83e66b9f2eb4904ba56177f5f3c6beea32762cf46ea1db188a42691b1a6f747bef21b63ba30916b117feaa2f12e1e9d56636c04926297
+    "@endo/immutable-arraybuffer": "npm:^2.0.1"
+  checksum: 10/7722fa86486e2a25243973cd936c3f16aaa18b7613a3a2918eeba466d19ec90d21545b14e0c2cf9b0ba55d3f94b034d3c46f72f870813657f7dbfc7788b3fefb
   languageName: node
   linkType: hard
 
