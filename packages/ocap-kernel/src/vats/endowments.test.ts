@@ -48,8 +48,6 @@ describe('createDefaultEndowments', () => {
       'Request',
       'Response',
       'SubtleCrypto',
-      'URL',
-      'URLSearchParams',
       'atob',
       'btoa',
       'clearInterval',
