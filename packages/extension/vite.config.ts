@@ -93,6 +93,13 @@ export default defineConfig(({ mode }) => {
             ),
             output: 'sample-vat.bundle',
           },
+          {
+            source: path.resolve(
+              rootDir,
+              'packages/kernel-test/src/vats/stream-redact-vat.ts',
+            ),
+            output: 'stream-redact-vat.bundle',
+          },
         ],
       }),
       react(),

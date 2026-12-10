@@ -1,0 +1,12 @@
+{
+  "bootstrap": "streamDemo",
+  "services": ["languageModelService"],
+  "vats": {
+    "streamDemo": {
+      "bundleSpec": "stream-redact-vat.bundle",
+      "parameters": {
+        "model": "default"
+      }
+    }
+  }
+}

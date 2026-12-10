@@ -10,7 +10,12 @@
   "action": {
     "default_popup": "popup.html"
   },
-  "permissions": ["offscreen", "unlimitedStorage"],
+  "permissions": [
+    "declarativeNetRequestWithHostAccess",
+    "offscreen",
+    "unlimitedStorage"
+  ],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
   "sandbox": {
     "pages": ["iframe.html"]
   },

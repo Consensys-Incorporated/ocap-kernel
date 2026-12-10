@@ -14,6 +14,7 @@ import { Logger } from '@consensys/logger';
 import { ChromeRuntimeDuplexStream } from '@consensys/streams/browser';
 
 import defaultSubcluster from './default-cluster.json';
+import { stripLocalOrigin } from './local-origin.ts';
 
 defineGlobals();
 
@@ -85,6 +86,9 @@ async function ensureOffscreen(): Promise<void> {
  * The main function for the background script.
  */
 async function main(): Promise<void> {
+  // Before the kernel starts, so its first request to a local model server
+  // goes without the header.
+  await stripLocalOrigin(chrome.declarativeNetRequest);
   await ensureOffscreen();
 
   // Without this delay, sending messages via the chrome.runtime API can fail.
