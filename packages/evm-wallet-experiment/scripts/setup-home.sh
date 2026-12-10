@@ -342,7 +342,7 @@ CONFIG=$(BUNDLE_DIR="$BUNDLE_DIR" DM="$DELEGATION_MANAGER" RPC_HOST="$RPC_HOST" 
         },
         provider: {
           bundleSpec: bd + '/provider-vat.bundle',
-          globals: ['URL', 'Request', 'Headers', 'Response'],
+          globals: ['Request', 'Headers', 'Response'],
           platformConfig: { http: { allow: hosts.map((host) => ({ host })) } }
         },
         delegator: {
