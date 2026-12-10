@@ -1,4 +1,8 @@
 import { JsonRpcServer } from '@metamask/json-rpc-engine/v2';
+import {
+  makeKernelLanguageModelService,
+  makeLanguageModelSwitch,
+} from '@consensys/kernel-language-model-service';
 import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/wasm';
 import { isJsonRpcMessage, stringify } from '@consensys/kernel-utils';
 import type { JsonRpcMessage } from '@consensys/kernel-utils';
@@ -20,8 +24,10 @@ import { PlatformServicesClient } from '../PlatformServicesClient.ts';
 import { setupConsoleForwarding } from '../utils/console-forwarding.ts';
 import { makeKernelCapTP } from './captp/index.ts';
 import { makeLoggingMiddleware } from './middleware/logging.ts';
+import { makeLanguageModelMiddleware } from './middleware/language-model.ts';
 import { makePanelMessageMiddleware } from './middleware/panel-message.ts';
 import { getCommsParamsFromCurrentLocation } from '../utils/comms-query-string.ts';
+import { makeLanguageModelSettings } from '../language-model/settings.ts';
 
 const logger = new Logger('kernel-worker');
 const DB_FILENAME = 'store.db';
@@ -67,8 +73,12 @@ async function main(): Promise<void> {
     ? JSON.parse(systemSubclustersParam)
     : undefined;
 
+  // The service is registered once, as the kernel starts; what it asks is
+  // configured, and changed, while the kernel runs.
+  const modelSwitch = makeLanguageModelSwitch();
   const kernelP = Kernel.make(platformServicesClient, kernelDatabase, {
     resetStorage,
+    kernelServices: [makeKernelLanguageModelService(modelSwitch.backend)],
     systemSubclusters,
     // Log and stay up, deliberately. `self.close()` would match what the daemon
     // does, but here it would remove the only diagnostic without buying any
@@ -86,15 +96,27 @@ async function main(): Promise<void> {
     },
   });
 
-  const handlerP = kernelP.then((kernel) => {
-    const server = new JsonRpcServer({
-      middleware: [
-        makeLoggingMiddleware(logger.subLogger('internal-rpc')),
-        makePanelMessageMiddleware(kernel, kernelDatabase),
-      ],
-    });
-    return async (request: JsonRpcMessage) => server.handle(request);
-  });
+  const languageModelP = kernelP.then((kernel) =>
+    makeLanguageModelSettings({
+      kernel,
+      kv: kernelDatabase.kernelKVStore,
+      fetchFn: globalThis.fetch.bind(globalThis),
+      modelSwitch,
+    }),
+  );
+
+  const handlerP = Promise.all([kernelP, languageModelP]).then(
+    ([kernel, languageModel]) => {
+      const server = new JsonRpcServer({
+        middleware: [
+          makeLoggingMiddleware(logger.subLogger('internal-rpc')),
+          makeLanguageModelMiddleware(languageModel),
+          makePanelMessageMiddleware(kernel, kernelDatabase),
+        ],
+      });
+      return async (request: JsonRpcMessage) => server.handle(request);
+    },
+  );
 
   receiveInternalConnections({
     handlerPromise: handlerP,
@@ -129,4 +151,8 @@ async function main(): Promise<void> {
 
   const commsOptions = getCommsParamsFromCurrentLocation();
   await kernel.initRemoteComms(commsOptions);
+  // After remote comms: a model in another kernel is reached through them.
+  await (await languageModelP).load().catch((error: unknown) => {
+    logger.error('Failed to load the language model configuration:', error);
+  });
 }

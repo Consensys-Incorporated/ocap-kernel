@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The kernel worker registers the language model service, which the UI configures while the kernel runs through `getLanguageModelConfig`, `setLanguageModelConfig` and `listLanguageModels`: an Open /v1 server, with an optional API key the UI never reads back, or a model in another kernel by its ocap URL, which the worker pins while it is configured. The configuration is kept in the kernel's store and put in effect as the kernel starts
+- `rpcMethodSpecs` takes in those methods, beside the kernel's
+
 ### Fixed
 
 - Handle each request on an internal connection, such as the UI's, without waiting on the ones before it. A `queueMessage` whose result waits on a later request, as a reader's `next` waits on the answer that unblocks it, held that request back for good

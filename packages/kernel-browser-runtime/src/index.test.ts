@@ -25,4 +25,15 @@ describe('index', () => {
       'setupConsoleForwarding',
     ]);
   });
+
+  it("offers the UI the kernel's methods and the language model's", () => {
+    expect(Object.keys(indexModule.rpcMethodSpecs)).toStrictEqual(
+      expect.arrayContaining([
+        'getStatus',
+        'getLanguageModelConfig',
+        'setLanguageModelConfig',
+        'listLanguageModels',
+      ]),
+    );
+  });
 });

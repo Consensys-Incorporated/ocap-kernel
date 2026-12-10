@@ -565,6 +565,7 @@ __metadata:
   resolution: "@consensys/kernel-browser-runtime@workspace:packages/kernel-browser-runtime"
   dependencies:
     "@consensys/kernel-errors": "workspace:^"
+    "@consensys/kernel-language-model-service": "workspace:^"
     "@consensys/kernel-platforms": "workspace:^"
     "@consensys/kernel-rpc-methods": "workspace:^"
     "@consensys/kernel-store": "workspace:^"

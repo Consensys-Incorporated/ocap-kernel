@@ -8,6 +8,7 @@
   },
   "references": [
     { "path": "../kernel-errors/tsconfig.build.json" },
+    { "path": "../kernel-language-model-service/tsconfig.build.json" },
     { "path": "../kernel-rpc-methods/tsconfig.build.json" },
     { "path": "../kernel-store/tsconfig.build.json" },
     { "path": "../kernel-utils/tsconfig.build.json" },
