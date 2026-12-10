@@ -66,7 +66,7 @@ export function makeWalletClusterConfig(
       },
       provider: {
         bundleSpec: `${bundleBaseUrl}/provider-vat.bundle`,
-        globals: grantsHttp ? ['URL', 'Request', 'Headers', 'Response'] : [],
+        globals: grantsHttp ? ['Request', 'Headers', 'Response'] : [],
         ...(grantsHttp && {
           platformConfig: {
             http: { allow: allowedHosts.map((host) => ({ host })) },

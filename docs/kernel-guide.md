@@ -144,7 +144,7 @@ await kernel.launchSubcluster({
     worker: {
       bundleSpec: '...',
       parameters: {},
-      globals: ['setTimeout', 'clearTimeout', 'Date', 'crypto', 'URL'],
+      globals: ['setTimeout', 'clearTimeout', 'Date', 'crypto', 'atob'],
     },
   },
 });
@@ -166,8 +166,6 @@ The kernel ships with the following set, sourced from `@metamask/snaps-execution
 | `Math`            | Attenuated         | `Math.random()` is sourced from `crypto.getRandomValues`. **Not a CSPRNG** per the upstream NOTE — defends against stock-RNG timing side channels only. |
 | `crypto`          | Web Crypto         | Hardened Web Crypto API.                                                                                                                                |
 | `SubtleCrypto`    | Web Crypto         | Hardened Web Crypto API.                                                                                                                                |
-| `URL`             | URL                | Plain hardened.                                                                                                                                         |
-| `URLSearchParams` | URL                | Plain hardened.                                                                                                                                         |
 | `atob`            | Base64             | Plain hardened.                                                                                                                                         |
 | `btoa`            | Base64             | Plain hardened.                                                                                                                                         |
 | `AbortController` | Abort              | Plain hardened.                                                                                                                                         |
@@ -175,7 +173,7 @@ The kernel ships with the following set, sourced from `@metamask/snaps-execution
 
 "Plain hardened" means the value is the host's implementation wrapped with `harden()` — it behaves identically to the browser/Node version. "Attenuated" means the value is a deliberate reimplementation with different semantics; the Notes column flags the relevant differences. The canonical list lives in [`endowments.ts`](../packages/ocap-kernel/src/vats/endowments.ts).
 
-`TextEncoder` and `TextDecoder` are absent from the table because SES permits them in every compartment, so they are not endowments and naming them in `globals` fails like any other unknown global. The same goes for JS intrinsics such as `ArrayBuffer` and `Intl`. The exceptions are `Float16Array`, `Float32Array`, and `Float64Array`, which SES withholds from compartments to close a `NaN` bit-pattern side channel and which the kernel therefore cannot endow; use `DataView` instead.
+`TextEncoder`, `TextDecoder`, `URL`, and `URLSearchParams` are absent from the table because SES permits them in every compartment, so they are not endowments and naming them in `globals` fails like any other unknown global. The same goes for JS intrinsics such as `ArrayBuffer` and `Intl`. The exceptions are `Float16Array`, `Float32Array`, and `Float64Array`, which SES withholds from compartments to close a `NaN` bit-pattern side channel and which the kernel therefore cannot endow; use `DataView` instead.
 
 ### Network access
 
@@ -187,7 +185,7 @@ await kernel.launchSubcluster({
   vats: {
     worker: {
       bundleSpec: '...',
-      globals: ['URL', 'Request', 'Headers', 'Response'],
+      globals: ['Request', 'Headers', 'Response'],
       platformConfig: {
         http: {
           allow: [{ host: 'api.example.com' }, { host: 'api.github.com' }],
@@ -208,7 +206,7 @@ Two levers, applied at different layers:
 
 ```ts
 const kernel = await Kernel.make(platformServices, db, {
-  allowedGlobalNames: ['URL', 'URLSearchParams'],
+  allowedGlobalNames: ['atob', 'btoa'],
 });
 ```
 

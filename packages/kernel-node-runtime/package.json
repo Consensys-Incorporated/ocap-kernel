@@ -69,7 +69,7 @@
     "@libp2p/interface": "3.3.0",
     "@libp2p/tcp": "11.0.14",
     "@libp2p/webrtc": "6.0.15",
-    "ses": "^2.3.1"
+    "ses": "^2.4.0"
   },
   "devDependencies": {
     "@endo/captp": "4.5.0",

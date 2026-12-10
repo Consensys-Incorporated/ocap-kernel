@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** Remove `URL` and `URLSearchParams` from `AllowedGlobalName`, since SES 2.4 permits them in every compartment and the kernel no longer endows them. A `VatConfig.globals` still naming either fails validation and rejects the whole launch with `invalid cluster config`, so drop them from cluster configs. A vat's `URL` lacks `createObjectURL` and `revokeObjectURL` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
+- Bump `ses` from `^2.3.0` to `^2.4.0` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
+
 ### Fixed
 
 - A vat's `dropImports` or `retireImports` that names anything but an object it imports, or `retireExports` or `abandonExports` that names anything but an object it exports, is an illegal syscall. A vat that retired its own export as an import stopped the kernel at the next message to that object, and again at every start ([#1372](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1372))

@@ -472,7 +472,7 @@ yarn ocap daemon exec launchSubcluster '{
       },
       "provider": {
         "bundleSpec": "packages/evm-wallet-experiment/src/vats/provider-vat.bundle",
-        "globals": ["URL", "Request", "Headers", "Response"],
+        "globals": ["Request", "Headers", "Response"],
         "platformConfig": {
           "http": {
             "allow": [
@@ -580,7 +580,7 @@ yarn ocap daemon exec launchSubcluster '{
       },
       "provider": {
         "bundleSpec": "packages/evm-wallet-experiment/src/vats/provider-vat.bundle",
-        "globals": ["URL", "Request", "Headers", "Response"],
+        "globals": ["Request", "Headers", "Response"],
         "platformConfig": {
           "http": {
             "allow": [
