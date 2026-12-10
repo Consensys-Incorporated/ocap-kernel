@@ -20,7 +20,7 @@ jobs:
       - name: Check pull request merge queue status
         id: check-skip-merge-queue
         if: github.event_name == 'merge_group'
-        uses: Consensys-Incorporated/github-actions/check-skip-merge-queue@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
+        uses: Consensys-Incorporated/github-actions/check-skip-merge-queue@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
 
   detect-changes:
     name: Detect changes
@@ -148,7 +148,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@1dfae12c776ee1f9ca511e1a86004c1f09e51649 # main
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -192,7 +192,7 @@ jobs:
       IS_RELEASE: ${{ steps.is-release.outputs.IS_RELEASE }}
     steps:
       - id: is-release
-        uses: Consensys-Incorporated/github-actions/npm-is-release@4cadd74fbfe306089bf35584576c4171feb67874 # main
+        uses: Consensys-Incorporated/github-actions/npm-is-release@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
         with:
           commit-starts-with: 'Release [version],Release v[version],Release/[version],Release/v[version],Release `[version]`'
 
