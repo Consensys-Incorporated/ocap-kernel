@@ -11,6 +11,7 @@ import { DatabaseInspector } from './components/DatabaseInspector.tsx';
 import { MessagePanel } from './components/MessagePanel.tsx';
 import { ObjectRegistry } from './components/ObjectRegistry.tsx';
 import { RemoteComms } from './components/RemoteComms.tsx';
+import { ServicesPanel } from './components/ServicesPanel.tsx';
 import { RunLoopBanner } from './components/RunLoopBanner.tsx';
 import { Tabs } from './components/shared/Tabs.tsx';
 import { PanelProvider } from './context/PanelContext.tsx';
@@ -40,6 +41,11 @@ const tabs: NonEmptyArray<{
     label: 'Remote Comms',
     value: 'remote-comms',
     component: <RemoteComms />,
+  },
+  {
+    label: 'Services',
+    value: 'services',
+    component: <ServicesPanel />,
   },
 ];
 

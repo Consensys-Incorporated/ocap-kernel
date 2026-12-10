@@ -27,6 +27,7 @@ describe('RemoteComms', () => {
   const createMockPanelContext = (overrides = {}) => ({
     status: undefined,
     callKernelMethod: vi.fn(),
+    callKernelMethodQuietly: vi.fn(),
     logMessage: vi.fn(),
     messageContent: '',
     setMessageContent: vi.fn(),

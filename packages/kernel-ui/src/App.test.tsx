@@ -102,5 +102,6 @@ describe('App', () => {
     expect(screen.getByText('Object Registry')).toBeInTheDocument();
     expect(screen.getByText('Database Inspector')).toBeInTheDocument();
     expect(screen.getByText('Remote Comms')).toBeInTheDocument();
+    expect(screen.getByText('Services')).toBeInTheDocument();
   });
 });

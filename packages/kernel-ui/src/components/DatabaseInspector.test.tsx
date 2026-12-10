@@ -18,6 +18,7 @@ vi.mock('../hooks/useDatabase.ts', () => ({
 
 const mockUsePanelContext: PanelContextType = {
   callKernelMethod: vi.fn(),
+  callKernelMethodQuietly: vi.fn(),
   status: undefined,
   logMessage: vi.fn(),
   messageContent: '',

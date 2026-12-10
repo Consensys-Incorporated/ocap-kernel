@@ -58,6 +58,7 @@ describe('LaunchSubcluster', () => {
     vi.mocked(usePanelContext).mockReturnValue({
       logMessage: mockLogMessage,
       callKernelMethod: vi.fn(),
+      callKernelMethodQuietly: vi.fn(),
       status: undefined,
       messageContent: '',
       setMessageContent: vi.fn(),

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a Services tab that configures the kernel's language model service: an Open /v1 server (base URL, API key, model) or a model in another kernel by its ocap URL, listing the models either offers; a saved change takes effect without restarting the kernel
+- Add `callKernelMethodQuietly` to the panel context, which calls the kernel without logging the call to the message panel
+
 ## [0.6.0]
 
 ### Added
