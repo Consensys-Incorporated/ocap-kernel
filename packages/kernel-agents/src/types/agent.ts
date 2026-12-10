@@ -16,18 +16,33 @@ export type SampleCollector<Result = unknown> = (
   delta: string,
 ) => Result | null;
 
-export type Prompter<State extends Message<MessageTypeBase>[]> = (
-  state: State,
-) => {
-  prompt: string;
+/**
+ * What a sampling language model answers a prompt with: the completion as it
+ * streams in, and a way to stop it.
+ */
+export type SampleResponse = {
+  stream: AsyncIterable<{ response: string }>;
+  abort: () => Promise<void>;
+};
+
+/**
+ * Ask the agent's language model: send it the prompter's prompt and resolve
+ * to the response the reader reads.
+ */
+export type Query<Prompt, Response> = (prompt: Prompt) => Promise<Response>;
+
+export type Prompter<
+  State extends Message<MessageTypeBase>[],
+  Prompt = string,
+> = (state: State) => {
+  prompt: Prompt;
   readerArgs?: Record<string, unknown>;
 };
 
-export type Reader<Action extends Message<MessageTypeBase>> = (args: {
-  // This can be threaded with the stream type from the language model.
-  stream: AsyncIterable<{ response: string }>;
-  abort: () => Promise<void>;
-}) => Promise<Action>;
+export type Reader<
+  Action extends Message<MessageTypeBase>,
+  Response extends object = SampleResponse,
+> = (args: Response) => Promise<Action>;
 
 export type Evaluator<
   State extends Message<MessageTypeBase>[],
@@ -44,9 +59,11 @@ export type PREP<
   State extends Message<MessageTypeBase>[],
   Action extends Message<MessageTypeBase>,
   Observation extends Message<MessageTypeBase>,
+  Prompt = string,
+  Response extends object = SampleResponse,
 > = [
-  Prompter<State>,
-  Reader<Action>,
+  Prompter<State, Prompt>,
+  Reader<Action, Response>,
   Evaluator<State, Action, Observation>,
   Printer<Action, Observation>,
 ];
@@ -62,6 +79,9 @@ export type PrepareAttempt<
   State extends Message<MessageTypeBase>[],
   Action extends Message<MessageTypeBase>,
   Observation extends Message<MessageTypeBase>,
+  // How the agent asks its language model.
+  Prompt = string,
+  Response extends object = SampleResponse,
   // The user's expectation.
 > = <Result>(args: {
   objective: Objective<Result>;
@@ -70,4 +90,7 @@ export type PrepareAttempt<
     taskLogger?: Logger;
     printLogger?: Logger;
   };
-}) => [PREP<State, Action, Observation>, Progress<Result, State>];
+}) => [
+  PREP<State, Action, Observation, Prompt, Response>,
+  Progress<Result, State>,
+];

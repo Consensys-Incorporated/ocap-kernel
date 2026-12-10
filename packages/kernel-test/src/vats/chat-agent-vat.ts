@@ -20,7 +20,7 @@ export function buildRootObject(
   return makeAgentRoot({
     vatPowers,
     parameters,
-    makeAgent: ({ languageModelService, capabilities }) => {
+    makeAgent: ({ languageModelService, capabilities, logger }) => {
       const { completions } = makeChatClient(
         languageModelService,
         parameters.model,
@@ -28,6 +28,7 @@ export function buildRootObject(
       return makeChatAgent({
         chat: async (params) => completions.create(params),
         capabilities,
+        logger,
       });
     },
   });
