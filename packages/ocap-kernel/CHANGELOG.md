@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `kernelServices` on `Kernel.make` also takes `{ name, factory, systemOnly? }`, whose `factory` gives each subcluster naming the service an instance of its own. The instance is destroyed with its subcluster, which releases the objects it hosted through the `host` / `release` pair the factory receives; its `destroy` also runs when the kernel stops ([#1352](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1352))
 
+### Fixed
+
+- A vat's `dropImports` or `retireImports` that names anything but an object it imports, or `retireExports` or `abandonExports` that names anything but an object it exports, is an illegal syscall. A vat that retired its own export as an import stopped the kernel at the next message to that object, and again at every start ([#1372](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1372))
+- A vat's `send` that names a result promise the vat has named before is an illegal syscall. A send to a promise that waited on the send's own result was never delivered ([#1372](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1372))
+- A send to a promise that was fulfilled to another promise, or to a value the kernel cannot read, rejects with `BAD_PROMISE_RESOLUTION`. The first used to be queued on the second promise, and was never delivered if that promise was the send's own result or was already settled. The second stopped the kernel, and again at every start ([#1373](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1373))
+- A notify for a promise whose value leads through a long chain of settled promises is delivered. About 20,000 of them overflowed the stack, which stopped the kernel ([#1373](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1373))
+
 ## [0.8.0]
 
 ### Added

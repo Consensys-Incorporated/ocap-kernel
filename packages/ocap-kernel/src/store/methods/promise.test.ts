@@ -640,6 +640,43 @@ describe('promise store methods', () => {
       expect(result).toHaveLength(4);
     });
 
+    it('follows a chain of settled promises too long to recurse through', () => {
+      const length = 100_000;
+      for (let index = 1; index <= length; index += 1) {
+        mockKV.set(`kp${index}.state`, 'fulfilled');
+        mockKV.set(
+          `kp${index}.value`,
+          JSON.stringify({
+            body: 'next',
+            slots: index < length ? [`kp${index + 1}`] : [],
+          }),
+        );
+      }
+
+      const result = promiseMethods.getKpidsToRetire(asKRef('kp0'), {
+        body: 'first',
+        slots: [asKRef('kp1')],
+      });
+
+      expect(result).toHaveLength(length + 1);
+      expect(result.slice(0, 3)).toStrictEqual(['kp0', 'kp1', 'kp2']);
+    });
+
+    it('lists promises depth first in slot order, each once', () => {
+      const values = { kp1: ['kp3'], kp2: [], kp3: [] };
+      for (const [kpid, slots] of Object.entries(values)) {
+        mockKV.set(`${kpid}.state`, 'fulfilled');
+        mockKV.set(`${kpid}.value`, JSON.stringify({ body: '', slots }));
+      }
+
+      const result = promiseMethods.getKpidsToRetire(asKRef('kp0'), {
+        body: '',
+        slots: [asKRef('kp1'), asKRef('kp2'), asKRef('kp3')],
+      });
+
+      expect(result).toStrictEqual(['kp0', 'kp1', 'kp3', 'kp2']);
+    });
+
     it('handles cyclic promise references', () => {
       const origKpid = asKRef('kp200');
       const promise1 = asKRef('kp201');
