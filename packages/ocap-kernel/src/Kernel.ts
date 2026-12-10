@@ -5,6 +5,11 @@ import { Logger } from '@consensys/logger';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
+import {
+  SubclusterServiceManager,
+  isScopedServiceName,
+} from './services/SubclusterServiceManager.ts';
+import type { KernelServiceRegistration } from './services/SubclusterServiceManager.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
 import type { KernelFacet } from './kernel-facet.ts';
 import { attempt, KernelQueue } from './KernelQueue.ts';
@@ -97,6 +102,8 @@ export class Kernel {
   /** Manages IO channel lifecycle (optional, requires factory injection) */
   readonly #ioManager: IOManager | undefined;
 
+  readonly #subclusterServices: SubclusterServiceManager;
+
   readonly #onRunLoopFailure: OnRunLoopFailure | undefined;
 
   #stopping: Promise<void> | undefined;
@@ -120,7 +127,7 @@ export class Kernel {
    * crank, and throw on any mismatch. Intended for tests and debugging; the
    * audit walks the whole store.
    * @param options.kernelServices - Kernel services to register before the run
-   * loop starts.
+   * loop starts: shared objects, or factories for an instance per subcluster.
    */
   // oxlint-disable-next-line ocap/no-restricted-syntax
   private constructor(
@@ -136,7 +143,7 @@ export class Kernel {
       onRunLoopFailure?: OnRunLoopFailure;
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
-      kernelServices?: { name: string; service: object }[];
+      kernelServices?: KernelServiceRegistration[];
     } = {},
   ) {
     this.#platformServices = platformServices;
@@ -219,6 +226,27 @@ export class Kernel {
       });
     }
 
+    this.#subclusterServices = new SubclusterServiceManager({
+      kernelQueue: this.#kernelQueue,
+      registerService:
+        this.#kernelServiceManager.registerKernelServiceObject.bind(
+          this.#kernelServiceManager,
+        ),
+      unregisterService:
+        this.#kernelServiceManager.unregisterKernelServiceObject.bind(
+          this.#kernelServiceManager,
+        ),
+      registerAnonymous:
+        this.#kernelServiceManager.registerAnonymousKernelObject.bind(
+          this.#kernelServiceManager,
+        ),
+      releaseAnonymous:
+        this.#kernelServiceManager.releaseAnonymousKernelObject.bind(
+          this.#kernelServiceManager,
+        ),
+      logger: this.#logger.subLogger({ tags: ['SubclusterServiceManager'] }),
+    });
+
     this.#subclusterManager = new SubclusterManager({
       kernelStore: this.#kernelStore,
       kernelQueue: this.#kernelQueue,
@@ -226,6 +254,7 @@ export class Kernel {
       getKernelService: (name) =>
         this.#kernelServiceManager.getKernelService(name),
       ...(this.#ioManager ? { ioManager: this.#ioManager } : {}),
+      subclusterServices: this.#subclusterServices,
       logger: this.#logger.subLogger({ tags: ['SubclusterManager'] }),
     });
 
@@ -257,8 +286,23 @@ export class Kernel {
       redemptionService.name,
       redemptionService.service,
     );
-    for (const { name, service } of options.kernelServices ?? []) {
-      this.#kernelServiceManager.registerKernelServiceObject(name, service);
+    for (const registration of options.kernelServices ?? []) {
+      if (
+        this.#subclusterServices.get(registration.name) ||
+        this.#kernelServiceManager.getKernelService(registration.name)
+      ) {
+        throw new Error(
+          `Kernel service "${registration.name}" is already registered`,
+        );
+      }
+      if ('factory' in registration) {
+        this.#subclusterServices.register(registration);
+      } else {
+        this.#kernelServiceManager.registerKernelServiceObject(
+          registration.name,
+          registration.service,
+        );
+      }
     }
 
     harden(this);
@@ -282,7 +326,7 @@ export class Kernel {
    * @param options.auditRefCounts - If true, verify reference counts against
    * ground truth at the end of each crank and throw on any mismatch.
    * @param options.kernelServices - Kernel services to register before the run
-   * loop starts.
+   * loop starts: shared objects, or factories for an instance per subcluster.
    * @returns A promise for the new kernel instance.
    */
   static async make(
@@ -299,7 +343,7 @@ export class Kernel {
       onRunLoopFailure?: OnRunLoopFailure;
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
-      kernelServices?: { name: string; service: object }[];
+      kernelServices?: KernelServiceRegistration[];
     } = {},
   ): Promise<Kernel> {
     const kernel = new Kernel(platformServices, kernelDatabase, options);
@@ -372,6 +416,7 @@ export class Kernel {
     // that re-incarnated vats find their IOService references live
     // when they make their first method call.
     await this.#subclusterManager.restorePersistedIOChannels();
+    await this.#subclusterManager.restorePersistedSubclusterServices();
 
     // Start all vats that were previously running before starting the queue
     // This ensures that any messages in the queue have their target vats ready
@@ -389,6 +434,7 @@ export class Kernel {
           ),
         );
       await this.#ioManager?.closeAllListeners();
+      await this.#subclusterServices.stopAll();
       throw error;
     }
 
@@ -615,13 +661,19 @@ export class Kernel {
     return this.#kernelQueue.enqueueInbox(
       'register a kernel service',
       async () =>
-        attempt(() =>
-          this.#kernelServiceManager.registerKernelServiceObject(
+        attempt(() => {
+          if (isScopedServiceName(name)) {
+            throw new Error(`Service name "${name}" is reserved`);
+          }
+          if (this.#subclusterServices.get(name)) {
+            throw new Error(`Kernel service "${name}" is already registered`);
+          }
+          return this.#kernelServiceManager.registerKernelServiceObject(
             name,
             object,
             options,
-          ),
-        ),
+          );
+        }),
     );
   }
 
@@ -989,6 +1041,7 @@ export class Kernel {
       if (this.#ioManager) {
         await this.#ioManager.destroyAllChannels();
       }
+      await this.#subclusterServices.destroyAll();
       await this.#vatManager.terminateAllVats();
       this.#subclusterManager.clearSystemSubclusters();
       this.#resetKernelState();
@@ -1058,8 +1111,8 @@ export class Kernel {
   }
 
   /**
-   * Close the IO listeners, stop remote comms and the vat workers, and close
-   * the database.
+   * Close the IO listeners, stop the per-subcluster services, remote comms
+   * and the vat workers, and close the database.
    */
   async #tearDown(): Promise<void> {
     // Each step runs even if an earlier one failed: a remote's timers left
@@ -1070,6 +1123,10 @@ export class Kernel {
       [
         'closing IO listeners',
         async () => this.#ioManager?.closeAllListeners(),
+      ],
+      [
+        'stopping per-subcluster services',
+        async () => this.#subclusterServices.stopAll(),
       ],
       ['stopRemoteComms', async () => this.#platformServices.stopRemoteComms()],
       ['remote cleanup', async () => this.#remoteManager.cleanup()],

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `kernelServices` on `Kernel.make` also takes `{ name, factory, systemOnly? }`, whose `factory` gives each subcluster naming the service an instance of its own. The instance is destroyed with its subcluster, which releases the objects it hosted through the `host` / `release` pair the factory receives; its `destroy` also runs when the kernel stops ([#1352](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1352))
+
 ### Changed
 
 - **BREAKING:** Remove `URL` and `URLSearchParams` from `AllowedGlobalName`, since SES 2.4 permits them in every compartment and the kernel no longer endows them. A `VatConfig.globals` still naming either fails validation and rejects the whole launch with `invalid cluster config`, so drop them from cluster configs. A vat's `URL` lacks `createObjectURL` and `revokeObjectURL` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))

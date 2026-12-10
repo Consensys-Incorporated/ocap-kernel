@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `kernelServices` on `makeKernel` also takes per-subcluster services, as on `Kernel.make` ([#1352](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1352))
+
 ### Changed
 
 - Bump `ses` from `^2.3.0` to `^2.4.0` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))

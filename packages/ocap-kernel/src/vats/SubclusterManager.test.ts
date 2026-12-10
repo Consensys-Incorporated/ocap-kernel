@@ -1488,4 +1488,185 @@ describe('SubclusterManager', () => {
       expect(ioManager.createChannels).toHaveBeenCalledTimes(2);
     });
   });
+
+  describe('per-subcluster services', () => {
+    const lmsConfig: ClusterConfig = {
+      bootstrap: 'testVat',
+      vats: { testVat: { sourceSpec: 'test.js' } },
+      services: ['lms'],
+    };
+
+    /**
+     * @param systemOnly - Whether `lms` is for system subclusters only.
+     * @returns A manager whose `lms` is per-subcluster, and its mock manager
+     * of per-subcluster services.
+     */
+    const makeManagerWithServices = (systemOnly = false) => {
+      const subclusterServices = {
+        get: vi.fn((name: string) =>
+          name === 'lms' ? { systemOnly } : undefined,
+        ),
+        create: vi.fn().mockResolvedValue(undefined),
+        destroy: vi.fn().mockResolvedValue(undefined),
+      };
+      (mockGetKernelService as Mock).mockImplementation((name: string) =>
+        name === 'svc:s1:lms' ? { kref: 'ko50', systemOnly } : undefined,
+      );
+      const manager = new SubclusterManager({
+        kernelStore: mockKernelStore,
+        kernelQueue: mockKernelQueue,
+        vatManager: mockVatManager,
+        getKernelService: mockGetKernelService,
+        subclusterServices: subclusterServices as never,
+      });
+      return { manager, subclusterServices };
+    };
+
+    it("hands the bootstrap vat its subcluster's instance", async () => {
+      const { manager, subclusterServices } = makeManagerWithServices();
+
+      await manager.launchSubcluster(lmsConfig);
+
+      expect(subclusterServices.create).toHaveBeenCalledWith('s1', ['lms']);
+      expect(mockGetKernelService).toHaveBeenCalledWith('svc:s1:lms');
+      expect(mockWriteMessage).toHaveBeenCalledWith('ko1', 'bootstrap', [
+        expect.anything(),
+        { lms: expect.anything() },
+      ]);
+    });
+
+    it('refuses a system-only service to a user subcluster, making no instance', async () => {
+      const { manager, subclusterServices } = makeManagerWithServices(true);
+
+      await expect(manager.launchSubcluster(lmsConfig)).rejects.toThrow(
+        "no registered kernel service 'lms'",
+      );
+      expect(subclusterServices.create).not.toHaveBeenCalled();
+    });
+
+    it('destroys the instances of a launch that fails', async () => {
+      const { manager, subclusterServices } = makeManagerWithServices();
+      mockVatManager.launchVat.mockRejectedValue(new Error('no worker'));
+
+      await expect(manager.launchSubcluster(lmsConfig)).rejects.toThrow(
+        'no worker',
+      );
+      expect(subclusterServices.destroy).toHaveBeenCalledWith('s1');
+    });
+
+    it('destroys the instances on termination, going on when that fails', async () => {
+      const { manager, subclusterServices } = makeManagerWithServices();
+      mockKernelStore.getSubcluster.mockReturnValue(
+        createMockSubcluster(s1, lmsConfig),
+      );
+      subclusterServices.destroy.mockRejectedValue(new Error('stuck'));
+
+      await manager.terminateSubcluster(s1);
+
+      expect(subclusterServices.destroy).toHaveBeenCalledWith('s1');
+      expect(mockKernelStore.deleteSubcluster).toHaveBeenCalledWith('s1');
+    });
+
+    it('lets a store fault in destroying the instances reach the run loop', async () => {
+      const { manager, subclusterServices } = makeManagerWithServices();
+      mockKernelStore.getSubcluster.mockReturnValue(
+        createMockSubcluster(s1, lmsConfig),
+      );
+      const fault = makeStoreFault();
+      subclusterServices.destroy.mockRejectedValue(fault);
+
+      await expect(manager.terminateSubcluster(s1)).rejects.toThrow(fault);
+    });
+
+    it.each(['svc:s2:lms', 'io:s2:repl'])(
+      "refuses a config that names another subcluster's instance, %s",
+      async (name) => {
+        const { manager, subclusterServices } = makeManagerWithServices();
+        (mockGetKernelService as Mock).mockReturnValue({
+          kref: 'ko60',
+          systemOnly: false,
+        });
+
+        await expect(
+          manager.launchSubcluster({ ...lmsConfig, services: [name] }),
+        ).rejects.toThrow(`no registered kernel service '${name}'`);
+        expect(subclusterServices.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('makes no instance for a name the config gives its IO', async () => {
+      const { subclusterServices } = makeManagerWithServices();
+      const ioManager = makeMockIOManager();
+      const withIO = new SubclusterManager({
+        kernelStore: mockKernelStore,
+        kernelQueue: mockKernelQueue,
+        vatManager: mockVatManager,
+        getKernelService: mockGetKernelService,
+        ioManager: ioManager as never,
+        subclusterServices: subclusterServices as never,
+      });
+      (mockGetKernelService as Mock).mockReturnValue({
+        kref: 'ko61',
+        systemOnly: false,
+      });
+
+      await withIO.launchSubcluster({
+        ...lmsConfig,
+        io: { lms: { type: 'socket', path: '/tmp/lms.sock' } },
+      });
+
+      expect(subclusterServices.create).toHaveBeenCalledWith('s1', []);
+    });
+
+    it('makes no instance of a system-only service for a persisted user subcluster', async () => {
+      const { manager, subclusterServices } = makeManagerWithServices(true);
+      const s3 = asSubclusterId('s3');
+      mockKernelStore.getSubclusters.mockReturnValue([
+        createMockSubcluster(s1, lmsConfig),
+        createMockSubcluster(s3, lmsConfig),
+      ]);
+      mockKernelStore.getAllSystemSubclusterMappings.mockReturnValue(
+        new Map([['system', s3]]),
+      );
+
+      await manager.restorePersistedSubclusterServices();
+
+      expect(subclusterServices.create.mock.calls).toStrictEqual([
+        ['s1', []],
+        ['s3', ['lms']],
+      ]);
+    });
+
+    it('lets a store fault in making a persisted instance reach the caller', async () => {
+      const { manager, subclusterServices } = makeManagerWithServices();
+      mockKernelStore.getSubclusters.mockReturnValue([
+        createMockSubcluster(s1, lmsConfig),
+      ]);
+      const fault = makeStoreFault();
+      subclusterServices.create.mockRejectedValue(fault);
+
+      await expect(
+        manager.restorePersistedSubclusterServices(),
+      ).rejects.toThrow(fault);
+    });
+
+    it('makes the instances of every persisted subcluster that names services, going on when one fails', async () => {
+      const { manager, subclusterServices } = makeManagerWithServices();
+      const s2 = asSubclusterId('s2');
+      const s3 = asSubclusterId('s3');
+      mockKernelStore.getSubclusters.mockReturnValue([
+        createMockSubcluster(s1, lmsConfig),
+        createMockSubcluster(s2, createMockClusterConfig()),
+        createMockSubcluster(s3, lmsConfig),
+      ]);
+      subclusterServices.create.mockRejectedValueOnce(new Error('no model'));
+
+      await manager.restorePersistedSubclusterServices();
+
+      expect(subclusterServices.create.mock.calls).toStrictEqual([
+        ['s1', ['lms']],
+        ['s3', ['lms']],
+      ]);
+    });
+  });
 });
