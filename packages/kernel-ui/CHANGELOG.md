@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Launching a subcluster releases its bootstrap result, which the kernel otherwise holds until it next starts ([#1311](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1311))
+
 ## [0.6.0]
 
 ### Added
