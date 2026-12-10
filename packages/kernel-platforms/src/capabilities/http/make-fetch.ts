@@ -102,8 +102,8 @@ const makeHttpTransport =
  * browser, which hides a redirect's target, a redirect fails. A response's
  * `url` is empty.
  *
- * A vat must request the `URL`, `Request`, `Headers`, and `Response` globals,
- * and `crypto` to check an `integrity`.
+ * A vat must request the `Request`, `Headers`, and `Response` globals, and
+ * `crypto` to check an `integrity`.
  *
  * @param http - The capability to send requests through.
  * @returns The `fetch`.
