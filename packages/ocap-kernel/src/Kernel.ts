@@ -987,6 +987,31 @@ export class Kernel {
   }
 
   /**
+   * Pin an object, in a crank of its own, so that it is not collected while
+   * the kernel's host holds it: an object the host redeemed from an ocap URL,
+   * say, which no vat imports. Pin it before sending it a message, which may
+   * otherwise be its last. Pins count; each `unpinObject` undoes one.
+   *
+   * @param kref - The object to pin.
+   */
+  async pinObject(kref: KRef): Promise<void> {
+    await this.#kernelQueue.enqueueInbox('pin an object', async () =>
+      attempt(() => this.#kernelStore.pinObject(kref)),
+    );
+  }
+
+  /**
+   * Undo one `pinObject`, in a crank of its own.
+   *
+   * @param kref - The object to unpin.
+   */
+  async unpinObject(kref: KRef): Promise<void> {
+    await this.#kernelQueue.enqueueInbox('unpin an object', async () =>
+      attempt(() => this.#kernelStore.unpinObject(kref)),
+    );
+  }
+
+  /**
    * Ping a vat.
    *
    * @param vatId - The ID of the vat to ping.

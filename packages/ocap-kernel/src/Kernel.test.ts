@@ -2099,6 +2099,33 @@ describe('Kernel', () => {
     });
   });
 
+  describe('pinObject and unpinObject', () => {
+    it('counts the pins on an object', async () => {
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      await kernel.launchSubcluster(makeSingleVatClusterConfig());
+      // The root is pinned already, as its vat's root.
+      const pins = (): number =>
+        Number(mockKernelDatabase.kernelKVStore.get('pinned.ko4') ?? 0);
+      const before = pins();
+
+      await kernel.pinObject(asKRef('ko4'));
+      await kernel.pinObject(asKRef('ko4'));
+      const twice = pins();
+      await kernel.unpinObject(asKRef('ko4'));
+      const once = pins();
+      await kernel.unpinObject(asKRef('ko4'));
+
+      expect({ twice, once, after: pins() }).toStrictEqual({
+        twice: before + 2,
+        once: before + 1,
+        after: before,
+      });
+    });
+  });
+
   describe('a host call that writes the store', () => {
     it.each([
       {
