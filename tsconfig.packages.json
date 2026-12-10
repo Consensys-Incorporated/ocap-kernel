@@ -46,6 +46,9 @@
         "./packages/kernel-utils/src/discoverable.ts"
       ],
       "@consensys/kernel-utils/exo": ["./packages/kernel-utils/src/exo.ts"],
+      "@consensys/kernel-utils/iterators": [
+        "./packages/kernel-utils/src/iterators/index.ts"
+      ],
       "@consensys/kernel-utils/json-schema-to-struct": [
         "./packages/kernel-utils/src/json-schema-to-struct.ts"
       ],

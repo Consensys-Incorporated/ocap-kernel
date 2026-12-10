@@ -1,7 +1,8 @@
+import { makeRefIterator } from '@consensys/kernel-utils/iterators';
+
+// This type is used in the docs.
 // oxlint-disable-next-line typescript/no-unused-vars
 import type { makeExoGenerator } from './exo-generator.ts';
-// This type is used in the docs.
-import { makeRefIterator } from './ref-reader.ts';
 
 /**
  * Make an iterator from a remote generator. Intended to be used in conjunction
