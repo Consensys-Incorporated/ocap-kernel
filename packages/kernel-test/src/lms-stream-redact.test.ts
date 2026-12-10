@@ -1,6 +1,8 @@
 import { makeOpenV1NodejsService } from '@consensys/kernel-language-model-service';
 import { makeMockOpenV1Fetch } from '@consensys/kernel-language-model-service/test-utils';
 import { waitUntilQuiescent } from '@consensys/kernel-utils';
+import { kunser } from '@consensys/ocap-kernel';
+import type { VatId } from '@consensys/ocap-kernel';
 import { describe, expect, it } from 'vitest';
 
 import { makeStreamRedactConfig, readPlan } from './stream-redact/host.ts';
@@ -75,5 +77,24 @@ describe('stream-redact demo', () => {
       firstIsRedacted: true,
       events: [`hosted chat stream of ${subclusterId}`, 'released'],
     });
+  });
+
+  it('hands out the whole plan, as written and with the names replaced', async () => {
+    const { kernel, rootKref } = await launch();
+
+    expect(
+      kunser(await kernel.queueMessage(rootKref, 'plan', [])),
+    ).toStrictEqual({ written: chunks.join(''), redacted });
+  });
+
+  it('keeps the language model service across a restart', async () => {
+    const { kernel, rootKref, subclusterId } = await launch();
+    const vatId = kernel.getSubcluster(subclusterId)?.vats.main;
+
+    await kernel.restartVat(vatId as VatId);
+
+    expect(
+      kunser(await kernel.queueMessage(rootKref, 'plan', [])),
+    ).toStrictEqual({ written: chunks.join(''), redacted });
   });
 });
