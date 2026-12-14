@@ -8,6 +8,10 @@ import { attempt } from '../KernelQueue.ts';
 import type { KernelQueue } from '../KernelQueue.ts';
 import type { VatManager } from './VatManager.ts';
 import { kslot, kunser } from '../liveslots/kernel-marshal.ts';
+import {
+  SubclusterServiceManager,
+  isScopedServiceName,
+} from '../services/SubclusterServiceManager.ts';
 import type { SlotValue } from '../liveslots/kernel-marshal.ts';
 import type { KernelStore } from '../store/index.ts';
 import { isStoreFault } from '../store/utils/store-fault.ts';
@@ -33,6 +37,7 @@ type SubclusterManagerOptions = {
     name: string,
   ) => { kref: KRef; systemOnly: boolean } | undefined;
   ioManager?: IOManager;
+  subclusterServices?: SubclusterServiceManager;
   logger?: Logger;
 };
 
@@ -68,6 +73,8 @@ export class SubclusterManager {
   /** Optional IO manager for creating/destroying IO channels */
   readonly #ioManager: IOManager | undefined;
 
+  readonly #subclusterServices: SubclusterServiceManager | undefined;
+
   /** Stores bootstrap root krefs of launched system subclusters */
   readonly #systemSubclusterRoots: Map<string, KRef> = new Map();
 
@@ -80,6 +87,8 @@ export class SubclusterManager {
    * @param options.vatManager - Manager for creating and managing vat instances.
    * @param options.getKernelService - Function to retrieve a kernel service by its kref.
    * @param options.ioManager - Optional IO manager for IO channel lifecycle.
+   * @param options.subclusterServices - Optional manager of per-subcluster
+   * services.
    * @param options.logger - Optional logger for diagnostic output.
    */
   constructor({
@@ -88,6 +97,7 @@ export class SubclusterManager {
     vatManager,
     getKernelService,
     ioManager,
+    subclusterServices,
     logger,
   }: SubclusterManagerOptions) {
     this.#kernelStore = kernelStore;
@@ -95,6 +105,7 @@ export class SubclusterManager {
     this.#vatManager = vatManager;
     this.#getKernelService = getKernelService;
     this.#ioManager = ioManager;
+    this.#subclusterServices = subclusterServices;
     this.#logger = logger ?? new Logger('SubclusterManager');
     harden(this);
   }
@@ -186,6 +197,10 @@ export class SubclusterManager {
         await this.#ioManager.createChannels(subclusterId, config.io);
       }
       this.#validateServices(config, isSystem);
+      await this.#subclusterServices?.create(
+        subclusterId,
+        this.#instanceNames(config, isSystem),
+      );
       const services = this.#serviceSlots(subclusterId, config);
       const { rootKref, vatRootKrefs } = await this.#launchVats(
         subclusterId,
@@ -223,8 +238,8 @@ export class SubclusterManager {
   }
 
   /**
-   * Destroy a subcluster's IO channels, logging a failure that is not a store
-   * fault.
+   * Destroy a subcluster's IO channels and its instances of per-subcluster
+   * services, logging a failure that is not a store fault.
    *
    * @param subclusterId - The subcluster.
    * @param when - What the cleanup is part of, for the log.
@@ -240,6 +255,14 @@ export class SubclusterManager {
         throw error;
       }
       this.#logger.error(`Error during IO cleanup on ${when}:`, error);
+    }
+    try {
+      await this.#subclusterServices?.destroy(subclusterId);
+    } catch (error) {
+      if (isStoreFault(error)) {
+        throw error;
+      }
+      this.#logger.error(`Error during service cleanup on ${when}:`, error);
     }
   }
 
@@ -470,7 +493,11 @@ export class SubclusterManager {
       if (ioNames.has(name)) {
         continue;
       }
-      const service = this.#getKernelService(name);
+      if (isScopedServiceName(name)) {
+        throw Error(`no registered kernel service '${name}'`);
+      }
+      const service =
+        this.#subclusterServices?.get(name) ?? this.#getKernelService(name);
       if (!service || (service.systemOnly && !isSystem)) {
         throw Error(`no registered kernel service '${name}'`);
       }
@@ -497,10 +524,16 @@ export class SubclusterManager {
     // property instead of replacing the prototype.
     return Object.fromEntries(
       [...allServiceNames].map((name) => {
-        // IO services are registered under scoped names to avoid collisions
-        const lookupName = ioNames.has(name)
-          ? `io:${subclusterId}:${name}`
-          : name;
+        // IO and per-subcluster services are registered under scoped names
+        let lookupName = name;
+        if (ioNames.has(name)) {
+          lookupName = `io:${subclusterId}:${name}`;
+        } else if (this.#subclusterServices?.get(name)) {
+          lookupName = SubclusterServiceManager.instanceName(
+            subclusterId,
+            name,
+          );
+        }
         const possibleService = this.#getKernelService(lookupName);
         if (!possibleService) {
           throw Error(`no registered kernel service '${lookupName}'`);
@@ -578,6 +611,69 @@ export class SubclusterManager {
   }
 
   /**
+   * The per-subcluster services a subcluster gets an instance of: those its
+   * config names that IO does not, less any it may no longer have, such as
+   * one registered as system-only since it launched.
+   *
+   * @param config - Its configuration.
+   * @param isSystem - Whether it is a system subcluster.
+   * @returns The names.
+   */
+  #instanceNames(config: ClusterConfig, isSystem: boolean): string[] {
+    const ioNames = new Set(Object.keys(config.io ?? {}));
+    return (config.services ?? []).filter((name) => {
+      const registration = this.#subclusterServices?.get(name);
+      if (!registration || ioNames.has(name)) {
+        return false;
+      }
+      if (registration.systemOnly && !isSystem) {
+        this.#logger.error(
+          `Service '${name}' is system-only; a user subcluster gets no instance of it`,
+        );
+        return false;
+      }
+      return true;
+    });
+  }
+
+  /**
+   * Make the instances of per-subcluster services for every persisted
+   * subcluster, before its vats are started again. Like
+   * {@link restorePersistedIOChannels}, a failure is logged, and the
+   * subcluster's calls to that service fail.
+   */
+  async restorePersistedSubclusterServices(): Promise<void> {
+    if (!this.#subclusterServices) {
+      return;
+    }
+    const systemSubclusters = new Set(
+      this.#kernelStore.getAllSystemSubclusterMappings().values(),
+    );
+    for (const subcluster of this.#kernelStore.getSubclusters()) {
+      if (!subcluster.config.services) {
+        continue;
+      }
+      try {
+        await this.#subclusterServices.create(
+          subcluster.id,
+          this.#instanceNames(
+            subcluster.config,
+            systemSubclusters.has(subcluster.id),
+          ),
+        );
+      } catch (error) {
+        if (isStoreFault(error)) {
+          throw error;
+        }
+        this.#logger.error(
+          `Failed to restore services for subcluster ${subcluster.id}:`,
+          error,
+        );
+      }
+    }
+  }
+
+  /**
    * Remove each system subcluster whose bootstrap vat is gone, terminating its
    * other vats, so that `launchNewSystemSubclusters` launches it again from its
    * config.
@@ -604,6 +700,11 @@ export class SubclusterManager {
         await this.#ioManager?.destroyChannels(subclusterId);
       } catch (error) {
         this.#logger.error('Error during IO cleanup on removal:', error);
+      }
+      try {
+        await this.#subclusterServices?.destroy(subclusterId);
+      } catch (error) {
+        this.#logger.error('Error during service cleanup on removal:', error);
       }
       this.#kernelStore.deleteSubcluster(subclusterId);
       this.#dropSystemSubclusterMapping(subclusterId);

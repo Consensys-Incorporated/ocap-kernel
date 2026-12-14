@@ -4,7 +4,12 @@ import { makeIOListenerService } from './io-service.ts';
 import type { IOListener, IOListenerFactory } from './types.ts';
 import type { KernelQueue } from '../KernelQueue.ts';
 import type { KernelService } from '../KernelServiceManager.ts';
-import type { IOConfig, KRef } from '../types.ts';
+import { ObjectHost } from '../services/ObjectHost.ts';
+import type {
+  RegisterAnonymous,
+  ReleaseAnonymous,
+} from '../services/ObjectHost.ts';
+import type { IOConfig } from '../types.ts';
 
 type RegisterService = (
   name: string,
@@ -12,8 +17,6 @@ type RegisterService = (
   options?: { systemOnly?: boolean },
 ) => KernelService;
 type UnregisterService = (name: string) => void;
-type RegisterAnonymous = (service: object, label: string) => KRef;
-type ReleaseAnonymous = (kref: KRef) => void;
 
 type IOManagerOptions = {
   factory: IOListenerFactory;
@@ -28,8 +31,8 @@ type IOManagerOptions = {
 type SubclusterIOState = {
   listeners: Map<string, IOListener>;
   serviceNames: string[];
-  /** Krefs of connections accepted from this subcluster's listeners. */
-  connectionKrefs: Set<KRef>;
+  /** Hosts the connections accepted from this subcluster's listeners. */
+  connections: ObjectHost;
 };
 
 /**
@@ -102,7 +105,13 @@ export class IOManager {
   ): Promise<void> {
     const listeners = new Map<string, IOListener>();
     const serviceNames: string[] = [];
-    const connectionKrefs = new Set<KRef>();
+    const connections = new ObjectHost({
+      owner: `IO for subcluster ${subclusterId}`,
+      kind: 'an IO connection',
+      kernelQueue: this.#kernelQueue,
+      registerAnonymous: this.#registerAnonymous,
+      releaseAnonymous: this.#releaseAnonymous,
+    });
 
     for (const [name, config] of Object.entries(ioConfig)) {
       const serviceName = `io:${subclusterId}:${name}`;
@@ -112,30 +121,8 @@ export class IOManager {
 
         const service = makeIOListenerService(serviceName, listener, config, {
           register: async (connection, label) =>
-            this.#kernelQueue.enqueueInbox('host an IO connection', () => {
-              const state = this.#subclusters.get(subclusterId);
-              if (state?.connectionKrefs !== connectionKrefs) {
-                // Destroyed, or never finished being created, so nothing
-                // would release the connection.
-                return {
-                  failure: new Error(
-                    `IO listener "${serviceName}" is gone; connection "${label}" was not hosted`,
-                  ),
-                };
-              }
-              const kref = this.#registerAnonymous(connection, label);
-              connectionKrefs.add(kref);
-              return { value: kref };
-            }),
-          release: async (kref) =>
-            this.#kernelQueue.enqueueInbox('release an IO connection', () => {
-              // Not one the subcluster's destruction already released: after
-              // a reset its kref may be another object's.
-              if (connectionKrefs.delete(kref)) {
-                this.#releaseAnonymous(kref);
-              }
-              return { value: undefined };
-            }),
+            connections.host(connection, label),
+          release: async (kref) => connections.release(kref),
         });
         this.#registerService(serviceName, service);
         serviceNames.push(serviceName);
@@ -145,6 +132,7 @@ export class IOManager {
         );
       } catch (error) {
         // Clean up anything we already created before re-throwing
+        connections.close();
         await this.#closeListeners(listeners);
         for (const registeredName of serviceNames) {
           try {
@@ -163,7 +151,7 @@ export class IOManager {
     this.#subclusters.set(subclusterId, {
       listeners,
       serviceNames,
-      connectionKrefs,
+      connections,
     });
   }
 
@@ -190,10 +178,7 @@ export class IOManager {
     // Closing a listener closes its connections at the transport level;
     // stop hosting them so their krefs don't outlive the subcluster.
     await this.#closeListeners(state.listeners);
-    for (const kref of state.connectionKrefs) {
-      this.#releaseAnonymous(kref);
-    }
-    state.connectionKrefs.clear();
+    state.connections.close();
     this.#subclusters.delete(subclusterId);
 
     this.#logger?.info(`Destroyed IO listeners for subcluster ${subclusterId}`);

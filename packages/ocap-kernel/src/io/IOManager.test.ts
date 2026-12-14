@@ -1,4 +1,3 @@
-import { delay } from '@consensys/kernel-utils';
 import { Logger } from '@consensys/logger';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
@@ -8,6 +7,7 @@ import type { IOChannel, IOListener, IOListenerFactory } from './types.ts';
 import type { KernelQueue } from '../KernelQueue.ts';
 import type { KernelService } from '../KernelServiceManager.ts';
 import type { IOConfig, KRef } from '../types.ts';
+import { makeHeldKernelQueue } from '../../test/kernel-queue.ts';
 
 const makeChannel = (): IOChannel => ({
   read: vi.fn().mockResolvedValue('data'),
@@ -22,45 +22,6 @@ const makeListener = (): IOListener => ({
 
 /** The vat-facing shape of a listener service, for driving it in tests. */
 type ListenerFacet = { accept: () => Promise<unknown> };
-
-/**
- * A queue whose inbox holds each item until `drain` runs it, as the run loop
- * holds one until its crank.
- *
- * @returns The queue, its `enqueueInbox` mock, and a function that runs what
- * the inbox holds.
- */
-const makeKernelQueue = (): {
-  kernelQueue: KernelQueue;
-  enqueueInbox: Mock<KernelQueue['enqueueInbox']>;
-  drain: () => Promise<void>;
-} => {
-  const held: (() => Promise<void>)[] = [];
-  const enqueueInbox = vi.fn<KernelQueue['enqueueInbox']>(
-    async (_what, work) =>
-      new Promise((resolve, reject) => {
-        held.push(async () => {
-          const outcome = await work();
-          if ('failure' in outcome) {
-            reject(outcome.failure as Error);
-          } else {
-            resolve(outcome.value);
-          }
-        });
-      }),
-  );
-  return {
-    kernelQueue: { enqueueInbox } as unknown as KernelQueue,
-    enqueueInbox,
-    drain: async () => {
-      // A macrotask, so a service method reaches its inbox call first.
-      await delay(0);
-      for (const run of held.splice(0)) {
-        await run();
-      }
-    },
-  };
-};
 
 type IOManagerOptions = ConstructorParameters<typeof IOManager>[0];
 
@@ -86,7 +47,7 @@ describe('IOManager', () => {
   };
 
   beforeEach(() => {
-    ({ kernelQueue, enqueueInbox, drain } = makeKernelQueue());
+    ({ kernelQueue, enqueueInbox, drain } = makeHeldKernelQueue());
     listeners = [];
     registeredServices = new Map();
     nextAnonymousId = 0;
@@ -180,7 +141,7 @@ describe('IOManager', () => {
         await drain();
 
         await expect(accepted).rejects.toThrow(
-          'IO listener "io:s1:repl" is gone; connection "io:s1:repl:c1" was not hosted',
+          'IO for subcluster s1 is gone; "io:s1:repl:c1" was not hosted',
         );
         expect(registerAnonymous).not.toHaveBeenCalled();
       },
@@ -204,7 +165,7 @@ describe('IOManager', () => {
       await drain();
 
       await expect(accepted).rejects.toThrow(
-        'IO listener "io:s1:first" is gone; connection "io:s1:first:c1" was not hosted',
+        'IO for subcluster s1 is gone; "io:s1:first:c1" was not hosted',
       );
       expect(registerAnonymous).not.toHaveBeenCalled();
     });
@@ -241,6 +202,38 @@ describe('IOManager', () => {
 
       expect(successListener.close).toHaveBeenCalledOnce();
       expect(unregisterService).toHaveBeenCalledWith('io:s1:first');
+    });
+
+    it('releases the connections already accepted when a later listener fails', async () => {
+      let callCount = 0;
+      const failingFactory = vi.fn(async () => {
+        callCount += 1;
+        if (callCount === 2) {
+          // Accept a connection on the first listener before the second
+          // listener's creation fails, so the rollback has something to undo.
+          await accept(registeredServices.get('io:s1:first'));
+          throw new Error('factory error');
+        }
+        return makeListener();
+      }) as unknown as IOListenerFactory;
+      const mgr = new IOManager({
+        factory: failingFactory,
+        kernelQueue,
+        registerService,
+        unregisterService,
+        registerAnonymous,
+        releaseAnonymous,
+        logger,
+      });
+
+      await expect(
+        mgr.createChannels('s1', {
+          first: { type: 'socket', path: '/tmp/a.sock' } as IOConfig,
+          second: { type: 'socket', path: '/tmp/b.sock' } as IOConfig,
+        }),
+      ).rejects.toThrow('factory error');
+
+      expect(releaseAnonymous.mock.calls).toStrictEqual([['ko901']]);
     });
 
     it('does not mask factory error when unregister fails during rollback', async () => {

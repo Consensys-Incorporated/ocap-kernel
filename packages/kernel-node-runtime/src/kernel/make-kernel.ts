@@ -4,6 +4,7 @@ import { Logger } from '@consensys/logger';
 import { Kernel } from '@consensys/ocap-kernel';
 import type {
   IOListenerFactory,
+  KernelServiceRegistration,
   OnRunLoopFailure,
   SystemSubclusterConfig,
 } from '@consensys/ocap-kernel';
@@ -57,7 +58,7 @@ export async function makeKernel({
   ioListenerFactory?: IOListenerFactory;
   systemSubclusters?: SystemSubclusterConfig[];
   onRunLoopFailure?: OnRunLoopFailure;
-  kernelServices?: { name: string; service: object }[];
+  kernelServices?: KernelServiceRegistration[];
 }): Promise<MakeKernelResult> {
   assertSupportedPlatform();
 
