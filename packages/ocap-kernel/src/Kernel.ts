@@ -7,6 +7,11 @@ import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
 import type { KernelFacet } from './kernel-facet.ts';
+import { makeKernelObjectHost } from './KernelObjectHost.ts';
+import type {
+  KernelObjectHost,
+  KernelServiceRegistration,
+} from './KernelObjectHost.ts';
 import { attempt, KernelQueue } from './KernelQueue.ts';
 import { KernelRouter } from './KernelRouter.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
@@ -120,7 +125,8 @@ export class Kernel {
    * crank, and throw on any mismatch. Intended for tests and debugging; the
    * audit walks the whole store.
    * @param options.kernelServices - Kernel services to register before the run
-   * loop starts.
+   * loop starts. One given as `makeService` is made with a host of its own,
+   * from {@link Kernel.makeKernelObjectHost}.
    */
   // oxlint-disable-next-line ocap/no-restricted-syntax
   private constructor(
@@ -136,7 +142,7 @@ export class Kernel {
       onRunLoopFailure?: OnRunLoopFailure;
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
-      kernelServices?: { name: string; service: object }[];
+      kernelServices?: KernelServiceRegistration[];
     } = {},
   ) {
     this.#platformServices = platformServices;
@@ -257,8 +263,17 @@ export class Kernel {
       redemptionService.name,
       redemptionService.service,
     );
-    for (const { name, service } of options.kernelServices ?? []) {
-      this.#kernelServiceManager.registerKernelServiceObject(name, service);
+    for (const registration of options.kernelServices ?? []) {
+      const service =
+        'makeService' in registration
+          ? registration.makeService(
+              this.makeKernelObjectHost(registration.name),
+            )
+          : registration.service;
+      this.#kernelServiceManager.registerKernelServiceObject(
+        registration.name,
+        service,
+      );
     }
 
     harden(this);
@@ -282,7 +297,8 @@ export class Kernel {
    * @param options.auditRefCounts - If true, verify reference counts against
    * ground truth at the end of each crank and throw on any mismatch.
    * @param options.kernelServices - Kernel services to register before the run
-   * loop starts.
+   * loop starts. One given as `makeService` is made with a host of its own,
+   * from {@link Kernel.makeKernelObjectHost}.
    * @returns A promise for the new kernel instance.
    */
   static async make(
@@ -299,7 +315,7 @@ export class Kernel {
       onRunLoopFailure?: OnRunLoopFailure;
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
-      kernelServices?: { name: string; service: object }[];
+      kernelServices?: KernelServiceRegistration[];
     } = {},
   ): Promise<Kernel> {
     const kernel = new Kernel(platformServices, kernelDatabase, options);
@@ -623,6 +639,28 @@ export class Kernel {
           ),
         ),
     );
+  }
+
+  /**
+   * Make a host through which a kernel service hands vats objects of its own
+   * making, reachable only by reference: a session, say, or a stream reader.
+   *
+   * @param owner - What hosts the objects, for diagnostics: the service's name.
+   * @returns The host.
+   */
+  makeKernelObjectHost(owner: string): KernelObjectHost {
+    return makeKernelObjectHost({
+      owner,
+      kernelQueue: this.#kernelQueue,
+      registerAnonymous:
+        this.#kernelServiceManager.registerAnonymousKernelObject.bind(
+          this.#kernelServiceManager,
+        ),
+      releaseAnonymous:
+        this.#kernelServiceManager.releaseAnonymousKernelObject.bind(
+          this.#kernelServiceManager,
+        ),
+    });
   }
 
   /**

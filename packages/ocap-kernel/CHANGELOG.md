@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Kernel.makeKernelObjectHost(owner)` gives a kernel service registered with `registerKernelServiceObject` a way to hand a vat an object of its own making, such as a session or a stream reader, reachable only by reference. Its `handOut(make, label)` hosts the object `make` returns and resolves with a reference to it once the hosting commits; `make` is given a `release`, of the exported `ReleaseHosted` type. `host` and `release` each run in an inbox crank of their own. A service in `Kernel.make`'s `kernelServices` can be given as `makeService(host)`, to be made with a host of its own, of the exported `KernelServiceRegistration` type ([#1382](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1382))
+
 ### Changed
 
 - **BREAKING:** Remove `URL` and `URLSearchParams` from `AllowedGlobalName`, since SES 2.4 permits them in every compartment and the kernel no longer endows them. A `VatConfig.globals` still naming either fails validation and rejects the whole launch with `invalid cluster config`, so drop them from cluster configs. A vat's `URL` lacks `createObjectURL` and `revokeObjectURL` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
