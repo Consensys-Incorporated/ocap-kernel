@@ -52,8 +52,10 @@ describe('stream-redact demo', () => {
     }
     await waitUntilQuiescent(100);
 
-    expect({ text: pieces.join(''), events }).toStrictEqual({
+    const text = pieces.join('');
+    expect({ text, names: text.match(/Alice|Bob/gu), events }).toStrictEqual({
       text: redacted,
+      names: null,
       events: ['hosted chat stream', 'released'],
     });
   });
