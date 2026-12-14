@@ -8,6 +8,7 @@
   },
   "references": [
     { "path": "../kernel-utils/tsconfig.build.json" },
+    { "path": "../ocap-kernel/tsconfig.build.json" },
     { "path": "../streams/tsconfig.build.json" }
   ],
   "files": [],
