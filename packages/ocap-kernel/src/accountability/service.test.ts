@@ -151,5 +151,51 @@ describe('accountability service', () => {
         ),
       ).toStrictEqual([1, 2, 3, 4, 5]);
     });
+
+    it('reads a page at a time, from the last record read', async () => {
+      const first = await service.history({ caller: owner }, kslot(ko1), {
+        limit: 2,
+      });
+      expect(first.map((record) => record.seq)).toStrictEqual([1, 2]);
+      const next = await service.history({ caller: owner }, kslot(ko1), {
+        afterSeq: 2,
+        limit: 2,
+      });
+      expect(next.map((record) => record.seq)).toStrictEqual([3]);
+    });
+
+    it("fills another holder's page past the introductions it is not shown", async () => {
+      kernelStore.startCrank();
+      kernelStore.setCurrentDelivery({ via: 'message', sender: holder });
+      kernelStore.recordIntroduction({ kref: ko1, endpoint: other });
+      kernelStore.recordIntroduction({ kref: ko1, endpoint: other });
+      kernelStore.endCrank();
+      kernelStore.recordConveyance({
+        kref: ko1,
+        sender: holder,
+        to: other,
+        via: 'message',
+        carrier: ko1,
+      });
+      const records = await service.history({ caller: holder }, kslot(ko1), {
+        limit: 3,
+      });
+      expect(records.map((record) => record.seq)).toStrictEqual([1, 3, 6]);
+    });
+
+    it.each([
+      ['a page of nothing', { limit: 0 }, /limit/u],
+      ['a page past the limit', { limit: 1001 }, /limit/u],
+      [
+        'a record number past the safe integers',
+        { afterSeq: 2 ** 63 },
+        /afterSeq/u,
+      ],
+      ['an option it does not take', { crank: 1 }, /crank/u],
+    ])('refuses %s', async (_what, options, problem) => {
+      await expect(
+        service.history({ caller: owner }, kslot(ko1), options as never),
+      ).rejects.toThrow(problem);
+    });
   });
 });

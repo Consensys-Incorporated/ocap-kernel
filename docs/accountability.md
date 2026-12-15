@@ -586,14 +586,14 @@ they do not make it legible to anyone else.
 
 Requested like any other service, `services: ['accountability']`:
 
-| Method                                | Does                                                                                                                                                                                               |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `track(obj, { recordArgs?, trace? })` | start recording deliveries to and conveyances of `obj` in this kernel; with `trace`, also start a trace from each delivery to `obj`, bounded by `trace.hopLimit` (see [Traces](#traces))           |
-| `untrack(obj)`                        | stop                                                                                                                                                                                               |
-| `history(obj)`                        | this endpoint's records about `obj`, as a vat reads them: the owner sees every record; another holder sees only its own chain of custody and the deliveries it sent, not the introductions it made |
-| `chain(obj)`                          | the caller's chain of custody for `obj`, including any cross-kernel segments, with each hop resolved to parties                                                                                    |
-| `trace(traceId)`                      | the records of a trace this endpoint took part in                                                                                                                                                  |
-| `receipt()`                           | a signed receipt for the delivery the caller is handling, which the kernel knows from the call's `cause`                                                                                           |
+| Method                                | Does                                                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `track(obj, { recordArgs?, trace? })` | start recording deliveries to and conveyances of `obj` in this kernel; with `trace`, also start a trace from each delivery to `obj`, bounded by `trace.hopLimit` (see [Traces](#traces))                                                                                                         |
+| `untrack(obj)`                        | stop                                                                                                                                                                                                                                                                                             |
+| `history(obj, { afterSeq?, limit? })` | this endpoint's records about `obj`, as a vat reads them, a page at a time: up to `limit` records after record `afterSeq`, 1000 at most and by default. The owner sees every record; another holder sees only its own chain of custody and the deliveries it sent, not the introductions it made |
+| `chain(obj)`                          | the caller's chain of custody for `obj`, including any cross-kernel segments, with each hop resolved to parties                                                                                                                                                                                  |
+| `trace(traceId)`                      | the records of a trace this endpoint took part in                                                                                                                                                                                                                                                |
+| `receipt()`                           | a signed receipt for the delivery the caller is handling, which the kernel knows from the call's `cause`                                                                                                                                                                                         |
 
 The visibility rule on `history` is the one place this design has to make an
 access decision, and it follows the reference graph: holding a reference
@@ -631,7 +631,8 @@ call, which it is not. So what `history` and `trace` return to a vat is a
 view of the records with no crank number, and with each cause named by the
 record of the delivery it answers, where the kernel wrote one, and
 `'unrecorded'` otherwise; the sequence number stays, since it names a record,
-which is what a reader of records needs. A receipt or a segment carries crank
+which is what a reader of records needs, and the next page of a history is
+asked for from the last one read. A receipt or a segment carries crank
 numbers under the kernel's signature, where a crank number is exactly what
 it claims to be: that kernel's name for one of its own cranks.
 

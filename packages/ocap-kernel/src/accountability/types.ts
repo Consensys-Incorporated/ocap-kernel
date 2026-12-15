@@ -194,5 +194,16 @@ export const TrackOptionsStruct = object({
 
 export type TrackOptions = Infer<typeof TrackOptionsStruct>;
 
+/** The most records a `history` call returns, and how many it returns by default. */
+export const HISTORY_PAGE_LIMIT = 1000;
+
+/** Which page of an object's history: up to `limit` records after `afterSeq`. */
+export const HistoryOptionsStruct = object({
+  afterSeq: exactOptional(whole()),
+  limit: exactOptional(max(min(integer(), 1), HISTORY_PAGE_LIMIT)),
+});
+
+export type HistoryOptions = Infer<typeof HistoryOptionsStruct>;
+
 /** Which endpoints track an object, and what each asked for. */
 export type Trackers = Record<string, TrackOptions>;

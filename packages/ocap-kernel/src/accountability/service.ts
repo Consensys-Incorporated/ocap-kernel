@@ -1,8 +1,18 @@
+import type { AccountabilityRecordFilter } from '@consensys/kernel-store';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { assert } from '@metamask/superstruct';
 
-import { TrackOptionsStruct } from './types.ts';
-import type { AccountabilityRecordView, TrackOptions } from './types.ts';
+import {
+  HISTORY_PAGE_LIMIT,
+  HistoryOptionsStruct,
+  TrackOptionsStruct,
+} from './types.ts';
+import type {
+  AccountabilityRecord,
+  AccountabilityRecordView,
+  HistoryOptions,
+  TrackOptions,
+} from './types.ts';
 import { viewRecords } from './view.ts';
 import { attempt } from '../KernelQueue.ts';
 import type { KernelQueue } from '../KernelQueue.ts';
@@ -35,11 +45,16 @@ export type AccountabilityService = {
   /** Withdraw this caller's tracking of an object. */
   untrack(caller: Caller, obj: SlotValue): Promise<void>;
   /**
-   * Read the records about an object, as a vat reads them. The owner sees
-   * every record; another holder sees only its own chain of custody and the
-   * deliveries it sent.
+   * Read the records about an object, as a vat reads them, a page at a time:
+   * up to `limit` records after record `afterSeq`, `HISTORY_PAGE_LIMIT` at
+   * most and by default. The owner sees every record; another holder sees
+   * only its own chain of custody and the deliveries it sent.
    */
-  history(caller: Caller, obj: SlotValue): Promise<AccountabilityRecordView[]>;
+  history(
+    caller: Caller,
+    obj: SlotValue,
+    options?: HistoryOptions,
+  ): Promise<AccountabilityRecordView[]>;
 };
 
 /**
@@ -126,28 +141,56 @@ export function makeAccountabilityService({
     async history(
       { caller }: Caller,
       obj: SlotValue,
+      options: HistoryOptions = {},
     ): Promise<AccountabilityRecordView[]> {
       const kref = objectKrefOf(obj);
+      assert(options, HistoryOptionsStruct);
+      const { limit = HISTORY_PAGE_LIMIT } = options;
+      const pageAfter = (
+        afterSeq: number | undefined,
+        want: number,
+      ): AccountabilityRecordFilter => ({
+        kref,
+        limit: want,
+        ...(afterSeq === undefined ? {} : { afterSeq }),
+      });
       return kernelQueue.enqueueInbox("read an object's history", async () =>
         attempt(() => {
           if (kernelStore.getOwner(kref) === caller) {
             return harden(
               viewRecords(
                 kernelStore,
-                kernelStore.getAccountabilityRecords({ kref }),
+                kernelStore.getAccountabilityRecords(
+                  pageAfter(options.afterSeq, limit),
+                ),
               ),
             );
           }
           // An introduction is written on a first acquisition only, so one
           // the caller conveyed would tell it whether the receiver already
-          // held the object.
-          const records = kernelStore
-            .getAccountabilityRecords({ kref, involving: caller })
-            .filter(
-              (record) =>
-                record.kind !== 'introduction' || record.endpoint === caller,
+          // held the object. Those are dropped after the read, so a page is
+          // filled from as many reads as that takes.
+          const page: AccountabilityRecord[] = [];
+          let { afterSeq } = options;
+          let want = limit;
+          do {
+            const read = kernelStore.getAccountabilityRecords({
+              ...pageAfter(afterSeq, want),
+              involving: caller,
+            });
+            page.push(
+              ...read.filter(
+                (record) =>
+                  record.kind !== 'introduction' || record.endpoint === caller,
+              ),
             );
-          return harden(viewRecords(kernelStore, records));
+            if (read.length < want) {
+              break;
+            }
+            afterSeq = read.at(-1)?.seq;
+            want = limit - page.length;
+          } while (want > 0);
+          return harden(viewRecords(kernelStore, page));
         }),
       );
     },
