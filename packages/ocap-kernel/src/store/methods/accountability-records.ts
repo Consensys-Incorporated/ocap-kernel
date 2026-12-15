@@ -13,6 +13,7 @@ import type {
   AccountabilityRecordInput,
   ConveyanceRecord,
   DeliveryRecord,
+  DistributiveOmit,
   IntroductionRecord,
   TrackOptions,
   Trackers,
@@ -243,7 +244,10 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @param conveyance - The conveyance.
    */
   function recordConveyance(
-    conveyance: Omit<AccountabilityRecordInput<ConveyanceRecord>, 'kind'>,
+    conveyance: DistributiveOmit<
+      AccountabilityRecordInput<ConveyanceRecord>,
+      'kind'
+    >,
   ): void {
     appendAccountabilityRecord({ kind: 'conveyance', ...conveyance });
   }

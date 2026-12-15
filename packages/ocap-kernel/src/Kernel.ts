@@ -9,7 +9,7 @@ import { Logger } from '@consensys/logger';
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
-import type { KernelFacet } from './kernel-facet.ts';
+import type { KernelFacetAsCalled } from './kernel-facet.ts';
 import { makeKernelObjectHost } from './kernel-object-host.ts';
 import type {
   KernelObjectHost,
@@ -48,6 +48,7 @@ import type {
   EndpointHandle,
   SystemSubclusterConfig,
   QueueMessageResult,
+  Sender,
 } from './types.ts';
 import { isVatId, isRemoteId } from './types.ts';
 import type { AllowedGlobalName } from './vats/endowments.ts';
@@ -488,17 +489,17 @@ export class Kernel {
    *
    * @returns The kernel facet.
    */
-  provideFacet(): KernelFacet {
+  provideFacet(): KernelFacetAsCalled {
     const existing = this.#kernelServiceManager.getKernelService('kernelFacet');
     if (existing) {
-      return existing.service as KernelFacet;
+      return existing.service as KernelFacetAsCalled;
     }
 
     const kernelFacet = makeKernelFacet(this);
     this.#kernelServiceManager.registerKernelServiceObject(
       'kernelFacet',
       kernelFacet,
-      { systemOnly: true },
+      { systemOnly: true, withCaller: true },
     );
     return kernelFacet;
   }
@@ -567,6 +568,9 @@ export class Kernel {
    * @param target - The object to which the message is directed.
    * @param method - The method to be invoked.
    * @param args - Message arguments.
+   * @param options - Options bag.
+   * @param options.sender - Who is recorded as sending it: the kernel, unless
+   * a system vat is calling through the kernel facet.
    * @returns A promise for the CapData encoded result of the message
    * invocation. If it carries slots it also has a `kpid`, and the kernel keeps
    * the krefs in it alive until it is passed to `releaseResult`, or until the
@@ -576,9 +580,15 @@ export class Kernel {
     target: KRef,
     method: string,
     args: unknown[],
+    options: { sender?: Sender } = {},
   ): Promise<QueueMessageResult> {
     try {
-      return await this.#kernelQueue.enqueueMessage(target, method, args);
+      return await this.#kernelQueue.enqueueMessage(
+        target,
+        method,
+        args,
+        options,
+      );
     } catch (rejection) {
       if (isCapData(rejection)) {
         throw kunser(rejection as CapData<KRef>);

@@ -228,14 +228,20 @@ export class KernelRouter {
   #routeMessage(item: RunQueueItemSend): MessageRoute {
     const { target, message } = item;
 
-    const routeAsSplat = (error?: CapData<KRef>): MessageRoute => {
+    const routeAsSplat = (
+      error?: CapData<KRef>,
+      resolver?: Sender,
+    ): MessageRoute => {
       if (message.result && error) {
         // Undefined: a queued send's result has no decider, and rolling back
         // a delivery un-names the (now-terminated) target vat.
         const promise = this.#kernelStore.getKernelPromise(message.result);
-        this.#kernelQueue.resolvePromises(promise?.decider, [
-          [message.result, true, error],
-        ]);
+        this.#kernelQueue.resolvePromises(
+          promise?.decider,
+          [[message.result, true, error]],
+          true,
+          resolver === undefined ? {} : { resolver },
+        );
       }
       return null;
     };
@@ -289,7 +295,8 @@ export class KernelRouter {
           );
         }
         case 'rejected':
-          return routeAsSplat(promise.value);
+          // The rejection is the resolver's, carried on to the send's result.
+          return routeAsSplat(promise.value, promise.resolver);
         case 'unresolved':
           return routeAsRequeue(target);
         default:

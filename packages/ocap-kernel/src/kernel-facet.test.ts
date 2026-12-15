@@ -1,10 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 import type { KernelFacetSource } from './kernel-facet.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
 import { kslot } from './liveslots/kernel-marshal.ts';
 import type { KRef } from './types.ts';
-import { asKRef, asSubclusterId } from '../test/branded.ts';
+import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
+
+const caller = { caller: asVatId('v1') };
 
 const makeMockKernel = (): KernelFacetSource => ({
   getPresence: async (kref: KRef, iface: string = 'Kernel Object') =>
@@ -26,7 +28,9 @@ const makeMockKernel = (): KernelFacetSource => ({
       vatRootKrefs: {},
     }),
   pingVat: async () => Promise.resolve('pong'),
-  queueMessage: async () => Promise.resolve({ body: '#null', slots: [] }),
+  queueMessage: vi.fn(async () =>
+    Promise.resolve({ body: '#null', slots: [] }),
+  ),
   registerKernelServiceObject: async () => ({
     name: 'test',
     kref: asKRef('ko1'),
@@ -60,20 +64,20 @@ describe('makeKernelFacet', () => {
 
   it('ping returns "pong"', () => {
     const facet = makeKernelFacet(makeMockKernel());
-    expect(facet.ping()).toBe('pong');
+    expect(facet.ping(caller)).toBe('pong');
   });
 
   it('delegates dependency methods to the provided functions', async () => {
     const facet = makeKernelFacet(makeMockKernel());
 
-    expect(facet.getSystemSubclusterRoot('test')).toBe('ko99');
-    expect(await facet.getStatus()).toStrictEqual({
+    expect(facet.getSystemSubclusterRoot(caller, 'test')).toBe('ko99');
+    expect(await facet.getStatus(caller)).toStrictEqual({
       vats: [],
       subclusters: [],
       runLoop: { state: 'running' },
     });
     expect(
-      await facet.launchSubcluster({
+      await facet.launchSubcluster(caller, {
         bootstrap: 'b',
         vats: { b: { bundleSpec: 'x' } },
       }),
@@ -82,6 +86,17 @@ describe('makeKernelFacet', () => {
       rootKref: 'ko1',
       bootstrapResult: undefined,
       vatRootKrefs: {},
+    });
+  });
+
+  it('queues a message in the name of the calling vat', async () => {
+    const kernel = makeMockKernel();
+    const facet = makeKernelFacet(kernel);
+
+    await facet.queueMessage(caller, asKRef('ko1'), 'poke', [1]);
+
+    expect(kernel.queueMessage).toHaveBeenCalledWith('ko1', 'poke', [1], {
+      sender: 'v1',
     });
   });
 });

@@ -762,7 +762,9 @@ export class KernelQueue {
    * @param target - The object to which the message is directed.
    * @param method - The method to be invoked.
    * @param args - Message arguments.
-   *
+   * @param options - Options bag.
+   * @param options.sender - Who is recorded as sending it: the kernel, unless
+   * a system vat is calling through the kernel facet.
    * @returns a promise for the (CapData encoded) result of the message
    * invocation, with the `kpid` to pass to `releaseResult` if it carries
    * slots. It rejects with `OBJECT_DELETED` if the kernel does not have
@@ -773,6 +775,7 @@ export class KernelQueue {
     target: KRef,
     method: string,
     args: unknown[],
+    { sender = 'kernel' }: { sender?: Sender } = {},
   ): Promise<QueueMessageResult> {
     insistKRef(target);
     // TODO(#562): Use logger instead.
@@ -787,6 +790,7 @@ export class KernelQueue {
         target,
         methargs,
         subscription: { resolve, reject },
+        sender,
       });
       return { value: undefined };
     }).catch(reject);
@@ -820,6 +824,7 @@ export class KernelQueue {
       target,
       methargs: kser([method, args]),
       subscription: { resolve, reject },
+      sender: 'kernel',
     });
     return { answer: promise };
   }
@@ -831,15 +836,18 @@ export class KernelQueue {
    * @param message.target - The object to which the message is directed.
    * @param message.methargs - The method and arguments, serialized.
    * @param message.subscription - How to answer the caller.
+   * @param message.sender - Who is recorded as sending it.
    */
   #writeMessage({
     target,
     methargs,
     subscription,
+    sender,
   }: {
     target: KRef;
     methargs: CapData<KRef>;
     subscription: Subscription;
+    sender: Sender;
   }): void {
     // Checked first, so that a missing kref rejects the answer with
     // `OBJECT_DELETED` rather than throwing out of the crank.
@@ -859,7 +867,7 @@ export class KernelQueue {
     // The caller has no c-list, so until it releases the result this is what
     // keeps the krefs in it alive.
     this.#kernelStore.holdResult(result);
-    this.enqueueSend(target, { methargs, result }, { sender: 'kernel' });
+    this.enqueueSend(target, { methargs, result }, { sender });
     // Last: a write that threw must leave no subscription behind.
     this.subscriptions.set(result, subscription);
   }
@@ -1211,11 +1219,15 @@ export class KernelQueue {
    * @param endpointId - The endpoint doing the resolving, if there is one.
    * @param resolutions - One or more resolutions, to be processed as a group.
    * @param immediate - If true (the default), enqueue immediately; if false, buffer for crank completion.
+   * @param options - Options bag.
+   * @param options.resolver - Who the resolution is recorded as from, when
+   * it carries on another's: the endpoint doing the resolving by default.
    */
   resolvePromises(
     endpointId: EndpointId | 'kernel' | undefined,
     resolutions: KernelOneResolution[],
     immediate = true,
+    { resolver = endpointId ?? 'kernel' }: { resolver?: Sender } = {},
   ): void {
     for (const resolution of resolutions) {
       const [kpid, rejected, data] = resolution;
@@ -1250,7 +1262,7 @@ export class KernelQueue {
         kpid,
         rejected,
         value: data,
-        resolver: endpointId ?? 'kernel',
+        resolver,
       });
 
       // Enqueue the queued messages (immediate or buffered based on flag).
@@ -1269,6 +1281,17 @@ export class KernelQueue {
       }
 
       if (this.subscriptions.has(kpid)) {
+        for (const slot of new Set(data.slots ?? [])) {
+          if (this.#kernelStore.isTracked(slot)) {
+            this.#kernelStore.recordConveyance({
+              kref: slot,
+              sender: resolver,
+              to: 'kernel',
+              via: 'notify',
+              carrier: kpid,
+            });
+          }
+        }
         if (this.#kernelStore.isInCrank()) {
           this.#resolvedWithKernelSubscription.push(resolution);
         } else {

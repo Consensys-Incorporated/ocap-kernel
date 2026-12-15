@@ -138,24 +138,37 @@ export type DeliveryRecord = AccountabilityRecordBase & {
 export type ConveyanceRecord = AccountabilityRecordBase & {
   kind: 'conveyance';
   kref: KRef;
-  sender: Sender;
   to: EndpointId | 'kernel';
-  via: 'message' | 'notify';
-  /** The message's target or the resolved promise. */
-  carrier: KRef;
-};
+} & (
+    | {
+        sender: Sender;
+        via: 'message' | 'notify';
+        /** The message's target or the resolved promise. */
+        carrier: KRef;
+      }
+    | {
+        /** A remote's redemption of an ocap URL, which has no sender. */
+        sender: null;
+        via: 'ocap-url';
+        carrier: null;
+      }
+  );
 
 export type AccountabilityRecord =
   | IntroductionRecord
   | DeliveryRecord
   | ConveyanceRecord;
 
+/** `Omit` over each member of a union, keeping what tells them apart. */
+export type DistributiveOmit<
+  Type,
+  Key extends PropertyKey,
+> = Type extends unknown ? Omit<Type, Key> : never;
+
 /** A record as written, before the store numbers and stamps it. */
 export type AccountabilityRecordInput<
   Kind extends AccountabilityRecord = AccountabilityRecord,
-> = Kind extends AccountabilityRecord
-  ? Omit<Kind, 'seq' | 'witness' | 'crankNumber'>
-  : never;
+> = DistributiveOmit<Kind, 'seq' | 'witness' | 'crankNumber'>;
 
 /**
  * A cause as a vat reads it. The crank number a cause names means nothing

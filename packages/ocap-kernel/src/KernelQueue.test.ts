@@ -86,6 +86,8 @@ describe('KernelQueue', () => {
       // Crank buffer methods
       bufferCrankOutput: vi.fn(),
       flushCrankBuffer: vi.fn().mockReturnValue([]),
+      isTracked: vi.fn().mockReturnValue(false),
+      recordConveyance: vi.fn(),
     } as unknown as KernelStore;
 
     kernelQueue = new KernelQueue(kernelStore, terminateVat);
@@ -718,6 +720,18 @@ describe('KernelQueue', () => {
       resolvePromise(resultValue);
       const result = await resultPromise;
       expect(result).toStrictEqual(resultValue);
+    });
+
+    it('sends a message in the name of the sender given', async () => {
+      kernelQueue
+        .enqueueMessage(asKRef('ko123'), 'test', [], {
+          sender: v1,
+        })
+        .catch(() => undefined);
+      await kernelQueue.waitForCrank();
+      expect(kernelStore.enqueueRun).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'send', sender: v1 }),
+      );
     });
 
     it('refuses a target that is not a kref', async () => {
@@ -1634,6 +1648,59 @@ describe('KernelQueue', () => {
       // Kernel subscription callback is NOT called immediately - deferred to flush
       expect(resolveHandler).not.toHaveBeenCalled();
       expect(kernelQueue.subscriptions.has(kpid)).toBe(true);
+    });
+
+    it('names the resolver given, not the endpoint resolving, when told to', () => {
+      const kpid = asKRef('kp123');
+      (kernelStore.getKernelPromise as unknown as MockInstance).mockReturnValue(
+        { state: 'unresolved', decider: undefined, subscribers: [] },
+      );
+
+      kernelQueue.resolvePromises(
+        undefined,
+        [[kpid, true, { body: '', slots: [] } as CapData<KRef>]],
+        true,
+        { resolver: asVatId('v3') },
+      );
+
+      expect(kernelStore.resolveKernelPromise).toHaveBeenCalledWith(
+        expect.objectContaining({ resolver: 'v3' }),
+      );
+    });
+
+    it('records the conveyance of a tracked object to the kernel when a kernel subscription is answered', () => {
+      const kpid = asKRef('kp123');
+      const tracked = asKRef('ko7');
+      (kernelStore.getKernelPromise as unknown as MockInstance).mockReturnValue(
+        { state: 'unresolved', decider: v1, subscribers: [] },
+      );
+      (kernelStore.isTracked as unknown as MockInstance).mockImplementation(
+        (kref: KRef) => kref === tracked,
+      );
+      kernelQueue.subscriptions.set(kpid, {
+        resolve: vi.fn(),
+        reject: vi.fn(),
+      });
+
+      kernelQueue.resolvePromises(v1, [
+        [
+          kpid,
+          false,
+          {
+            body: '',
+            slots: [tracked, asKRef('ko8'), tracked],
+          } as CapData<KRef>,
+        ],
+      ]);
+
+      expect(kernelStore.recordConveyance).toHaveBeenCalledTimes(1);
+      expect(kernelStore.recordConveyance).toHaveBeenCalledWith({
+        kref: tracked,
+        sender: v1,
+        to: 'kernel',
+        via: 'notify',
+        carrier: kpid,
+      });
     });
 
     it('re-enqueues the messages queued on a promise with their own provenance', () => {

@@ -82,7 +82,7 @@ export {
 export { AllowedGlobalNameStruct } from './vats/endowments.ts';
 export { kunser, kser, kslot, krefOf } from './liveslots/kernel-marshal.ts';
 export type { SlotValue } from './liveslots/kernel-marshal.ts';
-export type { KernelFacet } from './kernel-facet.ts';
+export type { KernelFacet, KernelFacetAsCalled } from './kernel-facet.ts';
 export { makeKernelFacet } from './kernel-facet.ts';
 export type { PingVatResult } from './rpc/index.ts';
 export { makeKernelStore } from './store/index.ts';

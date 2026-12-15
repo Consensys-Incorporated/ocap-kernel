@@ -192,14 +192,14 @@ describe('accountability record methods', () => {
     });
   });
 
-  it('records a conveyance', () => {
-    kernelStore.recordConveyance({
-      kref: ko1,
-      sender: v1,
-      to: r0,
-      via: 'notify',
-      carrier: asKRef('kp2'),
-    });
+  it.each([
+    ['a notify', { sender: v1, via: 'notify', carrier: asKRef('kp2') }],
+    [
+      'an ocap URL redemption',
+      { sender: null, via: 'ocap-url', carrier: null },
+    ],
+  ] as const)('records a conveyance by %s', (_what, how) => {
+    kernelStore.recordConveyance({ kref: ko1, to: r0, ...how });
     expect(kernelStore.getAccountabilityRecords({ kref: ko1 })).toStrictEqual([
       {
         seq: 1,
@@ -207,10 +207,8 @@ describe('accountability record methods', () => {
         witness: 'kernel',
         crankNumber: 0,
         kref: ko1,
-        sender: v1,
         to: r0,
-        via: 'notify',
-        carrier: 'kp2',
+        ...how,
       },
     ]);
   });

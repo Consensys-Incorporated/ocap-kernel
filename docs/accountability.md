@@ -78,13 +78,13 @@ passes, and where observation and intervention are cheapest, so the design below
 associates each mode of employment with a kernel event wherever one exists,
 rather than with the in-vat action that produces it. Not every mode has one.
 
-| Mode of employment  | Kernel event                                                                                                   | Where it is observable today                                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| exercise            | a message delivered to an object                                                                               | `KernelRouter.#deliverSend`                                                                 |
-| conveyance          | an object reference carried in a delivered message's arguments, or in the value a promise is resolved to       | the slots of `methargs` in `#deliverSend`; the slots of each resolution in `#deliverNotify` |
-| incorporation       | an ocap used in the construction of an object                                                                  | not observable by the kernel; see below                                                     |
-| implementation      | a vat launched from a bundle                                                                                   | `SubclusterManager` and `bundle-loader.ts`                                                  |
-| external initiation | a host call to `queueMessage`: an exercise of the target from outside, and a conveyance of whatever it carries | `KernelQueue.enqueueMessage`                                                                |
+| Mode of employment  | Kernel event                                                                                                                                                                  | Where it is observable today                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| exercise            | a message delivered to an object                                                                                                                                              | `KernelRouter.#deliverSend`                                                                 |
+| conveyance          | an object reference carried in a delivered message's arguments, or in the value a promise is resolved to                                                                      | the slots of `methargs` in `#deliverSend`; the slots of each resolution in `#deliverNotify` |
+| incorporation       | an ocap used in the construction of an object                                                                                                                                 | not observable by the kernel; see below                                                     |
+| implementation      | a vat launched from a bundle                                                                                                                                                  | `SubclusterManager` and `bundle-loader.ts`                                                  |
+| external initiation | a host call to `queueMessage`: an exercise of the target from outside, and a conveyance of whatever it carries; a system vat's call through the kernel facet is the vat's own | `KernelQueue.enqueueMessage`                                                                |
 
 Two of these need qualification.
 
@@ -282,15 +282,18 @@ delivery {
 
 A conveyance is any delivery or notify whose slots contain the tracked
 object, whatever the target, a kernel service included: handing an object to
-the kernel's ocap URL issuer, say, is a conveyance worth recording.
+the kernel's ocap URL issuer, say, is a conveyance worth recording. So is a
+`queueMessage` result that carries it to the host, a notify to `'kernel'`
+from whoever settled the result, and a remote's redemption of an ocap URL
+for it, which has no sender and no carrier.
 
 ```
 conveyance {
   crankNumber, traceId?, hop?,
   kref,                       // the tracked object
-  sender, to: endpoint,       // who conveyed it, to whom
-  via: 'message' | 'notify',
-  carrier: kref | kpid        // the message target or the resolved promise
+  sender, to: endpoint,       // who conveyed it, to whom; no sender via 'ocap-url'
+  via: 'message' | 'notify' | 'ocap-url',
+  carrier: kref | kpid        // the message target or the resolved promise; none via 'ocap-url'
 }
 ```
 

@@ -351,6 +351,8 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          true,
+          {},
         );
       });
 
@@ -413,6 +415,8 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          true,
+          {},
         );
       });
 
@@ -576,6 +580,8 @@ describe('KernelRouter', () => {
               }),
             ]),
           ]),
+          true,
+          {},
         );
       });
 
@@ -592,6 +598,7 @@ describe('KernelRouter', () => {
         ).mockReturnValueOnce({
           state: 'rejected',
           value: rejection,
+          resolver: asVatId('v2'),
         });
 
         // Create a send message to the promise
@@ -614,12 +621,14 @@ describe('KernelRouter', () => {
         expect(endpointHandle.deliverMessage).not.toHaveBeenCalled();
         expect(result).toBeUndefined();
 
-        // Verify the result promise was rejected with the same reason
+        // Rejected with the same reason, in the name of whoever rejected it.
         expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
           undefined,
           expect.arrayContaining([
             expect.arrayContaining(['kp2', true, rejection]),
           ]),
+          true,
+          { resolver: 'v2' },
         );
       });
 
