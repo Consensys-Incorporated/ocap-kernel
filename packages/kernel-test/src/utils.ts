@@ -1,7 +1,10 @@
 /// <reference types="vite/client" />
 
+import { makeKernelLanguageModelService } from '@consensys/kernel-language-model-service';
+import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
 import { NodejsPlatformServices } from '@consensys/kernel-node-runtime';
 import type { KernelDatabase } from '@consensys/kernel-store';
+import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { stringify, waitUntilQuiescent } from '@consensys/kernel-utils';
 import {
   Logger,
@@ -9,12 +12,14 @@ import {
   makeConsoleTransport,
 } from '@consensys/logger';
 import type { LogEntry } from '@consensys/logger';
-import { Kernel, kunser } from '@consensys/ocap-kernel';
+import { Kernel, krefOf, kunser } from '@consensys/ocap-kernel';
 import type {
   ClusterConfig,
+  KernelObjectHost,
   KRef,
   OnRunLoopFailure,
   PlatformServices,
+  SlotValue,
 } from '@consensys/ocap-kernel';
 import { afterEach, vi } from 'vitest';
 
@@ -410,4 +415,72 @@ export const makeMockLogger = (): Logger => {
     injectStream: vi.fn(),
   } as unknown as Logger;
   return mockLogger;
+};
+
+/**
+ * Make a kernel whose language model service streams from
+ * `backend.chatStream`, recording in `backend.events` what its host hands out
+ * and releases.
+ *
+ * @param backend - The streaming backend.
+ * @param backend.chatStream - Performs a streaming chat completion request.
+ * @param backend.events - Where to record hosting and release.
+ * @param options - Options.
+ * @param options.readerIdleTimeoutMs - How long a reader waits for its vat.
+ * @returns The kernel, and the kref of each reader it hosted.
+ */
+export const makeKernelWithStreaming = async (
+  backend: {
+    chatStream: NonNullable<KernelLanguageModelServiceOptions['chatStream']>;
+    events: string[];
+  },
+  { readerIdleTimeoutMs }: { readerIdleTimeoutMs?: number } = {},
+): Promise<{ kernel: Kernel; hosted: KRef[] }> => {
+  const { events } = backend;
+  const hosted: KRef[] = [];
+  const { logger } = makeTestLogger();
+  const kernelDatabase = await makeSQLKernelDatabase({});
+  const kernel = await makeTrackedKernel(
+    new NodejsPlatformServices({
+      logger: logger.subLogger({ tags: ['vat-worker-manager'] }),
+    }),
+    kernelDatabase,
+    {
+      resetStorage: true,
+      logger,
+      ...makeAuditedKernelOptions(),
+      kernelServices: [
+        {
+          name: 'languageModelService',
+          makeService: (host: KernelObjectHost) =>
+            makeKernelLanguageModelService({
+              chat: async () => {
+                throw new Error('chat not mocked');
+              },
+              chatStream: backend.chatStream,
+              ...(readerIdleTimeoutMs === undefined
+                ? {}
+                : { readerIdleTimeoutMs }),
+              host: {
+                ...host,
+                handOut: async (make, label) => {
+                  const reader = await host.handOut(
+                    (release) =>
+                      make(async () => {
+                        await release();
+                        events.push('released');
+                      }),
+                    label,
+                  );
+                  hosted.push(krefOf(reader as SlotValue));
+                  events.push(`hosted ${label}`);
+                  return reader;
+                },
+              },
+            }).service,
+        },
+      ],
+    },
+  );
+  return { kernel, hosted };
 };

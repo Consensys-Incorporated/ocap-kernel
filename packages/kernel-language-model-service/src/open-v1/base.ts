@@ -54,9 +54,15 @@ export class OpenV1BaseService {
    * {@link ChatResult}.
    *
    * @param params - The chat parameters.
+   * @param options - Options for a streaming request.
+   * @param options.signal - Aborts the request, ending the stream with its
+   * error.
    * @returns An async iterable of stream chunks when `stream: true`.
    */
-  chat(params: ChatParams & { stream: true }): AsyncIterable<ChatStreamChunk>;
+  chat(
+    params: ChatParams & { stream: true },
+    options?: { signal?: AbortSignal },
+  ): AsyncIterable<ChatStreamChunk>;
 
   /**
    * @param params - The chat parameters.
@@ -66,14 +72,17 @@ export class OpenV1BaseService {
 
   /**
    * @param params - The chat parameters.
+   * @param options - Options for a streaming request.
+   * @param options.signal - Aborts a streaming request.
    * @returns An async iterable or promise depending on `params.stream`.
    */
   chat(
     params: ChatParams,
+    options: { signal?: AbortSignal } = {},
   ): AsyncIterable<ChatStreamChunk> | Promise<ChatResult> {
     assert(params, ChatParamsStruct);
     if (params.stream === true) {
-      return this.#streamingChat(params);
+      return this.#streamingChat(params, options.signal);
     }
     return this.#nonStreamingChat(params);
   }
@@ -97,13 +106,18 @@ export class OpenV1BaseService {
 
   /**
    * @param params - The chat parameters.
+   * @param signal - Aborts the request.
    * @yields One {@link ChatStreamChunk} per SSE event until `[DONE]`.
    */
-  async *#streamingChat(params: ChatParams): AsyncGenerator<ChatStreamChunk> {
+  async *#streamingChat(
+    params: ChatParams,
+    signal: AbortSignal | undefined,
+  ): AsyncGenerator<ChatStreamChunk> {
     const response = await this.#fetch(`${this.#baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: this.#makeHeaders(),
       body: JSON.stringify({ ...params, stream: true }),
+      ...(signal && { signal }),
     });
     await checkResponseOk(response);
     if (!response.body) {
