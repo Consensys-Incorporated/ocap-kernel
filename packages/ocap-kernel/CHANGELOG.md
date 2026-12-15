@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `Kernel.makeKernelObjectHost(owner)` gives a kernel service registered with `registerKernelServiceObject` a way to hand a vat an object of its own making, such as a session or a stream reader, reachable only by reference. Its `handOut(make, label)` hosts the object `make` returns and resolves with a reference to it once the hosting commits; `make` is given a `release`, of the exported `ReleaseHosted` type. `host` and `release` each run in an inbox crank of their own. A service in `Kernel.make`'s `kernelServices` can be given as `makeService(host)`, to be made with a host of its own, of the exported `KernelServiceRegistration` type ([#1382](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1382))
+- `Kernel.makeKernelObjectHost(owner)` gives a kernel service registered with `registerKernelServiceObject` a way to hand a vat an object of its own making, such as a session or a stream reader, reachable only by reference. Its `handOut(make, label)` hosts the object `make` returns and resolves with a reference to it once the hosting commits; `make` is given a `release`, of the exported `ReleaseHosted` type. `register` and `release` each run in an inbox crank of their own. A service in `Kernel.make`'s `kernelServices` can be given as `makeService(host)`, to be made with a host of its own, of the exported `KernelServiceRegistration` type ([#1382](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1382))
 
 ### Changed
 

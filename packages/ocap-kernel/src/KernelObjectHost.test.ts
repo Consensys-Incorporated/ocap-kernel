@@ -64,7 +64,7 @@ describe('makeKernelObjectHost', () => {
   it('hosts and releases each object in an inbox crank of its own', async () => {
     const { host, enqueueInbox, drain, registerAnonymous, releaseAnonymous } =
       makeHost();
-    const hosted = host.host({}, 'session 1');
+    const hosted = host.register({}, 'session 1');
     expect(registerAnonymous).not.toHaveBeenCalled();
     await drain();
     const kref = await hosted;
@@ -98,7 +98,7 @@ describe('makeKernelObjectHost', () => {
     registerAnonymous.mockImplementationOnce(() => {
       throw new Error('refused');
     });
-    const hosted = host.host({}, 'session 1');
+    const hosted = host.register({}, 'session 1');
     await drain();
     await expect(hosted).rejects.toThrow('refused');
   });

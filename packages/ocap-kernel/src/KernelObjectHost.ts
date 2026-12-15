@@ -19,9 +19,10 @@ export type KernelObjectHost = {
   /**
    * Host `object` as a kernel object reachable only by reference.
    *
-   * @returns Its kref, for `kslot`, once the hosting is committed.
+   * @returns Its kref, for `kslot`, once the hosting is committed; rejects
+   * only if nothing was hosted.
    */
-  host: (object: object, label: string) => Promise<KRef>;
+  register: (object: object, label: string) => Promise<KRef>;
   /**
    * Stop hosting an object this host hosted; resolves once the release is
    * committed. Does nothing for any other kref.
@@ -60,7 +61,7 @@ type KernelObjectHostOptions = {
 /**
  * Make a host for the objects one kernel service hands out.
  *
- * A service method runs outside the run loop, so `host` and `release` each
+ * A service method runs outside the run loop, so `register` and `release` each
  * write the store in an inbox crank of their own, as IO's connections do.
  * Objects still hosted when the kernel stops are released at its next start,
  * with every other anonymous kernel object.
@@ -80,7 +81,7 @@ export const makeKernelObjectHost = ({
 }: KernelObjectHostOptions): KernelObjectHost => {
   const hosted = new Set<KRef>();
 
-  const host = async (object: object, label: string): Promise<KRef> =>
+  const register = async (object: object, label: string): Promise<KRef> =>
     kernelQueue.enqueueInbox(`host an object of ${owner}`, async () =>
       attempt(() => {
         const kref = registerAnonymous(object, label);
@@ -111,9 +112,9 @@ export const makeKernelObjectHost = ({
       }
       return state.released;
     };
-    state.kref = await host(make(releaseOnce), label);
+    state.kref = await register(make(releaseOnce), label);
     return kslot(state.kref, label) as Made;
   };
 
-  return harden({ host, release, handOut });
+  return harden({ register, release, handOut });
 };

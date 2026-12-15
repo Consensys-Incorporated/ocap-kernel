@@ -399,7 +399,7 @@ describe('Kernel', () => {
           ([name]) => name === 'languageModelService',
         )?.[1],
       }).toStrictEqual({
-        host: ['handOut', 'host', 'release'],
+        host: ['handOut', 'register', 'release'],
         registered: service,
       });
     });
