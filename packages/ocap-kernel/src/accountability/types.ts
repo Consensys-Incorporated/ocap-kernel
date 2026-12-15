@@ -1,34 +1,80 @@
 import type { CapData } from '@endo/marshal';
 import type { AccountabilityRecordFilter } from '@consensys/kernel-store';
 import {
+  assert,
   boolean,
   exactOptional,
   integer,
+  max,
   min,
   object,
+  refine,
   string,
 } from '@metamask/superstruct';
-import type { Infer } from '@metamask/superstruct';
+import type { Infer, Struct } from '@metamask/superstruct';
 
 import type { Cause, EndpointId, KRef, Sender } from '../types.ts';
+
+/**
+ * A whole number the store holds exactly: past the safe integers, one SQLite
+ * refuses and another wraps.
+ *
+ * @returns The struct.
+ */
+const whole = (): Struct<number, null> =>
+  max(min(integer(), 0), Number.MAX_SAFE_INTEGER);
+
+/**
+ * Check that a value is a plain object, as `object()` does not: an empty
+ * array has no key it would refuse.
+ *
+ * @param value - The value.
+ * @returns True if it is.
+ */
+const isPlain = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
 
 /**
  * A filter as a host may pass one: a field it gives is a condition, and a
  * field it leaves out is none, so a misspelled or undefined field cannot
  * select everything.
  */
-export const AccountabilityRecordFilterStruct = object({
-  kind: exactOptional(string()),
-  kref: exactOptional(string()),
-  endpoint: exactOptional(string()),
-  sender: exactOptional(string()),
-  involving: exactOptional(string()),
-  trace: exactOptional(string()),
-  crank: exactOptional(min(integer(), 0)),
-  throughCrank: exactOptional(min(integer(), 0)),
-  afterSeq: exactOptional(min(integer(), 0)),
-  limit: exactOptional(min(integer(), 0)),
-});
+export const AccountabilityRecordFilterStruct = refine(
+  object({
+    kind: exactOptional(string()),
+    kref: exactOptional(string()),
+    endpoint: exactOptional(string()),
+    sender: exactOptional(string()),
+    involving: exactOptional(string()),
+    trace: exactOptional(string()),
+    crank: exactOptional(whole()),
+    throughCrank: exactOptional(whole()),
+    afterSeq: exactOptional(whole()),
+    limit: exactOptional(whole()),
+  }),
+  'plain object',
+  (value) => isPlain(value) || 'Expected a plain object',
+);
+
+/**
+ * Take a filter as a host passed one: checked, as a hardened copy, so that
+ * the store reads what was checked rather than what the host still holds.
+ *
+ * @param filter - The filter; all records if omitted.
+ * @returns The copy.
+ */
+export function takeAccountabilityRecordFilter(
+  filter: unknown = {},
+): AccountabilityRecordFilter {
+  const copy = isPlain(filter) ? { ...filter } : filter;
+  assert(copy, AccountabilityRecordFilterStruct);
+  return harden(copy);
+}
 
 type Satisfies<Check extends true> = Check;
 

@@ -5,7 +5,6 @@ import type {
 } from '@consensys/kernel-store';
 import { isCapData } from '@consensys/kernel-utils';
 import { Logger } from '@consensys/logger';
-import { assert } from '@metamask/superstruct';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
@@ -19,7 +18,7 @@ import type {
 import { attempt, KernelQueue } from './KernelQueue.ts';
 import { KernelRouter } from './KernelRouter.ts';
 import { makeAccountabilityService } from './accountability/service.ts';
-import { AccountabilityRecordFilterStruct } from './accountability/types.ts';
+import { takeAccountabilityRecordFilter } from './accountability/types.ts';
 import type { AccountabilityRecord } from './accountability/types.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
 import type { KernelService } from './KernelServiceManager.ts';
@@ -633,11 +632,11 @@ export class Kernel {
   async exportAccountabilityRecords(
     filter?: AccountabilityRecordFilter,
   ): Promise<AccountabilityRecord[]> {
-    assert(filter ?? {}, AccountabilityRecordFilterStruct);
+    const checked = takeAccountabilityRecordFilter(filter);
     return this.#kernelQueue.enqueueInbox(
       'export accountability records',
       async () =>
-        attempt(() => this.#kernelStore.getAccountabilityRecords(filter)),
+        attempt(() => this.#kernelStore.getAccountabilityRecords(checked)),
     );
   }
 
@@ -652,11 +651,11 @@ export class Kernel {
   async pruneAccountabilityRecords(
     filter?: AccountabilityRecordFilter,
   ): Promise<number> {
-    assert(filter ?? {}, AccountabilityRecordFilterStruct);
+    const checked = takeAccountabilityRecordFilter(filter);
     return this.#kernelQueue.enqueueInbox(
       'prune accountability records',
       async () =>
-        attempt(() => this.#kernelStore.pruneAccountabilityRecords(filter)),
+        attempt(() => this.#kernelStore.pruneAccountabilityRecords(checked)),
     );
   }
 

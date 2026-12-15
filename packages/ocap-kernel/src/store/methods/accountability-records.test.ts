@@ -5,6 +5,7 @@ import type { KRef } from '../../types.ts';
 import { asKRef, asRemoteId, asVatId, asVRef } from '../../../test/branded.ts';
 import { makeMapKernelDatabase } from '../../../test/storage.ts';
 import { makeKernelStore } from '../index.ts';
+import { isStoreFault } from '../utils/store-fault.ts';
 
 const v1 = asVatId('v1');
 const v2 = asVatId('v2');
@@ -251,5 +252,22 @@ describe('accountability record methods', () => {
         kernelStore.getAccountabilityRecords().map((record) => record.seq),
       ).toStrictEqual([2]);
     });
+
+    it.each([
+      'getAccountabilityRecords',
+      'pruneAccountabilityRecords',
+    ] as const)(
+      '%s refuses a bad filter as a plain error, not a store fault',
+      (method) => {
+        let error: unknown;
+        try {
+          kernelStore[method]({ limit: -1 });
+        } catch (thrown) {
+          error = thrown;
+        }
+        expect(error).toBeInstanceOf(Error);
+        expect(isStoreFault(error)).toBe(false);
+      },
+    );
   });
 });
