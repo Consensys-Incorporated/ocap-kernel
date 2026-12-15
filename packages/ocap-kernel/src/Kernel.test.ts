@@ -25,6 +25,7 @@ import type {
 import { VatHandle } from './vats/VatHandle.ts';
 import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
+import type { KernelObjectHost } from './kernel-object-host.ts';
 import { makeMapKernelDatabase } from '../test/storage.ts';
 import { markStoreFaults } from './store/utils/store-fault.ts';
 
@@ -378,6 +379,29 @@ describe('Kernel', () => {
       expect(
         db.kernelKVStore.get('kernelService.languageModelService'),
       ).toBeDefined();
+    });
+
+    it('makes a kernel service given as makeService with a host of its own', async () => {
+      const register = vi.spyOn(
+        KernelServiceManager.prototype,
+        'registerKernelServiceObject',
+      );
+      const service = { chat: vi.fn() };
+      const makeService = vi.fn((_host: KernelObjectHost) => service);
+
+      await Kernel.make(mockPlatformServices, makeMapKernelDatabase(), {
+        kernelServices: [{ name: 'languageModelService', makeService }],
+      });
+
+      expect({
+        host: Object.keys(makeService.mock.calls[0]?.[0] ?? {}).sort(),
+        registered: register.mock.calls.find(
+          ([name]) => name === 'languageModelService',
+        )?.[1],
+      }).toStrictEqual({
+        host: ['handOut'],
+        registered: service,
+      });
     });
 
     it('honors resetStorage option and clears persistent state', async () => {
