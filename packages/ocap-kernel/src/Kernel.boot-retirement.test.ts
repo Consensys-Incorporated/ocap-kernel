@@ -9,7 +9,18 @@ import { makeKernelStore } from './store/index.ts';
 import { failWrites, setUpRealKernel } from '../test/real-kernel.ts';
 
 describe('a vat whose worker will not start at boot, on a real kernel', () => {
-  it('is retired by the next boot when a write of its retirement fails', async () => {
+  it.each([
+    // The promise's state is written, then its value.
+    {
+      write: 'an early write of its retirement',
+      failing: (kpid?: string) => `${kpid}.value`,
+    },
+    // After the promise is rejected and the vat marked terminated.
+    {
+      write: 'a late write of its retirement',
+      failing: () => 'vatToSubclusterMap',
+    },
+  ])('is retired by the next boot when $write fails', async ({ failing }) => {
     const directory = await mkdtemp(join(tmpdir(), 'boot-retirement-'));
     onTestFinished(async () => rm(directory, { recursive: true, force: true }));
     const dbFilename = join(directory, 'kernel.db');
@@ -34,9 +45,8 @@ describe('a vat whose worker will not start at boot, on a real kernel', () => {
       return launchWorker(vatId, ...rest);
     });
 
-    // The promise's state is written, then its value.
     const fullDatabase = await makeSQLKernelDatabase({ dbFilename });
-    failWrites(fullDatabase, (key) => key === `${kpid}.value`);
+    failWrites(fullDatabase, (key) => key === failing(kpid));
     const fullBoot = await Kernel.make(platformServices, fullDatabase, {
       logger,
     }).catch((error: Error) => error.message);
