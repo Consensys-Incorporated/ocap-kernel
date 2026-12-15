@@ -51,46 +51,70 @@ const makeHost = () => {
     return asKRef(`ko${nextKref}`);
   });
   const releaseAnonymous = vi.fn();
-  const host = makeKernelObjectHost({
+  const { host, releaseAll } = makeKernelObjectHost({
     owner: 'svc',
     kernelQueue,
     registerAnonymous,
     releaseAnonymous,
   });
-  return { host, enqueueInbox, drain, registerAnonymous, releaseAnonymous };
+  return {
+    host,
+    releaseAll,
+    enqueueInbox,
+    drain,
+    registerAnonymous,
+    releaseAnonymous,
+  };
 };
 
 describe('makeKernelObjectHost', () => {
-  it('hosts and releases each object in an inbox crank of its own', async () => {
+  it('hosts and releases an object in an inbox crank of each', async () => {
     const { host, enqueueInbox, drain, registerAnonymous, releaseAnonymous } =
       makeHost();
-    const hosted = host.register({}, 'session 1');
+    let release: ReleaseHosted | undefined;
+    const made = harden({});
+    const handedOut = host.handOut((given) => {
+      release = given;
+      return made;
+    }, 'session 1');
     expect(registerAnonymous).not.toHaveBeenCalled();
     await drain();
-    const kref = await hosted;
+    const reference = await handedOut;
 
-    const released = host.release(kref);
+    const released = release?.();
     expect(releaseAnonymous).not.toHaveBeenCalled();
     await drain();
     await released;
 
     expect({
-      kref,
+      kref: krefOf(reference as SlotValue),
       labels: enqueueInbox.mock.calls.map(([what]) => what),
+      hosted: registerAnonymous.mock.calls,
       released: releaseAnonymous.mock.calls,
     }).toStrictEqual({
       kref: 'ko1',
       labels: ['host an object of svc', 'release an object of svc'],
+      hosted: [[made, 'session 1']],
       released: [['ko1']],
     });
   });
 
-  it('does not release an object it did not host', async () => {
+  it('releases an object once', async () => {
     const { host, drain, releaseAnonymous } = makeHost();
-    const released = host.release(asKRef('ko7'));
+    let release: ReleaseHosted | undefined;
+    const handedOut = host.handOut((given) => {
+      release = given;
+      return harden({});
+    }, 'session 1');
     await drain();
-    await released;
-    expect(releaseAnonymous).not.toHaveBeenCalled();
+    await handedOut;
+
+    const first = release?.();
+    const second = release?.();
+    await drain();
+    await Promise.all([first, second]);
+
+    expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1']]);
   });
 
   it('rejects a hosting the kernel refuses', async () => {
@@ -98,39 +122,12 @@ describe('makeKernelObjectHost', () => {
     registerAnonymous.mockImplementationOnce(() => {
       throw new Error('refused');
     });
-    const hosted = host.register({}, 'session 1');
+    const handedOut = host.handOut(() => harden({}), 'session 1');
     await drain();
-    await expect(hosted).rejects.toThrow('refused');
+    await expect(handedOut).rejects.toThrow('refused');
   });
 
-  it('hands out a reference to the object, which releases it once', async () => {
-    const { host, drain, registerAnonymous, releaseAnonymous } = makeHost();
-    let release: ReleaseHosted | undefined;
-    const made = harden({});
-    const handedOut = host.handOut((given) => {
-      release = given;
-      return made;
-    }, 'session 1');
-    await drain();
-    const reference = await handedOut;
-
-    const first = release?.();
-    const second = release?.();
-    await drain();
-    await Promise.all([first, second]);
-
-    expect({
-      kref: krefOf(reference as SlotValue),
-      hosted: registerAnonymous.mock.calls,
-      released: releaseAnonymous.mock.calls,
-    }).toStrictEqual({
-      kref: 'ko1',
-      hosted: [[made, 'session 1']],
-      released: [['ko1']],
-    });
-  });
-
-  it('does nothing for a release called before the hosting commits', async () => {
+  it('releases the object and rejects for a release called before the hosting commits', async () => {
     const { host, drain, releaseAnonymous } = makeHost();
     const handedOut = host.handOut((release) => {
       // Within `make`: there is no kref yet.
@@ -139,8 +136,35 @@ describe('makeKernelObjectHost', () => {
       return harden({});
     }, 'session 1');
     await drain();
-    await handedOut;
     await drain();
-    expect(releaseAnonymous).not.toHaveBeenCalled();
+    await expect(handedOut).rejects.toThrow(
+      'session 1 of svc was released before it was hosted',
+    );
+    expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1']]);
+  });
+
+  it('releases all it hosts at once, after which a release leaves a later object with its kref alone', async () => {
+    const { host, releaseAll, drain, registerAnonymous, releaseAnonymous } =
+      makeHost();
+    let release: ReleaseHosted | undefined;
+    const first = host.handOut((given) => {
+      release = given;
+      return harden({});
+    }, 'a');
+    const second = host.handOut(() => harden({}), 'b');
+    await drain();
+    await Promise.all([first, second]);
+
+    releaseAll();
+    // As after a wipe: the store issues `ko1` again.
+    registerAnonymous.mockReturnValueOnce(asKRef('ko1'));
+    const reissued = host.handOut(() => harden({}), 'c');
+    await drain();
+    await reissued;
+    const released = release?.();
+    await drain();
+    await released;
+
+    expect(releaseAnonymous.mock.calls).toStrictEqual([['ko1'], ['ko2']]);
   });
 });

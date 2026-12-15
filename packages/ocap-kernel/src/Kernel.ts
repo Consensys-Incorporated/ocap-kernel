@@ -104,6 +104,9 @@ export class Kernel {
 
   readonly #onRunLoopFailure: OnRunLoopFailure | undefined;
 
+  /** Each kernel object host's `releaseAll`. */
+  readonly #hostReleasers: (() => void)[] = [];
+
   #stopping: Promise<void> | undefined;
 
   /**
@@ -649,7 +652,7 @@ export class Kernel {
    * @returns The host.
    */
   makeKernelObjectHost(owner: string): KernelObjectHost {
-    return makeKernelObjectHost({
+    const { host, releaseAll } = makeKernelObjectHost({
       owner,
       kernelQueue: this.#kernelQueue,
       registerAnonymous:
@@ -661,6 +664,19 @@ export class Kernel {
           this.#kernelServiceManager,
         ),
     });
+    this.#hostReleasers.push(releaseAll);
+    return host;
+  }
+
+  /**
+   * Release every object a kernel service's host still hosts, within the
+   * caller's crank. After a wipe the store issues the same krefs again, and a
+   * release left for later would take whatever object one then names.
+   */
+  #releaseHostedObjects(): void {
+    for (const releaseAll of this.#hostReleasers) {
+      releaseAll();
+    }
   }
 
   /**
@@ -787,6 +803,7 @@ export class Kernel {
    */
   async clearStorage(): Promise<void> {
     await this.#kernelQueue.enqueueInbox('clearStorage', () => {
+      this.#releaseHostedObjects();
       this.#kernelStore.clear();
       return {
         value: undefined,
@@ -1027,6 +1044,7 @@ export class Kernel {
       if (this.#ioManager) {
         await this.#ioManager.destroyAllChannels();
       }
+      this.#releaseHostedObjects();
       await this.#vatManager.terminateAllVats();
       this.#subclusterManager.clearSystemSubclusters();
       this.#resetKernelState();

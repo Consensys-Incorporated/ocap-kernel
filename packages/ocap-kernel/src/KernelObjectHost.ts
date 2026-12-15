@@ -4,9 +4,10 @@ import { kslot } from './liveslots/kernel-marshal.ts';
 import type { KRef } from './types.ts';
 
 /**
- * Stops hosting a handed-out object, once. It does nothing before the hosting
- * is committed, which only `make` itself could call it before: nothing else
- * can reach the object yet.
+ * Stops hosting a handed-out object, once; resolves once the release is
+ * committed. A call before the hosting is committed resolves at once and is
+ * remembered: the object is released as soon as it is hosted, and `handOut`
+ * rejects.
  */
 export type ReleaseHosted = () => Promise<void>;
 
@@ -17,23 +18,12 @@ export type ReleaseHosted = () => Promise<void>;
  */
 export type KernelObjectHost = {
   /**
-   * Host `object` as a kernel object reachable only by reference.
-   *
-   * @returns Its kref, for `kslot`, once the hosting is committed; rejects
-   * only if nothing was hosted.
-   */
-  register: (object: object, label: string) => Promise<KRef>;
-  /**
-   * Stop hosting an object this host hosted; resolves once the release is
-   * committed. Does nothing for any other kref.
-   */
-  release: (kref: KRef) => Promise<void>;
-  /**
    * Host the object `make` returns, for a service method to return.
    *
    * @returns A reference to the object, once the hosting is committed: a
    * stand-in that reaches the object only from a vat, typed as the object for
-   * the method that returns it.
+   * the method that returns it. Rejects if nothing was hosted, or if `release`
+   * was called first.
    */
   handOut: <Made extends object>(
     make: (release: ReleaseHosted) => Made,
@@ -61,7 +51,7 @@ type KernelObjectHostOptions = {
 /**
  * Make a host for the objects one kernel service hands out.
  *
- * A service method runs outside the run loop, so `register` and `release` each
+ * A service method runs outside the run loop, so hosting and releasing each
  * write the store in an inbox crank of their own, as IO's connections do.
  * Objects still hosted when the kernel stops are released at its next start,
  * with every other anonymous kernel object.
@@ -71,50 +61,70 @@ type KernelObjectHostOptions = {
  * @param options.kernelQueue - The kernel's queue.
  * @param options.registerAnonymous - Hosts an object as a kernel object.
  * @param options.releaseAnonymous - Stops hosting one.
- * @returns The host.
+ * @returns The host, and `releaseAll`, which releases everything it hosts
+ * within the caller's crank: for the kernel to call before it wipes the store,
+ * after which a kref may name another object.
  */
 export const makeKernelObjectHost = ({
   owner,
   kernelQueue,
   registerAnonymous,
   releaseAnonymous,
-}: KernelObjectHostOptions): KernelObjectHost => {
-  const hosted = new Set<KRef>();
-
-  const register = async (object: object, label: string): Promise<KRef> =>
-    kernelQueue.enqueueInbox(`host an object of ${owner}`, async () =>
-      attempt(() => {
-        const kref = registerAnonymous(object, label);
-        hosted.add(kref);
-        return kref;
-      }),
-    );
-
-  const release = async (kref: KRef): Promise<void> =>
-    kernelQueue.enqueueInbox(`release an object of ${owner}`, async () =>
-      attempt(() => {
-        // Another owner's object is not this host's to release.
-        if (hosted.delete(kref)) {
-          releaseAnonymous(kref);
-        }
-      }),
-    );
+}: KernelObjectHostOptions): {
+  host: KernelObjectHost;
+  releaseAll: () => void;
+} => {
+  // Each hosted kref's hand-out. A wipe empties this and the store may then
+  // issue a kref again, so a release checks that the kref is still its own.
+  const hosted = new Map<KRef, object>();
 
   const handOut = async <Made extends object>(
     make: (release: ReleaseHosted) => Made,
     label: string,
   ): Promise<Made> => {
     // `release` exists before the kref it releases, which the hosting gives.
-    const state: { kref?: KRef; released?: Promise<void> } = {};
+    const state: { kref?: KRef; released?: Promise<void>; early?: true } = {};
     const releaseOnce: ReleaseHosted = async () => {
-      if (state.kref !== undefined) {
-        state.released ??= release(state.kref);
+      const { kref } = state;
+      if (kref === undefined) {
+        state.early = true;
+      } else {
+        state.released ??= kernelQueue.enqueueInbox(
+          `release an object of ${owner}`,
+          async () =>
+            attempt(() => {
+              if (hosted.get(kref) === state) {
+                hosted.delete(kref);
+                releaseAnonymous(kref);
+              }
+            }),
+        );
       }
       return state.released;
     };
-    state.kref = await register(make(releaseOnce), label);
+    const made = make(releaseOnce);
+    state.kref = await kernelQueue.enqueueInbox(
+      `host an object of ${owner}`,
+      async () =>
+        attempt(() => {
+          const kref = registerAnonymous(made, label);
+          hosted.set(kref, state);
+          return kref;
+        }),
+    );
+    if (state.early) {
+      await releaseOnce();
+      throw new Error(`${label} of ${owner} was released before it was hosted`);
+    }
     return kslot(state.kref, label) as Made;
   };
 
-  return harden({ register, release, handOut });
+  const releaseAll = (): void => {
+    for (const kref of hosted.keys()) {
+      releaseAnonymous(kref);
+    }
+    hosted.clear();
+  };
+
+  return harden({ host: harden({ handOut }), releaseAll });
 };

@@ -2,6 +2,9 @@ import { delay } from '@consensys/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 import type { Kernel } from './Kernel.ts';
+import type { ReleaseHosted } from './KernelObjectHost.ts';
+import { krefOf } from './liveslots/kernel-marshal.ts';
+import type { SlotValue } from './liveslots/kernel-marshal.ts';
 import { makeKernelStore } from './store/index.ts';
 import type { KRef } from './types.ts';
 import { asVatId } from '../test/branded.ts';
@@ -42,6 +45,34 @@ describe('a host call that wipes or ends vats, on a real kernel', () => {
         settled: 'fulfilled',
         persisted: [],
       });
+    },
+  );
+
+  it.each(['clearStorage', 'reset'] as const)(
+    'releases what a service handed out before %s, so its later release leaves the object that took its kref alone',
+    async (method) => {
+      const harness = await setUpRealKernel();
+      let release: ReleaseHosted | undefined;
+      const handOut = async (owner: string): Promise<KRef> =>
+        krefOf(
+          (await harness.kernel.makeKernelObjectHost(owner).handOut((given) => {
+            release ??= given;
+            return harden({});
+          }, 'session')) as SlotValue,
+        );
+      const kref = await handOut('first');
+
+      await harness.kernel[method]();
+      const reissued: KRef[] = [];
+      while (!reissued.includes(kref) && reissued.length < 20) {
+        reissued.push(await handOut('second'));
+      }
+      await release?.();
+
+      expect({
+        reissued: reissued.includes(kref),
+        pinned: makeKernelStore(harness.kernelDatabase).isObjectPinned(kref),
+      }).toStrictEqual({ reissued: true, pinned: true });
     },
   );
 

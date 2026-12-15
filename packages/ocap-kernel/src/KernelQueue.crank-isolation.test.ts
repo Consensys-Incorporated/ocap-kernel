@@ -410,7 +410,7 @@ async function setUpListener(harness: Harness) {
 function setUpObjectHost(harness: Harness) {
   const { kernelStore, kernelQueue } = harness;
   const serviceManager = new KernelServiceManager({ kernelStore, kernelQueue });
-  const host = makeKernelObjectHost({
+  const { host } = makeKernelObjectHost({
     owner: 'svc',
     kernelQueue,
     registerAnonymous:

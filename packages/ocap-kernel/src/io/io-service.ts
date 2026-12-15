@@ -1,7 +1,6 @@
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 
 import type { IOChannel, IOListener } from './types.ts';
-import type { KernelObjectHost } from '../KernelObjectHost.ts';
 import { kslot } from '../liveslots/kernel-marshal.ts';
 import type { KRef } from '../types.ts';
 import type { IOConfig } from '../types.ts';
@@ -10,7 +9,15 @@ import type { IOConfig } from '../types.ts';
  * Hooks the listener service uses to host each accepted connection as a
  * kernel object reachable only by reference.
  */
-export type ConnectionHost = Pick<KernelObjectHost, 'register' | 'release'>;
+export type ConnectionHost = {
+  /**
+   * Host `connection`; resolves with its kref once the hosting is committed,
+   * and rejects only if nothing was hosted.
+   */
+  register: (connection: object, label: string) => Promise<KRef>;
+  /** Release a hosted connection; resolves once the release is committed. */
+  release: (kref: KRef) => Promise<void>;
+};
 
 /**
  * Create a kernel service exo wrapping an `IOChannel` for one accepted
