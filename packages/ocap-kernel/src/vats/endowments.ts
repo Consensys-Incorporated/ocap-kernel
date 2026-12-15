@@ -18,7 +18,9 @@ import {
  *
  * JS intrinsics (e.g. `ArrayBuffer`, `BigInt`, `Intl`, integer typed arrays)
  * are already available in every Compartment and do not need to be endowed,
- * as are `TextEncoder` and `TextDecoder`, which SES permits universally.
+ * as are `TextEncoder`, `TextDecoder`, `URL`, and `URLSearchParams`, which
+ * SES permits universally. A compartment's `URL` lacks `createObjectURL` and
+ * `revokeObjectURL`.
  * Listing any of them here would make it look withholdable, which it is not.
  * `Date` and `Math` are intrinsics too, but lockdown tames them — calling
  * `Date.now()` or `Math.random()` throws in secure mode unless a working
@@ -67,8 +69,6 @@ const ALLOWED_GLOBAL_NAMES = [
   'Response',
 
   // Plain hardened Web APIs (no attenuation).
-  'URL',
-  'URLSearchParams',
   'atob',
   'btoa',
   'AbortController',

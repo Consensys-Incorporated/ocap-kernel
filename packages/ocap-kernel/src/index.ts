@@ -10,6 +10,11 @@ export type {
 export { initTransport } from './remotes/platform/transport.ts';
 export type { IOChannel, IOListener, IOListenerFactory } from './io/types.ts';
 export type {
+  KernelObjectHost,
+  KernelServiceRegistration,
+  ReleaseHosted,
+} from './kernel-object-host.ts';
+export type {
   Baggage,
   ClusterConfig,
   IOConfig,
