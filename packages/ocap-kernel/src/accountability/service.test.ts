@@ -135,5 +135,21 @@ describe('accountability service', () => {
       const records = await service.history({ caller: holder }, kslot(ko1));
       expect(records.map((record) => record.seq)).toStrictEqual([1, 3]);
     });
+
+    it('shows another holder its own introduction, not one it made', async () => {
+      kernelStore.startCrank();
+      kernelStore.setCurrentDelivery({ via: 'message', sender: owner });
+      kernelStore.recordIntroduction({ kref: ko1, endpoint: holder });
+      kernelStore.setCurrentDelivery({ via: 'message', sender: holder });
+      kernelStore.recordIntroduction({ kref: ko1, endpoint: other });
+      kernelStore.endCrank();
+      const records = await service.history({ caller: holder }, kslot(ko1));
+      expect(records.map((record) => record.seq)).toStrictEqual([1, 3, 4]);
+      expect(
+        (await service.history({ caller: owner }, kslot(ko1))).map(
+          (record) => record.seq,
+        ),
+      ).toStrictEqual([1, 2, 3, 4, 5]);
+    });
   });
 });

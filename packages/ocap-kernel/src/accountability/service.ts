@@ -129,18 +129,26 @@ export function makeAccountabilityService({
     ): Promise<AccountabilityRecordView[]> {
       const kref = objectKrefOf(obj);
       return kernelQueue.enqueueInbox("read an object's history", async () =>
-        attempt(() =>
-          harden(
-            viewRecords(
-              kernelStore,
-              kernelStore.getAccountabilityRecords(
-                kernelStore.getOwner(kref) === caller
-                  ? { kref }
-                  : { kref, involving: caller },
+        attempt(() => {
+          if (kernelStore.getOwner(kref) === caller) {
+            return harden(
+              viewRecords(
+                kernelStore,
+                kernelStore.getAccountabilityRecords({ kref }),
               ),
-            ),
-          ),
-        ),
+            );
+          }
+          // An introduction is written on a first acquisition only, so one
+          // the caller conveyed would tell it whether the receiver already
+          // held the object.
+          const records = kernelStore
+            .getAccountabilityRecords({ kref, involving: caller })
+            .filter(
+              (record) =>
+                record.kind !== 'introduction' || record.endpoint === caller,
+            );
+          return harden(viewRecords(kernelStore, records));
+        }),
       );
     },
   });

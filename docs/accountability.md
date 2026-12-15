@@ -586,19 +586,22 @@ they do not make it legible to anyone else.
 
 Requested like any other service, `services: ['accountability']`:
 
-| Method                                | Does                                                                                                                                                                                     |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `track(obj, { recordArgs?, trace? })` | start recording deliveries to and conveyances of `obj` in this kernel; with `trace`, also start a trace from each delivery to `obj`, bounded by `trace.hopLimit` (see [Traces](#traces)) |
-| `untrack(obj)`                        | stop                                                                                                                                                                                     |
-| `history(obj)`                        | this endpoint's records about `obj`, as a vat reads them: the owner sees every record; another holder sees only its own chain of custody and the deliveries it sent                      |
-| `chain(obj)`                          | the caller's chain of custody for `obj`, including any cross-kernel segments, with each hop resolved to parties                                                                          |
-| `trace(traceId)`                      | the records of a trace this endpoint took part in                                                                                                                                        |
-| `receipt()`                           | a signed receipt for the delivery the caller is handling, which the kernel knows from the call's `cause`                                                                                 |
+| Method                                | Does                                                                                                                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `track(obj, { recordArgs?, trace? })` | start recording deliveries to and conveyances of `obj` in this kernel; with `trace`, also start a trace from each delivery to `obj`, bounded by `trace.hopLimit` (see [Traces](#traces))           |
+| `untrack(obj)`                        | stop                                                                                                                                                                                               |
+| `history(obj)`                        | this endpoint's records about `obj`, as a vat reads them: the owner sees every record; another holder sees only its own chain of custody and the deliveries it sent, not the introductions it made |
+| `chain(obj)`                          | the caller's chain of custody for `obj`, including any cross-kernel segments, with each hop resolved to parties                                                                                    |
+| `trace(traceId)`                      | the records of a trace this endpoint took part in                                                                                                                                                  |
+| `receipt()`                           | a signed receipt for the delivery the caller is handling, which the kernel knows from the call's `cause`                                                                                           |
 
 The visibility rule on `history` is the one place this design has to make an
 access decision, and it follows the reference graph: holding a reference
 entitles you to know how you got it and what you did with it, not to a list
-of everyone else who holds it. The owner exported it and sees all of it.
+of everyone else who holds it. An introduction is written on an endpoint's
+first acquisition only, so a holder is shown its own and not those it made:
+whether a receiver already held the object is the receiver's business. The
+owner exported it and sees all of it.
 
 The service learns who is calling from the kernel, not from the caller: a
 kernel service registered with `withCaller` has each method called with
