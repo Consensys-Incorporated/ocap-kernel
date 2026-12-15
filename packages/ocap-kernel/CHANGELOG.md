@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING:** Remove `URL` and `URLSearchParams` from `AllowedGlobalName`, since SES 2.4 permits them in every compartment and the kernel no longer endows them. A `VatConfig.globals` still naming either fails validation and rejects the whole launch with `invalid cluster config`, so drop them from cluster configs. A vat's `URL` lacks `createObjectURL` and `revokeObjectURL` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
 - Bump `ses` from `^2.3.0` to `^2.4.0` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
+- Bump `@endo/marshal` from `^1.10.0` to `^1.11.0` ([#1393](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1393))
 
 ### Fixed
 
