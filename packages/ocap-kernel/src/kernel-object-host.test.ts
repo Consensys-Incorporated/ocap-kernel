@@ -1,8 +1,8 @@
 import { delay } from '@consensys/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
-import { makeKernelObjectHost } from './KernelObjectHost.ts';
-import type { ReleaseHosted } from './KernelObjectHost.ts';
+import { makeKernelObjectHost } from './kernel-object-host.ts';
+import type { ReleaseHosted } from './kernel-object-host.ts';
 import type { KernelQueue } from './KernelQueue.ts';
 import { krefOf } from './liveslots/kernel-marshal.ts';
 import type { SlotValue } from './liveslots/kernel-marshal.ts';

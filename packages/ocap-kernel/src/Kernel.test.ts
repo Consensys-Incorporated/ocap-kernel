@@ -25,7 +25,7 @@ import type {
 import { VatHandle } from './vats/VatHandle.ts';
 import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
-import type { KernelObjectHost } from './KernelObjectHost.ts';
+import type { KernelObjectHost } from './kernel-object-host.ts';
 import { makeMapKernelDatabase } from '../test/storage.ts';
 import { markStoreFaults } from './store/utils/store-fault.ts';
 

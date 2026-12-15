@@ -9,8 +9,8 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOChannel } from './io/types.ts';
-import { makeKernelObjectHost } from './KernelObjectHost.ts';
-import type { ReleaseHosted } from './KernelObjectHost.ts';
+import { makeKernelObjectHost } from './kernel-object-host.ts';
+import type { ReleaseHosted } from './kernel-object-host.ts';
 import { KernelQueue } from './KernelQueue.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
 import {

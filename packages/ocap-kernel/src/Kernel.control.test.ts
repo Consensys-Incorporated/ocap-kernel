@@ -2,7 +2,7 @@ import { delay } from '@consensys/kernel-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 import type { Kernel } from './Kernel.ts';
-import type { ReleaseHosted } from './KernelObjectHost.ts';
+import type { ReleaseHosted } from './kernel-object-host.ts';
 import { krefOf } from './liveslots/kernel-marshal.ts';
 import type { SlotValue } from './liveslots/kernel-marshal.ts';
 import { makeKernelStore } from './store/index.ts';

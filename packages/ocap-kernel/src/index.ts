@@ -13,7 +13,7 @@ export type {
   KernelObjectHost,
   KernelServiceRegistration,
   ReleaseHosted,
-} from './KernelObjectHost.ts';
+} from './kernel-object-host.ts';
 export type {
   Baggage,
   ClusterConfig,

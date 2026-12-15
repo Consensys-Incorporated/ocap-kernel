@@ -7,11 +7,11 @@ import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
 import type { KernelFacet } from './kernel-facet.ts';
-import { makeKernelObjectHost } from './KernelObjectHost.ts';
+import { makeKernelObjectHost } from './kernel-object-host.ts';
 import type {
   KernelObjectHost,
   KernelServiceRegistration,
-} from './KernelObjectHost.ts';
+} from './kernel-object-host.ts';
 import { attempt, KernelQueue } from './KernelQueue.ts';
 import { KernelRouter } from './KernelRouter.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
