@@ -374,6 +374,22 @@ describe('chatStream', () => {
       await vi.waitFor(() => expect(host.releaseHosted).toHaveBeenCalledOnce());
     });
 
+    it('does not count while another next() waits', async () => {
+      const { host, backend, open } = await setup({ readerIdleTimeoutMs: 50 });
+      const reader = await open();
+
+      const first = reader.next();
+      const second = reader.next();
+      backend.push(makeChunk('Al'));
+      expect(await first).toStrictEqual(batch([makeChunk('Al')]));
+      await delay(150);
+      expect(host.releaseHosted).not.toHaveBeenCalled();
+
+      backend.push(makeChunk('ice'));
+      expect(await second).toStrictEqual(batch([makeChunk('ice')]));
+      await vi.waitFor(() => expect(host.releaseHosted).toHaveBeenCalledOnce());
+    });
+
     it('stops counting once the reader is done', async () => {
       const { host, backend, open } = await setup({ readerIdleTimeoutMs: 20 });
       const reader = await open();

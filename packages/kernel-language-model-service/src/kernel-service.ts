@@ -101,11 +101,19 @@ const endWhenIdle = <Item>(
     }, timeoutMs);
   };
   startTimer();
+  // A vat may have more than one `next()` waiting at once.
+  let waiting = 0;
   const watched: BatchingIterator<Item> = harden({
     async next() {
       stopTimer();
-      const result = await batches.next();
-      if (!result.done) {
+      waiting += 1;
+      let result;
+      try {
+        result = await batches.next();
+      } finally {
+        waiting -= 1;
+      }
+      if (!result.done && waiting === 0) {
         startTimer();
       }
       return result;
