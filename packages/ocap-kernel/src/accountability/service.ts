@@ -93,9 +93,6 @@ export function makeAccountabilityService({
     ): Promise<void> {
       const kref = objectKrefOf(obj);
       assert(options, TrackOptionsStruct);
-      if (options.recordArgs && kernelStore.getOwner(kref) !== caller) {
-        throw Error(`only the owner of ${kref} may record its arguments`);
-      }
       await kernelQueue.enqueueInbox('track an object', async () =>
         attempt(() => {
           // A deleted endpoint's tracking went with it; a send it left queued
@@ -105,8 +102,12 @@ export function makeAccountabilityService({
           }
           // An orphaned object's tracking went with its owner, and a pin put
           // on it now, nothing would withdraw.
-          if (kernelStore.getOwner(kref) === undefined) {
+          const owner = kernelStore.getOwner(kref);
+          if (owner === undefined) {
             throw Error(`${kref} no longer has an owner`);
+          }
+          if (options.recordArgs && owner !== caller) {
+            throw Error(`only the owner of ${kref} may record its arguments`);
           }
           kernelStore.trackObject(kref, caller, options);
         }),

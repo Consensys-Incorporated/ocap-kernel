@@ -87,7 +87,8 @@ export class VatSyscall {
   /**
    * Handle a 'send' syscall from the vat. During a crank, the send is
    * buffered and flushed on crank completion. Before the run loop starts there
-   * is no crank, and the send is enqueued at once.
+   * is no crank, and the send is enqueued at once, charged to no crank: the
+   * number the store holds is the last crank of the previous run.
    *
    * @param target - The target of the message send.
    * @param message - The message that was sent.
@@ -96,7 +97,10 @@ export class VatSyscall {
     const immediate = !this.#kernelStore.isInCrank();
     this.#kernelQueue.enqueueSend(target, message, {
       sender: this.vatId,
-      cause: this.delivering ? this.#kernelStore.getCrankNumber() : 'async',
+      cause:
+        this.delivering && !immediate
+          ? this.#kernelStore.getCrankNumber()
+          : 'async',
       immediate,
     });
   }
