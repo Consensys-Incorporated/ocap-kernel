@@ -80,6 +80,26 @@ export function failCommit(
 }
 
 /**
+ * Fail the kernel's writes that `matches` picks, as a full disk does.
+ *
+ * @param kernelDatabase - The kernel's database.
+ * @param matches - Which writes fail.
+ */
+export function failWrites(
+  kernelDatabase: KernelDatabase,
+  matches: (key: string, value: string) => boolean,
+): void {
+  const { kernelKVStore } = kernelDatabase;
+  const set = kernelKVStore.set.bind(kernelKVStore);
+  vi.spyOn(kernelKVStore, 'set').mockImplementation((key, value) => {
+    if (matches(key, value)) {
+      throw new Error('database or disk is full');
+    }
+    set(key, value);
+  });
+}
+
+/**
  * A kernel over a real store, running two vats whose handles are faked:
  * `waiter` (v1), the bootstrap vat, and `doomed` (v2). A vat answers
  * `bootstrap` and `answer`, sends `answer` to its argument for `relay`, makes
@@ -223,6 +243,7 @@ export async function setUpRealKernel({
   return {
     kernel,
     kernelDatabase,
+    logger,
     close,
     onRunLoopFailure,
     platformServices,
