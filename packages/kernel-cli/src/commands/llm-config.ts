@@ -1,5 +1,5 @@
 import {
-  makeKernelLanguageModelService,
+  makeKernelLanguageModelServiceRegistration,
   makeOpenV1NodejsService,
 } from '@consensys/kernel-language-model-service';
 import type { KernelLanguageModelServiceOptions } from '@consensys/kernel-language-model-service';
@@ -141,18 +141,17 @@ export async function resolveLlmApiKey(
 }
 
 /**
- * Build the `languageModelService` kernel service object for the
- * configured provider.
+ * Build the `languageModelService` kernel service for the configured
+ * provider, which streams chat to vats as well.
  *
  * @param config - The LLM config.
  * @param logger - Where failed calls are logged.
- * @returns A `{ name, service }` pair for
- * `kernel.registerKernelServiceObject(name, service)`.
+ * @returns The service's registration, for `Kernel.make`'s `kernelServices`.
  */
 export async function makeLlmKernelService(
   config: LlmConfig,
   logger?: Pick<Logger, 'error'>,
-): Promise<{ name: string; service: object }> {
+): Promise<ReturnType<typeof makeKernelLanguageModelServiceRegistration>> {
   const apiKey = await resolveLlmApiKey(config);
   const { chat } = makeOpenV1NodejsService({
     endowments: { fetch: globalThis.fetch.bind(globalThis) },
@@ -171,5 +170,24 @@ export async function makeLlmKernelService(
       throw error;
     }
   };
-  return makeKernelLanguageModelService({ chat: loggedChat });
+  const loggedChatStream: NonNullable<
+    KernelLanguageModelServiceOptions['chatStream']
+  > = async function* (params, options) {
+    try {
+      yield* chat(params, options);
+    } catch (error) {
+      // An abort is the vat closing the stream, or leaving it idle.
+      if (!options.signal.aborted) {
+        logger?.error(
+          'languageModelService chatStream failed',
+          stringify(error, 0),
+        );
+      }
+      throw error;
+    }
+  };
+  return makeKernelLanguageModelServiceRegistration({
+    chat: loggedChat,
+    chatStream: loggedChatStream,
+  });
 }

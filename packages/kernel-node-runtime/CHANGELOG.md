@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `makeKernel`'s `kernelServices` takes a service given as `makeService(host)`, as `Kernel.make` does ([#1396](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1396))
 - Bump `ses` from `^2.3.0` to `^2.4.0` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
 
 ## [0.2.0]
