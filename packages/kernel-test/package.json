@@ -38,6 +38,7 @@
     "test:types": "tsc --project tsconfig.json",
     "test:verbose": "yarn test --reporter verbose",
     "test:watch": "vitest --config vitest.config.ts",
+    "demo:stream-redact": "ocap bundle src/vats/stream-redact-vat.ts && tsx src/stream-redact/demo.ts",
     "test:perf": "vitest run --config vitest.config.perf.ts",
     "test:dev:quiet": "yarn test:dev --reporter @ocap/repo-tools/vitest-reporters/silent"
   },
@@ -69,6 +70,7 @@
     "oxfmt": "0.74.0",
     "oxlint": "1.89.0",
     "rimraf": "^6.0.1",
+    "tsx": "^4.20.6",
     "typescript": "~7.0.2",
     "vite": "^8.3.3",
     "vitest": "^4.1.3"

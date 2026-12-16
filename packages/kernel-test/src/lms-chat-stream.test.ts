@@ -1,3 +1,4 @@
+import { makePromiseKit } from '@endo/promise-kit';
 import { LANGUAGE_MODEL_SERVICE_NAME } from '@consensys/kernel-language-model-service';
 import type {
   ChatParams,
@@ -102,6 +103,32 @@ describe('languageModelService.chatStream', () => {
     expect({ text, events: backend.events }).toStrictEqual({
       text: 'Alice',
       events: ['hosted chat stream', 'request aborted', 'released'],
+    });
+  });
+
+  it('delivers every chunk of a request that ends before the reader is handed out', async () => {
+    const backend = makeBackend(['Al', 'ice', ' and ', 'B', 'ob']);
+    const ended = makePromiseKit<void>();
+    const chatStream: typeof backend.chatStream = async function* (
+      params,
+      options,
+    ) {
+      yield* backend.chatStream(params, options);
+      backend.events.push('upstream ended');
+      ended.resolve();
+    };
+    const { kernel } = await makeKernelWithStreaming(
+      { chatStream, events: backend.events },
+      { settleAfter: ended.promise },
+    );
+    const { rootKref } = await kernel.launchSubcluster(config);
+
+    const reads = (await call(kernel, rootKref, 'readAll')) as string[];
+    await waitUntilQuiescent(RELEASE_SETTLE_MS);
+
+    expect({ text: reads.join(''), events: backend.events }).toStrictEqual({
+      text: 'Alice and Bob',
+      events: ['hosted chat stream', 'upstream ended', 'released'],
     });
   });
 

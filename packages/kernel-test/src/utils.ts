@@ -427,6 +427,8 @@ export const makeMockLogger = (): Logger => {
  * @param backend.events - Where to record hosting and release.
  * @param options - Options.
  * @param options.readerIdleTimeoutMs - How long a reader waits for its vat.
+ * @param options.settleAfter - What `chatStream`'s result waits for once its
+ * reader is hosted.
  * @returns The kernel, and the kref of each reader it hosted.
  */
 export const makeKernelWithStreaming = async (
@@ -434,7 +436,10 @@ export const makeKernelWithStreaming = async (
     chatStream: NonNullable<KernelLanguageModelServiceOptions['chatStream']>;
     events: string[];
   },
-  { readerIdleTimeoutMs }: { readerIdleTimeoutMs?: number } = {},
+  {
+    readerIdleTimeoutMs,
+    settleAfter,
+  }: { readerIdleTimeoutMs?: number; settleAfter?: Promise<void> } = {},
 ): Promise<{ kernel: Kernel; hosted: KRef[] }> => {
   const { events } = backend;
   const hosted: KRef[] = [];
@@ -474,6 +479,7 @@ export const makeKernelWithStreaming = async (
                   );
                   hosted.push(krefOf(reader as SlotValue));
                   events.push(`hosted ${label}`);
+                  await settleAfter;
                   return reader;
                 },
               },
