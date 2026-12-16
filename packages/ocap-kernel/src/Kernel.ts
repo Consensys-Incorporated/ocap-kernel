@@ -802,7 +802,11 @@ export class Kernel {
     { previous }: { previous?: string } = {},
   ): Promise<AccountabilityExport> {
     const checked = takeAccountabilityRecordFilter(filter);
-    const limit = checked.limit ?? DEFAULT_EXPORT_PAGE_SIZE;
+    // One more is read, to tell a complete page from a full one.
+    const limit = Math.min(
+      checked.limit ?? DEFAULT_EXPORT_PAGE_SIZE,
+      Number.MAX_SAFE_INTEGER - 1,
+    );
     if (limit < 1) {
       throw new Error(`An export page holds at least one record, not ${limit}`);
     }

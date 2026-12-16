@@ -2389,6 +2389,31 @@ describe('Kernel', () => {
       ]).toStrictEqual([[1, 2, 3], true]);
     });
 
+    it('holds a page as large as the safe integers allow', async () => {
+      await seedIdentity(mockKernelDatabase.kernelKVStore);
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      mockKernelDatabase.accountabilityRecords.append({
+        kind: 'introduction',
+        witness: 'kernel',
+        crank: 1,
+        kref: 'ko1',
+        endpoint: 'v1',
+        sender: null,
+        trace: null,
+        data: '{}',
+      });
+      const { payload } = await kernel.exportAccountabilityRecords({
+        limit: Number.MAX_SAFE_INTEGER,
+      });
+      expect([payload.records.length, payload.complete]).toStrictEqual([
+        1,
+        true,
+      ]);
+    });
+
     it('refuses a page that would hold no records', async () => {
       const kernel = await Kernel.make(
         mockPlatformServices,

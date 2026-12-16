@@ -783,7 +783,9 @@ to be: that kernel's name for one of its own cranks.
   attestations on the first, each page naming the one before by its
   signature, so that no process holds more than a page and
   `verifyAccountabilityExport` checks the pages as one export, which stands
-  on its own; prune is the only operation that deletes records, short of
+  on its own. Each page is read in a crank of its own, so the export is of
+  the records as they stand page by page: a record pruned between two pages
+  is in neither. Prune is the only operation that deletes records, short of
   clearing the kernel's storage whole, and it is never implicit.
 - `kernel.getVatBundleHash(vatId)` is the bundle hash below.
 
