@@ -2313,6 +2313,22 @@ describe('Kernel', () => {
       });
     });
 
+    it('records the attribution as checked, not as the host changes it after', async () => {
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      const attribution = { onBehalfOf: 'ed25519:00' };
+      await kernel.queueMessage(asKRef('ko1'), 'hello', [], attribution);
+      attribution.onBehalfOf = 'ed25519:ff';
+      const [[, , , passed]] = mocks.KernelQueue.lastInstance.enqueueMessage
+        .mock.calls as [[string, string, unknown[], { attribution: unknown }]];
+      expect([
+        passed.attribution,
+        Object.isFrozen(passed.attribution),
+      ]).toStrictEqual([{ onBehalfOf: 'ed25519:00' }, true]);
+    });
+
     it("checks a party of the host's scheme with the host's verifier", async () => {
       const kernel = await Kernel.make(
         mockPlatformServices,
