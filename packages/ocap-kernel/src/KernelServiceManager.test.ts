@@ -320,6 +320,41 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['answers', () => 'answered', false],
+      [
+        'fails',
+        () => {
+          throw new Error('nope');
+        },
+        true,
+      ],
+    ])(
+      'carries the trace of a call on to its result when the service %s',
+      async (_what, implementation, rejected) => {
+        const { method: testMethod } = makeTrackableMethod(implementation);
+        const registered = serviceManager.registerKernelServiceObject(
+          'testService',
+          { testMethod },
+        );
+        const message: KernelMessage = {
+          methargs: kser(['testMethod', []]),
+          result: asKRef('kp1'),
+        };
+        await serviceManager.invokeKernelService(registered.kref, message, {
+          sender: asVatId('v1'),
+          cause: 1,
+          trace: { id: 't', hop: 1, hopLimit: 8 },
+        })?.();
+        await delay();
+        expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+          'kernel',
+          [[asKRef('kp1'), rejected, expect.anything()]],
+          { immediate: false, trace: { id: 't', hop: 2, hopLimit: 8 } },
+        );
+      },
+    );
+
     it('calls a service registered with `withCaller` with the sender and cause first', async () => {
       const { method: testMethod, calls } = makeTrackableMethod();
       const registered = serviceManager.registerKernelServiceObject(
@@ -371,7 +406,7 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
         'kernel',
         [['kp123', false, kser('test result')]],
-        false,
+        { immediate: false, trace: null },
       );
     });
 
@@ -424,7 +459,7 @@ describe('KernelServiceManager', () => {
             ),
           ],
         ],
-        false,
+        { immediate: false, trace: null },
       );
     });
 
@@ -460,7 +495,7 @@ describe('KernelServiceManager', () => {
             makeKernelError('DELIVERY_FAILED', testError.message),
           ],
         ],
-        false,
+        { immediate: false, trace: null },
       );
     });
 
@@ -494,7 +529,7 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).not.toHaveBeenCalled();
     });
 
-    it('rejects the caller for a non-existent service', () => {
+    it("rejects the caller for a non-existent service, on the call's trace", () => {
       const message: KernelMessage = {
         methargs: kser(['testMethod', []]),
         result: asKRef('kp1'),
@@ -507,18 +542,23 @@ describe('KernelServiceManager', () => {
         serviceManager.invokeKernelService(asKRef('ko999'), message, {
           sender: 'kernel',
           cause: 1,
+          trace: { id: 't', hop: 1, hopLimit: 8 },
         }),
       ).not.toThrow();
-      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith('kernel', [
+      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+        'kernel',
         [
-          'kp1',
-          true,
-          makeKernelError(
-            'ENDPOINT_UNREACHABLE',
-            'No registered service for ko999',
-          ),
+          [
+            'kp1',
+            true,
+            makeKernelError(
+              'ENDPOINT_UNREACHABLE',
+              'No registered service for ko999',
+            ),
+          ],
         ],
-      ]);
+        { trace: { id: 't', hop: 2, hopLimit: 8 } },
+      );
     });
 
     it('logs for a non-existent service when the message has no result', () => {
@@ -574,7 +614,7 @@ describe('KernelServiceManager', () => {
               }),
             ],
           ],
-          false,
+          { immediate: false, trace: null },
         );
       },
     );
@@ -595,15 +635,19 @@ describe('KernelServiceManager', () => {
       );
 
       expect(afterCommit).toBeUndefined();
-      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith('kernel', [
+      expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
+        'kernel',
         [
-          'kp123',
-          true,
-          expect.objectContaining({
-            body: expect.stringContaining('DELIVERY_FAILED'),
-          }),
+          [
+            'kp123',
+            true,
+            expect.objectContaining({
+              body: expect.stringContaining('DELIVERY_FAILED'),
+            }),
+          ],
         ],
-      ]);
+        { trace: null },
+      );
     });
 
     it('handles unknown method without result', async () => {
@@ -666,7 +710,7 @@ describe('KernelServiceManager', () => {
             }),
           ],
         ],
-        false,
+        { immediate: false, trace: null },
       );
     });
 
@@ -706,7 +750,7 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
         'kernel',
         [['kp123', false, kser('remote result')]],
-        false,
+        { immediate: false, trace: null },
       );
     });
 
@@ -734,7 +778,7 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
         'kernel',
         [['kp123', false, kser(undefined)]],
-        false,
+        { immediate: false, trace: null },
       );
     });
 
@@ -763,7 +807,7 @@ describe('KernelServiceManager', () => {
             makeKernelError('DELIVERY_FAILED', 'kp123 was already resolved'),
           ],
         ],
-        false,
+        { immediate: false, trace: null },
       );
     });
 
@@ -859,7 +903,7 @@ describe('KernelServiceManager', () => {
       expect(mockKernelQueue.resolvePromises).toHaveBeenCalledWith(
         'kernel',
         [['kp200', false, kser('pong')]],
-        false,
+        { immediate: false, trace: null },
       );
     });
   });

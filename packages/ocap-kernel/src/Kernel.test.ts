@@ -2200,18 +2200,42 @@ describe('Kernel', () => {
       [
         'what the host says about an act',
         { onBehalfOf: 'ed25519:00' },
-        { attribution: { onBehalfOf: 'ed25519:00' } },
+        { attribution: { onBehalfOf: 'ed25519:00' }, trace: undefined },
       ],
-      ['nothing when the host says nothing', {}, {}],
-    ])('passes %s to the queue', async (_what, attribution, passed) => {
+      [
+        'nothing when the host says nothing',
+        {},
+        { attribution: undefined, trace: undefined },
+      ],
+      [
+        'the trace the host asks for',
+        { trace: { hopLimit: 2 } },
+        { attribution: undefined, trace: { hopLimit: 2 } },
+      ],
+    ])('passes %s to the queue', async (_what, options, passed) => {
       const kernel = await Kernel.make(
         mockPlatformServices,
         mockKernelDatabase,
       );
-      await kernel.queueMessage(asKRef('ko1'), 'hello', [], attribution);
+      await kernel.queueMessage(asKRef('ko1'), 'hello', [], options);
       expect(
         mocks.KernelQueue.lastInstance.enqueueMessage,
       ).toHaveBeenCalledWith(asKRef('ko1'), 'hello', [], passed);
+    });
+
+    it('refuses a trace request of no hops before queueing anything', async () => {
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      await expect(
+        kernel.queueMessage(asKRef('ko1'), 'hello', [], {
+          trace: { hopLimit: 0 },
+        }),
+      ).rejects.toThrow('hopLimit');
+      expect(
+        mocks.KernelQueue.lastInstance.enqueueMessage,
+      ).not.toHaveBeenCalled();
     });
 
     it('makes the kernel an identity the first time it signs', async () => {
@@ -2350,6 +2374,7 @@ describe('Kernel', () => {
         mocks.KernelQueue.lastInstance.enqueueMessage,
       ).toHaveBeenCalledWith(asKRef('ko1'), 'hello', [], {
         attribution: { intent },
+        trace: undefined,
       });
     });
 

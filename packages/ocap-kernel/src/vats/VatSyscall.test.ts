@@ -73,26 +73,45 @@ describe('VatSyscall', () => {
       sender: 'v1',
       cause: 'async',
       immediate: false,
+      trace: null,
     });
   });
 
   it.each([
-    ['the delivery in flight', true, true, 7],
-    ["nothing, while another vat's crank is open", false, true, 'async'],
-    ['nothing, at boot before the run loop starts', true, false, 'async'],
-  ])('charges a send to %s', (_what, delivering, inCrank, cause) => {
+    ['the delivery in flight, on its trace', true, true, { cause: 7 }],
+    [
+      "nothing, on no trace, while another vat's crank is open",
+      false,
+      true,
+      { cause: 'async', trace: null },
+    ],
+    [
+      'nothing, at boot before the run loop starts',
+      true,
+      false,
+      { cause: 'async' },
+    ],
+  ])('charges a send to %s', (_what, delivering, inCrank, expected) => {
     vatSys.delivering = delivering;
     (kernelStore.isInCrank as unknown as MockInstance).mockReturnValue(inCrank);
     const target = 'ko1';
     const message = {
       methargs: { body: '', slots: [] },
     } as KernelMessage;
+    const resolution = ['kp1', false, {}] as VatOneResolution;
     vatSys.handleSyscall(['send', target, message] as VatSyscallObject);
+    vatSys.handleSyscall(['resolve', [resolution]] as VatSyscallObject);
     expect(kernelQueue.enqueueSend).toHaveBeenCalledWith(target, message, {
       sender: 'v1',
-      cause,
       immediate: !inCrank,
+      ...expected,
     });
+    const { cause: _cause, ...resolveExpected } = expected;
+    expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
+      'v1',
+      [resolution],
+      { immediate: !inCrank, ...resolveExpected },
+    );
   });
 
   it('calls resolvePromises for resolve syscall', async () => {
@@ -102,7 +121,7 @@ describe('VatSyscall', () => {
     expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
       'v1',
       [resolution],
-      false,
+      { immediate: false, trace: null },
     );
   });
 
@@ -118,6 +137,7 @@ describe('VatSyscall', () => {
       sender: 'v1',
       cause: 'async',
       immediate: true,
+      trace: null,
     });
   });
 
@@ -129,7 +149,7 @@ describe('VatSyscall', () => {
     expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
       'v1',
       [resolution],
-      true,
+      { immediate: true, trace: null },
     );
   });
 
@@ -316,6 +336,7 @@ describe('VatSyscall', () => {
         sender: 'v1',
         cause: 'async',
         immediate: false,
+        trace: null,
       });
     });
 

@@ -31,13 +31,16 @@ import type {
 import { makeAccountabilityService } from './accountability/service.ts';
 import { makeKernelSigner } from './accountability/signing.ts';
 import type { KernelSigner, Signed } from './accountability/signing.ts';
-import { AttributionStruct } from './accountability/types.ts';
+import {
+  QueueMessageOptionsStruct,
+  takeAccountabilityRecordFilter,
+} from './accountability/types.ts';
 import type {
   AccountabilityRecord,
   Attribution,
+  QueueMessageOptions,
   StoredAttestation,
 } from './accountability/types.ts';
-import { takeAccountabilityRecordFilter } from './accountability/types.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
 import type { KernelService } from './KernelServiceManager.ts';
 import { kslot, kunser } from './liveslots/kernel-marshal.ts';
@@ -662,11 +665,12 @@ export class Kernel {
    * @param target - The object to which the message is directed.
    * @param method - The method to be invoked.
    * @param args - Message arguments.
-   * @param attribution - What the host says about the act: the party it is
-   * done for, and that party's signed intent. Either has the delivery
-   * recorded, with the attribution on the record.
-   * @param options - Options bag.
-   * @param options.sender - Who is recorded as sending it: the kernel, unless
+   * @param options - What the host says about the act: the party it is done
+   * for, and that party's signed intent, either of which has the delivery
+   * recorded with the attribution on the record; and `trace`, to record what
+   * the act goes on to cause.
+   * @param from - Options bag.
+   * @param from.sender - Who is recorded as sending it: the kernel, unless
    * a system vat is calling through the kernel facet.
    * @returns A promise for the CapData encoded result of the message
    * invocation. If it carries slots it also has a `kpid`, and the kernel keeps
@@ -679,31 +683,35 @@ export class Kernel {
     target: KRef,
     method: string,
     args: unknown[],
-    attribution?: Attribution,
-    options: { sender?: Sender } = {},
+    options?: QueueMessageOptions,
+    from: { sender?: Sender } = {},
   ): Promise<QueueMessageResult> {
-    let said: Attribution | undefined;
-    if (attribution !== undefined) {
+    let attribution: Attribution | undefined;
+    let trace: QueueMessageOptions['trace'];
+    if (options !== undefined) {
       // A copy is checked and recorded, so that what is recorded is what was
       // checked, whatever the host's own object does or becomes.
-      const taken = harden(JSON.parse(JSON.stringify(attribution)) as unknown);
-      assert(taken, AttributionStruct);
+      const taken = harden(JSON.parse(JSON.stringify(options)) as unknown);
+      assert(taken, QueueMessageOptionsStruct);
+      const { trace: traceOptions, ...said } = taken;
+      trace = traceOptions;
       if (
-        taken.intent !== undefined &&
-        !(await this.#partyVerifier.verifyAttestation(taken.intent))
+        said.intent !== undefined &&
+        !(await this.#partyVerifier.verifyAttestation(said.intent))
       ) {
         throw Error(
-          `the signature on the intent by ${taken.intent.party} does not check`,
+          `the signature on the intent by ${said.intent.party} does not check`,
         );
       }
-      if (taken.onBehalfOf !== undefined || taken.intent !== undefined) {
-        said = taken;
+      if (said.onBehalfOf !== undefined || said.intent !== undefined) {
+        attribution = harden(said);
       }
     }
     try {
       return await this.#kernelQueue.enqueueMessage(target, method, args, {
-        ...options,
-        ...(said === undefined ? {} : { attribution: said }),
+        ...from,
+        attribution,
+        trace,
       });
     } catch (rejection) {
       if (isCapData(rejection)) {
