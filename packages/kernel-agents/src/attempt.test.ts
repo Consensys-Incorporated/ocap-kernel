@@ -1,12 +1,12 @@
 import '@ocap/repo-tools/test-utils/mock-endoify';
 
-import type { LanguageModel } from '@consensys/kernel-language-model-service';
 import type { Logger } from '@consensys/logger';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import type { Mock } from 'vitest';
 
 import { doAttempt } from './attempt.ts';
 import { makeTestStream } from './test-utils.ts';
-import type { PREP, Progress } from './types/agent.ts';
+import type { PREP, Progress, Query, SampleResponse } from './types/agent.ts';
 import { Message } from './types/messages.ts';
 
 class TestMessage extends Message<string> {
@@ -20,7 +20,7 @@ describe('doAttempt', () => {
   let mockReader: ReturnType<typeof vi.fn>;
   let mockEvaluator: ReturnType<typeof vi.fn>;
   let mockPrinter: ReturnType<typeof vi.fn>;
-  let mockLanguageModel: { sample: ReturnType<typeof vi.fn> };
+  let mockLanguageModel: { sample: Mock<Query<string, SampleResponse>> };
   let prep: PREP<TestMessage[], TestMessage, TestMessage>;
   let logger: Logger;
 
@@ -75,10 +75,7 @@ describe('doAttempt', () => {
         vi.fn(() => true),
         result,
       ),
-      mockLanguageModel as unknown as LanguageModel<
-        unknown,
-        { response: string }
-      >,
+      mockLanguageModel.sample,
       { maxSteps: 10, logger },
     );
 
@@ -119,10 +116,7 @@ describe('doAttempt', () => {
         vi.fn(() => callCount === 2),
         result,
       ),
-      mockLanguageModel as unknown as LanguageModel<
-        unknown,
-        { response: string }
-      >,
+      mockLanguageModel.sample,
       { maxSteps: 10 },
     );
 
@@ -148,10 +142,7 @@ describe('doAttempt', () => {
         vi.fn(() => true),
         'result',
       ),
-      mockLanguageModel as unknown as LanguageModel<
-        unknown,
-        { response: string }
-      >,
+      mockLanguageModel.sample,
       { maxSteps: 10 },
     );
 
@@ -179,10 +170,7 @@ describe('doAttempt', () => {
         history,
         vi.fn(() => false),
       ),
-      mockLanguageModel as unknown as LanguageModel<
-        unknown,
-        { response: string }
-      >,
+      mockLanguageModel.sample,
       { maxSteps: 3 },
     );
 
@@ -210,10 +198,7 @@ describe('doAttempt', () => {
           .mockReturnValueOnce(true),
         'result',
       ),
-      mockLanguageModel as unknown as LanguageModel<
-        unknown,
-        { response: string }
-      >,
+      mockLanguageModel.sample,
       { maxSteps: 10 },
     );
 
