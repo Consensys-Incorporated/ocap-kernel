@@ -36,14 +36,14 @@ export const describeCause = (cause: Cause): string => {
 export const recordRow = (record: AccountabilityRecord): RecordRow => {
   switch (record.kind) {
     case 'introduction':
-      return {
+      return Object.freeze({
         object: record.kref,
         from: record.sender ?? '',
         to: record.endpoint,
         detail: `via ${record.via}`,
-      };
+      });
     case 'delivery':
-      return {
+      return Object.freeze({
         object: record.target,
         from: record.sender,
         to: record.targetEndpoint,
@@ -51,9 +51,9 @@ export const recordRow = (record: AccountabilityRecord): RecordRow => {
           `${record.method}, caused in ${describeCause(record.cause)}`,
           ...(record.onBehalfOf ? [`for ${record.onBehalfOf}`] : []),
         ].join('; '),
-      };
+      });
     case 'conveyance':
-      return {
+      return Object.freeze({
         object: record.kref,
         from: record.sender ?? '',
         to: record.to,
@@ -61,30 +61,30 @@ export const recordRow = (record: AccountabilityRecord): RecordRow => {
           record.carrier === null
             ? `via ${record.via}`
             : `via ${record.via}, in ${record.carrier}`,
-      };
+      });
     case 'resolution':
-      return {
+      return Object.freeze({
         object: record.kpid,
         from: record.sender,
         to: record.endpoint,
         detail: record.rejected ? 'rejected' : 'fulfilled',
-      };
+      });
     case 'incorporation':
-      return {
+      return Object.freeze({
         object: record.kref,
         from: '',
         to: record.endpoint,
         detail: `into ${record.objectKref ?? record.object}`,
-      };
+      });
     case 'exercise':
-      return {
+      return Object.freeze({
         object: record.kref,
         from: '',
         to: record.endpoint,
         detail: `${record.method}, in ${describeCause(record.cause)}`,
-      };
+      });
     default:
-      return { object: '', from: '', to: '', detail: '' };
+      return Object.freeze({ object: '', from: '', to: '', detail: '' });
   }
 };
 
@@ -98,10 +98,10 @@ export const recordTrace = (
   record: AccountabilityRecord,
 ): { id: string; label: string } | undefined => {
   if ('traceId' in record && record.traceId !== undefined) {
-    return {
+    return Object.freeze({
       id: record.traceId,
       label: `${record.traceId} (${record.hop ?? '?'}/${record.hopLimit ?? '?'})`,
-    };
+    });
   }
   return undefined;
 };
