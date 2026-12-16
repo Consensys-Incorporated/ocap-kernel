@@ -2293,7 +2293,7 @@ describe('Kernel', () => {
       ]);
     });
 
-    it('refuses to start with an operator attestation that does not check, and ends its run loop', async () => {
+    it('refuses to start with an operator attestation that does not check, before launching anything, and ends its run loop', async () => {
       const peerId = await seedIdentity(mockKernelDatabase.kernelKVStore);
       const party = await makeTestParty();
       const operator = await party.attest({
@@ -2305,6 +2305,12 @@ describe('Kernel', () => {
       await expect(
         Kernel.make(mockPlatformServices, mockKernelDatabase, {
           accountability: { operator: { ...operator, payload: 'changed' } },
+          systemSubclusters: [
+            {
+              name: 'sys',
+              config: { bootstrap: 'sys', vats: { sys: makeMockVatConfig() } },
+            },
+          ],
         }),
       ).rejects.toThrow('does not check');
       const queue = mocks.KernelQueue.lastInstance;
@@ -2312,10 +2318,12 @@ describe('Kernel', () => {
         runLoop: queue.getRunLoopStatus(),
         ended: queue.endRunLoop.mock.calls.length,
         terminateAll: terminateAll.mock.calls.length,
+        launched: launchWorkerMock.mock.calls.length,
       }).toStrictEqual({
         runLoop: { state: 'stopped' },
         ended: 1,
         terminateAll: 1,
+        launched: 0,
       });
     });
 

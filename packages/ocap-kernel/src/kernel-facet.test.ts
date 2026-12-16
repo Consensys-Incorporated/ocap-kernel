@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import type { KernelFacetSource } from './kernel-facet.ts';
-import { makeKernelFacet } from './kernel-facet.ts';
+import { makeKernelFacet, makeKernelFacetService } from './kernel-facet.ts';
 import { kslot } from './liveslots/kernel-marshal.ts';
 import type { KRef } from './types.ts';
 import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
@@ -64,20 +64,20 @@ describe('makeKernelFacet', () => {
 
   it('ping returns "pong"', () => {
     const facet = makeKernelFacet(makeMockKernel());
-    expect(facet.ping(caller)).toBe('pong');
+    expect(facet.ping()).toBe('pong');
   });
 
   it('delegates dependency methods to the provided functions', async () => {
     const facet = makeKernelFacet(makeMockKernel());
 
-    expect(facet.getSystemSubclusterRoot(caller, 'test')).toBe('ko99');
-    expect(await facet.getStatus(caller)).toStrictEqual({
+    expect(facet.getSystemSubclusterRoot('test')).toBe('ko99');
+    expect(await facet.getStatus()).toStrictEqual({
       vats: [],
       subclusters: [],
       runLoop: { state: 'running' },
     });
     expect(
-      await facet.launchSubcluster(caller, {
+      await facet.launchSubcluster({
         bootstrap: 'b',
         vats: { b: { bundleSpec: 'x' } },
       }),
@@ -88,12 +88,22 @@ describe('makeKernelFacet', () => {
       vatRootKrefs: {},
     });
   });
+});
+
+describe('makeKernelFacetService', () => {
+  it('calls the facet without the caller', async () => {
+    const service = makeKernelFacetService(makeMockKernel());
+
+    expect(service.ping(caller)).toBe('pong');
+    expect(service.getSystemSubclusterRoot(caller, 'test')).toBe('ko99');
+    expect(await service.pingVat(caller, asVatId('v1'))).toBe('pong');
+  });
 
   it('queues a message in the name of the calling vat, with no attribution', async () => {
     const kernel = makeMockKernel();
-    const facet = makeKernelFacet(kernel);
+    const service = makeKernelFacetService(kernel);
 
-    await (facet.queueMessage as (...args: unknown[]) => Promise<unknown>)(
+    await (service.queueMessage as (...args: unknown[]) => Promise<unknown>)(
       caller,
       asKRef('ko1'),
       'poke',
