@@ -23,6 +23,8 @@ export type {
   KernelMessage,
   QueueMessageResult,
   EndpointMessage,
+  Sender,
+  Cause,
   VatId,
   VatPowers,
   PlatformServices,
@@ -49,6 +51,20 @@ export type {
   OcapURLIssuerService,
   OcapURLRedemptionService,
 } from './remotes/kernel/OcapURLManager.ts';
+export type {
+  AccountabilityService,
+  Caller,
+} from './accountability/service.ts';
+export type {
+  AccountabilityRecord,
+  AccountabilityRecordView,
+  CauseView,
+  ConveyanceRecord,
+  DeliveryRecord,
+  IntroductionRecord,
+  TrackOptions,
+  Witness,
+} from './accountability/types.ts';
 export {
   isVatId,
   isKRef,
@@ -66,8 +82,8 @@ export {
 export { AllowedGlobalNameStruct } from './vats/endowments.ts';
 export { kunser, kser, kslot, krefOf } from './liveslots/kernel-marshal.ts';
 export type { SlotValue } from './liveslots/kernel-marshal.ts';
-export type { KernelFacet } from './kernel-facet.ts';
-export { makeKernelFacet } from './kernel-facet.ts';
+export type { KernelFacet, KernelFacetService } from './kernel-facet.ts';
+export { makeKernelFacet, makeKernelFacetService } from './kernel-facet.ts';
 export type { PingVatResult } from './rpc/index.ts';
 export { makeKernelStore } from './store/index.ts';
 export type { KernelStore, RefCountViolation } from './store/index.ts';

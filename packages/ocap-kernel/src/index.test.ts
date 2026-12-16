@@ -30,6 +30,7 @@ describe('index', () => {
       'kslot',
       'kunser',
       'makeKernelFacet',
+      'makeKernelFacetService',
       'makeKernelStore',
       'mnemonicToSeed',
       'parseRef',

@@ -52,6 +52,13 @@ export class VatSyscall {
   /** The illegal syscall that was received */
   illegalSyscall: { vatId: VatId; info: CapData<KRef> } | undefined;
 
+  /**
+   * Whether a delivery to the vat is in flight, which makes a syscall part
+   * of the vat's answer to it. A syscall at any other time is the vat's own
+   * doing between deliveries, whatever crank happens to be open.
+   */
+  delivering = false;
+
   /** The error when delivery failed */
   deliveryError: string | undefined;
 
@@ -80,14 +87,22 @@ export class VatSyscall {
   /**
    * Handle a 'send' syscall from the vat. During a crank, the send is
    * buffered and flushed on crank completion. Before the run loop starts there
-   * is no crank, and the send is enqueued at once.
+   * is no crank, and the send is enqueued at once, charged to no crank: the
+   * number the store holds is the last crank of the previous run.
    *
    * @param target - The target of the message send.
    * @param message - The message that was sent.
    */
   #handleSyscallSend(target: KRef, message: KernelMessage): void {
     const immediate = !this.#kernelStore.isInCrank();
-    this.#kernelQueue.enqueueSend(target, message, immediate);
+    this.#kernelQueue.enqueueSend(target, message, {
+      sender: this.vatId,
+      cause:
+        this.delivering && !immediate
+          ? this.#kernelStore.getCrankNumber()
+          : 'async',
+      immediate,
+    });
   }
 
   /**

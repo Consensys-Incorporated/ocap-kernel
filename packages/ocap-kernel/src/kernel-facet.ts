@@ -1,6 +1,8 @@
 import { makeDefaultExo } from '@consensys/kernel-utils';
 
+import type { Caller } from './accountability/service.ts';
 import type { Kernel } from './Kernel.ts';
+import type { KRef } from './types.ts';
 
 const kernelFacetMethodNames = [
   'getPresence',
@@ -29,7 +31,8 @@ export type KernelFacetSource = Pick<
  * The kernel facet interface.
  *
  * This is the interface provided as a vatpower to the bootstrap vat of a
- * system vat. It enables privileged kernel operations.
+ * system vat, and as the bootstrap object of the kernel's CapTP endpoint. It
+ * enables privileged kernel operations.
  */
 export type KernelFacet = KernelFacetSource & {
   /**
@@ -38,6 +41,19 @@ export type KernelFacet = KernelFacetSource & {
    * @returns The string 'pong'.
    */
   ping: () => 'pong';
+};
+
+type WithCaller<Method> = Method extends (...args: infer Args) => infer Result
+  ? (caller: Caller, ...args: Args) => Result
+  : never;
+
+/**
+ * The kernel facet as a kernel service, registered `withCaller`: each method
+ * takes the calling vat, as the kernel names it, ahead of the arguments the
+ * vat passed.
+ */
+export type KernelFacetService = {
+  [Name in keyof KernelFacet]: WithCaller<KernelFacet[Name]>;
 };
 
 /**
@@ -58,4 +74,33 @@ export function makeKernelFacet(kernel: KernelFacetSource): KernelFacet {
     ...bound,
     ping: () => 'pong' as const,
   }) as unknown as KernelFacet;
+}
+
+/**
+ * Creates the kernel facet as a kernel service for system vats. A
+ * `queueMessage` is recorded as sent by the calling vat; the other methods
+ * ignore the caller.
+ *
+ * @param kernel - The kernel instance to bind methods from.
+ * @returns The service exo.
+ */
+export function makeKernelFacetService(
+  kernel: KernelFacetSource,
+): KernelFacetService {
+  const facet = makeKernelFacet(kernel) as unknown as Record<
+    string,
+    (...args: unknown[]) => unknown
+  >;
+  const called: Record<string, (...args: never[]) => unknown> = {};
+  for (const name of [...kernelFacetMethodNames, 'ping']) {
+    called[name] = (_caller: Caller, ...args: unknown[]) =>
+      facet[name]?.(...args);
+  }
+  called.queueMessage = async (
+    { caller }: Caller,
+    target: KRef,
+    method: string,
+    args: unknown[],
+  ) => kernel.queueMessage(target, method, args, { sender: caller });
+  return makeDefaultExo('kernelFacet', called) as unknown as KernelFacetService;
 }

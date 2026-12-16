@@ -1,0 +1,222 @@
+import type { CapData } from '@endo/marshal';
+import type { AccountabilityRecordFilter } from '@consensys/kernel-store';
+import {
+  assert,
+  boolean,
+  exactOptional,
+  integer,
+  max,
+  min,
+  object,
+  refine,
+  string,
+} from '@metamask/superstruct';
+import type { Infer, Struct } from '@metamask/superstruct';
+
+import type { Cause, EndpointId, KRef, Sender } from '../types.ts';
+
+/**
+ * A whole number the store holds exactly: past the safe integers, one SQLite
+ * refuses and another wraps.
+ *
+ * @returns The struct.
+ */
+const whole = (): Struct<number, null> =>
+  max(min(integer(), 0), Number.MAX_SAFE_INTEGER);
+
+/**
+ * Check that a value is a plain object, as `object()` does not: an empty
+ * array has no key it would refuse.
+ *
+ * @param value - The value.
+ * @returns True if it is.
+ */
+const isPlain = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
+/**
+ * A filter as a host may pass one: a field it gives is a condition, and a
+ * field it leaves out is none, so a misspelled or undefined field cannot
+ * select everything.
+ */
+export const AccountabilityRecordFilterStruct = refine(
+  object({
+    kind: exactOptional(string()),
+    kref: exactOptional(string()),
+    endpoint: exactOptional(string()),
+    sender: exactOptional(string()),
+    involving: exactOptional(string()),
+    trace: exactOptional(string()),
+    crank: exactOptional(whole()),
+    throughCrank: exactOptional(whole()),
+    afterSeq: exactOptional(whole()),
+    limit: exactOptional(whole()),
+  }),
+  'plain object',
+  (value) => isPlain(value) || 'Expected a plain object',
+);
+
+/**
+ * Take a filter as a host passed one: checked, as a hardened copy, so that
+ * the store reads what was checked rather than what the host still holds.
+ *
+ * @param filter - The filter; all records if omitted.
+ * @returns The copy.
+ */
+export function takeAccountabilityRecordFilter(
+  filter: unknown = {},
+): AccountabilityRecordFilter {
+  const copy = isPlain(filter) ? { ...filter } : filter;
+  assert(copy, AccountabilityRecordFilterStruct);
+  return harden(copy);
+}
+
+type Satisfies<Check extends true> = Check;
+
+/** Fails to compile if the struct leaves a field of the filter unchecked. */
+export type AccountabilityRecordFilterStructIsComplete = Satisfies<
+  [keyof AccountabilityRecordFilter] extends [
+    keyof Infer<typeof AccountabilityRecordFilterStruct>,
+  ]
+    ? true
+    : false
+>;
+
+/**
+ * The layer vouching for a record. The kernel saw what a kernel-witnessed
+ * record describes on its own paths. Liveslots runs in the vat process, where
+ * the vat could in principle have interfered with it. A vat-witnessed record
+ * is the vat's own assertion.
+ */
+export type Witness = 'kernel' | 'liveslots' | 'vat';
+
+type AccountabilityRecordBase = {
+  /** The record's place in the kernel's records, in the order written. */
+  seq: number;
+  witness: Witness;
+  /** The crank the record was written in. */
+  crankNumber: number;
+};
+
+/** An endpoint's first acquisition of an object. */
+export type IntroductionRecord = AccountabilityRecordBase & {
+  kind: 'introduction';
+  kref: KRef;
+  endpoint: EndpointId;
+  /**
+   * Who conveyed it. Null for an ocap URL redemption, which has no sender,
+   * and for an acquisition on a path that does not say how it hands out
+   * references, which is `'unknown'`.
+   */
+  sender: Sender | null;
+  via: 'message' | 'notify' | 'ocap-url' | 'unknown';
+};
+
+/** A message delivered to a tracked object. */
+export type DeliveryRecord = AccountabilityRecordBase & {
+  kind: 'delivery';
+  target: KRef;
+  targetEndpoint: EndpointId | 'kernel';
+  sender: Sender;
+  cause: Cause;
+  method: string;
+  /** The references the message carried, each once. */
+  slots: KRef[];
+  result: KRef | null;
+  /** The message's arguments, if a tracker asked for them. */
+  args?: CapData<KRef>;
+  /** When the kernel delivered it, in epoch milliseconds. */
+  wallClock: number;
+};
+
+/** A tracked object carried to an endpoint in a message or a resolution. */
+export type ConveyanceRecord = AccountabilityRecordBase & {
+  kind: 'conveyance';
+  kref: KRef;
+  to: EndpointId | 'kernel';
+} & (
+    | {
+        sender: Sender;
+        via: 'message' | 'notify';
+        /** The message's target or the resolved promise. */
+        carrier: KRef;
+      }
+    | {
+        /** A remote's redemption of an ocap URL, which has no sender. */
+        sender: null;
+        via: 'ocap-url';
+        carrier: null;
+      }
+  );
+
+export type AccountabilityRecord =
+  | IntroductionRecord
+  | DeliveryRecord
+  | ConveyanceRecord;
+
+/** `Omit` over each member of a union, keeping what tells them apart. */
+export type DistributiveOmit<
+  Type,
+  Key extends PropertyKey,
+> = Type extends unknown ? Omit<Type, Key> : never;
+
+/** A record as written, before the store numbers and stamps it. */
+export type AccountabilityRecordInput<
+  Kind extends AccountabilityRecord = AccountabilityRecord,
+> = DistributiveOmit<Kind, 'seq' | 'witness' | 'crankNumber'>;
+
+/**
+ * A cause as a vat reads it. The crank number a cause names means nothing
+ * outside the kernel, so a vat is shown the record of the delivery that
+ * crank made to the sender instead, by its sequence number, where the kernel
+ * wrote one.
+ */
+export type CauseView = { delivery: number } | 'async' | 'unrecorded';
+
+type ViewOf<Record> = Record extends unknown
+  ? Omit<Record, 'crankNumber' | 'cause'> &
+      (Record extends { cause: Cause }
+        ? { cause: CauseView }
+        : 'cause' extends keyof Record
+          ? { cause?: CauseView }
+          : object)
+  : never;
+
+/**
+ * A record as a vat reads it: without the crank number, which names a kernel
+ * execution step and would be an attractive nuisance in a vat's hands, and
+ * with its cause as a {@link CauseView}. The sequence number stays: it names
+ * a record, which is what a reader of records needs.
+ */
+export type AccountabilityRecordView = ViewOf<AccountabilityRecord>;
+
+/**
+ * What a tracker asks to have recorded. `recordArgs` keeps the arguments of
+ * each message delivered to the object, and only the owner may ask for it:
+ * the arguments are what other holders say to the object, and the owner is
+ * the one party already entitled to hear them.
+ */
+export const TrackOptionsStruct = object({
+  recordArgs: exactOptional(boolean()),
+});
+
+export type TrackOptions = Infer<typeof TrackOptionsStruct>;
+
+/** The most records a `history` call returns, and how many it returns by default. */
+export const HISTORY_PAGE_LIMIT = 1000;
+
+/** Which page of an object's history: up to `limit` records after `afterSeq`. */
+export const HistoryOptionsStruct = object({
+  afterSeq: exactOptional(whole()),
+  limit: exactOptional(max(min(integer(), 1), HISTORY_PAGE_LIMIT)),
+});
+
+export type HistoryOptions = Infer<typeof HistoryOptionsStruct>;
+
+/** Which endpoints track an object, and what each asked for. */
+export type Trackers = Record<string, TrackOptions>;

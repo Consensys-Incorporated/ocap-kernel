@@ -64,6 +64,7 @@
     "@consensys/ocap-kernel": "workspace:^",
     "@consensys/streams": "workspace:^",
     "@endo/captp": "4.5.0",
+    "@endo/promise-kit": "^1.2.1",
     "@metamask/json-rpc-engine": "^11.0.0",
     "@metamask/rpc-errors": "^7.0.3",
     "@metamask/snaps-utils": "^12.6.1",

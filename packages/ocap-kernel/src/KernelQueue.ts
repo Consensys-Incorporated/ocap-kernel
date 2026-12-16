@@ -8,6 +8,7 @@ import { kser, makeKernelError } from './liveslots/kernel-marshal.ts';
 import type { KernelStore } from './store/index.ts';
 import { isStoreFault } from './store/utils/store-fault.ts';
 import type {
+  Cause,
   CrankResult,
   EndpointId,
   InboxOutcome,
@@ -24,6 +25,7 @@ import type {
   RunQueueItemNotify,
   QueueMessageResult,
   RunQueueItemSend,
+  Sender,
   VatId,
 } from './types.ts';
 import { insistKRef } from './types.ts';
@@ -760,7 +762,9 @@ export class KernelQueue {
    * @param target - The object to which the message is directed.
    * @param method - The method to be invoked.
    * @param args - Message arguments.
-   *
+   * @param options - Options bag.
+   * @param options.sender - Who is recorded as sending it: the kernel, unless
+   * a system vat is calling through the kernel facet.
    * @returns a promise for the (CapData encoded) result of the message
    * invocation, with the `kpid` to pass to `releaseResult` if it carries
    * slots. It rejects with `OBJECT_DELETED` if the kernel does not have
@@ -771,6 +775,7 @@ export class KernelQueue {
     target: KRef,
     method: string,
     args: unknown[],
+    { sender = 'kernel' }: { sender?: Sender } = {},
   ): Promise<QueueMessageResult> {
     insistKRef(target);
     // TODO(#562): Use logger instead.
@@ -785,6 +790,7 @@ export class KernelQueue {
         target,
         methargs,
         subscription: { resolve, reject },
+        sender,
       });
       return { value: undefined };
     }).catch(reject);
@@ -818,6 +824,7 @@ export class KernelQueue {
       target,
       methargs: kser([method, args]),
       subscription: { resolve, reject },
+      sender: 'kernel',
     });
     return { answer: promise };
   }
@@ -829,15 +836,18 @@ export class KernelQueue {
    * @param message.target - The object to which the message is directed.
    * @param message.methargs - The method and arguments, serialized.
    * @param message.subscription - How to answer the caller.
+   * @param message.sender - Who is recorded as sending it.
    */
   #writeMessage({
     target,
     methargs,
     subscription,
+    sender,
   }: {
     target: KRef;
     methargs: CapData<KRef>;
     subscription: Subscription;
+    sender: Sender;
   }): void {
     // Checked first, so that a missing kref rejects the answer with
     // `OBJECT_DELETED` rather than throwing out of the crank.
@@ -857,7 +867,7 @@ export class KernelQueue {
     // The caller has no c-list, so until it releases the result this is what
     // keeps the krefs in it alive.
     this.#kernelStore.holdResult(result);
-    this.enqueueSend(target, { methargs, result });
+    this.enqueueSend(target, { methargs, result }, { sender });
     // Last: a write that threw must leave no subscription behind.
     this.subscriptions.set(result, subscription);
   }
@@ -929,9 +939,25 @@ export class KernelQueue {
    *
    * @param target - The object to which the message is directed.
    * @param message - The message to be delivered.
-   * @param immediate - If true (the default), enqueue immediately; if false, buffer for crank completion.
+   * @param options - Options bag.
+   * @param options.sender - Who is sending it.
+   * @param options.cause - The crank it was issued in. Defaults to the open
+   * crank, or `'async'` if none is open; given only for a message that
+   * waited on a promise, which keeps the cause it was issued with.
+   * @param options.immediate - If true (the default), enqueue immediately; if
+   * false, buffer for crank completion.
    */
-  enqueueSend(target: KRef, message: KernelMessage, immediate = true): void {
+  enqueueSend(
+    target: KRef,
+    message: KernelMessage,
+    {
+      sender,
+      cause = this.#kernelStore.isInCrank()
+        ? this.#kernelStore.getCrankNumber()
+        : 'async',
+      immediate = true,
+    }: { sender: Sender; cause?: Cause; immediate?: boolean },
+  ): void {
     this.#kernelStore.incrementRefCount(target, 'queue|target');
     if (message.result) {
       this.#kernelStore.incrementRefCount(message.result, 'queue|result');
@@ -939,7 +965,13 @@ export class KernelQueue {
     for (const slot of message.methargs.slots || []) {
       this.#kernelStore.incrementRefCount(slot, 'queue|slot');
     }
-    const item: RunQueueItemSend = { type: 'send', target, message };
+    const item: RunQueueItemSend = {
+      type: 'send',
+      target,
+      message,
+      sender,
+      cause,
+    };
     if (immediate) {
       this.#enqueueRun(item);
     } else {
@@ -1187,11 +1219,15 @@ export class KernelQueue {
    * @param endpointId - The endpoint doing the resolving, if there is one.
    * @param resolutions - One or more resolutions, to be processed as a group.
    * @param immediate - If true (the default), enqueue immediately; if false, buffer for crank completion.
+   * @param options - Options bag.
+   * @param options.resolver - Who the resolution is recorded as from, when
+   * it carries on another's: the endpoint doing the resolving by default.
    */
   resolvePromises(
     endpointId: EndpointId | 'kernel' | undefined,
     resolutions: KernelOneResolution[],
     immediate = true,
+    { resolver = endpointId ?? 'kernel' }: { resolver?: Sender } = {},
   ): void {
     for (const resolution of resolutions) {
       const [kpid, rejected, data] = resolution;
@@ -1222,15 +1258,16 @@ export class KernelQueue {
       }
 
       // Update promise state and get any queued messages to it.
-      const queuedMessages = this.#kernelStore.resolveKernelPromise(
+      const queuedMessages = this.#kernelStore.resolveKernelPromise({
         kpid,
         rejected,
-        data,
-      );
+        value: data,
+        resolver,
+      });
 
       // Enqueue the queued messages (immediate or buffered based on flag).
-      for (const [target, message] of queuedMessages) {
-        this.enqueueSend(target, message, immediate);
+      for (const { message, sender, cause } of queuedMessages) {
+        this.enqueueSend(kpid, message, { sender, cause, immediate });
       }
 
       // A held result stays held only while a caller is about to be handed
@@ -1244,6 +1281,17 @@ export class KernelQueue {
       }
 
       if (this.subscriptions.has(kpid)) {
+        for (const slot of new Set(data.slots ?? [])) {
+          if (this.#kernelStore.isTracked(slot)) {
+            this.#kernelStore.recordConveyance({
+              kref: slot,
+              sender: resolver,
+              to: 'kernel',
+              via: 'notify',
+              carrier: kpid,
+            });
+          }
+        }
         if (this.#kernelStore.isInCrank()) {
           this.#resolvedWithKernelSubscription.push(resolution);
         } else {

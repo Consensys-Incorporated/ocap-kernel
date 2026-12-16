@@ -1305,6 +1305,7 @@ export class RemoteHandle implements RemoteEndpointHandle {
         this.#kernelQueue.enqueueSend(
           this.#kernelStore.translateRefEtoK(this.remoteId, target),
           this.#kernelStore.translateMessageEtoK(this.remoteId, message),
+          { sender: this.remoteId },
         );
         break;
       }
@@ -1376,6 +1377,15 @@ export class RemoteHandle implements RemoteEndpointHandle {
       };
     }
     const ref = this.#kernelStore.translateRefKtoE(this.remoteId, kref, true);
+    if (this.#kernelStore.isTracked(kref)) {
+      this.#kernelStore.recordConveyance({
+        kref,
+        sender: null,
+        to: this.remoteId,
+        via: 'ocap-url',
+        carrier: null,
+      });
+    }
     return { type: 'redeemURL', replyKey, ref };
   }
 

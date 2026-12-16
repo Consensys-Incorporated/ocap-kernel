@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump `ses` from `^2.3.0` to `^2.4.0` ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
 
+### Fixed
+
+- The kernel worker listens for panel connections before it opens its database and starts the kernel, so a panel that opens during a slow start is no longer left waiting forever ([#1308](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1308))
+
 ## [0.7.0]
 
 ### Added

@@ -165,6 +165,24 @@ describe('queue store methods', () => {
       expect(result).toStrictEqual(message);
     });
 
+    it('gives a send a kernel from before provenance was kept the kernel as its sender', () => {
+      const message = { methargs: { body: '', slots: [] }, result: null };
+      mockRunQueue.dequeue.mockReturnValue({
+        type: 'send',
+        target: 'ko1',
+        message,
+      });
+      context.runQueueLengthCache = 1;
+
+      expect(queueMethods.dequeueRun()).toStrictEqual({
+        type: 'send',
+        target: 'ko1',
+        message,
+        sender: 'kernel',
+        cause: 'async',
+      });
+    });
+
     it('decrements runQueueLengthCache and returns undefined when queue is empty', () => {
       mockRunQueue.dequeue.mockReturnValue(undefined);
       context.runQueueLengthCache = 1;

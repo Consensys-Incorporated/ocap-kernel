@@ -1,10 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 import type { KernelFacetSource } from './kernel-facet.ts';
-import { makeKernelFacet } from './kernel-facet.ts';
+import { makeKernelFacet, makeKernelFacetService } from './kernel-facet.ts';
 import { kslot } from './liveslots/kernel-marshal.ts';
 import type { KRef } from './types.ts';
-import { asKRef, asSubclusterId } from '../test/branded.ts';
+import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
+
+const caller = { caller: asVatId('v1') };
 
 const makeMockKernel = (): KernelFacetSource => ({
   getPresence: async (kref: KRef, iface: string = 'Kernel Object') =>
@@ -26,12 +28,15 @@ const makeMockKernel = (): KernelFacetSource => ({
       vatRootKrefs: {},
     }),
   pingVat: async () => Promise.resolve('pong'),
-  queueMessage: async () => Promise.resolve({ body: '#null', slots: [] }),
+  queueMessage: vi.fn(async () =>
+    Promise.resolve({ body: '#null', slots: [] }),
+  ),
   registerKernelServiceObject: async () => ({
     name: 'test',
     kref: asKRef('ko1'),
     service: {},
     systemOnly: false,
+    withCaller: false,
   }),
   releaseResult: async () => Promise.resolve(),
   reset: async () => Promise.resolve(),
@@ -81,6 +86,27 @@ describe('makeKernelFacet', () => {
       rootKref: 'ko1',
       bootstrapResult: undefined,
       vatRootKrefs: {},
+    });
+  });
+});
+
+describe('makeKernelFacetService', () => {
+  it('calls the facet without the caller', async () => {
+    const service = makeKernelFacetService(makeMockKernel());
+
+    expect(service.ping(caller)).toBe('pong');
+    expect(service.getSystemSubclusterRoot(caller, 'test')).toBe('ko99');
+    expect(await service.pingVat(caller, asVatId('v1'))).toBe('pong');
+  });
+
+  it('queues a message in the name of the calling vat', async () => {
+    const kernel = makeMockKernel();
+    const service = makeKernelFacetService(kernel);
+
+    await service.queueMessage(caller, asKRef('ko1'), 'poke', [1]);
+
+    expect(kernel.queueMessage).toHaveBeenCalledWith('ko1', 'poke', [1], {
+      sender: 'v1',
     });
   });
 });

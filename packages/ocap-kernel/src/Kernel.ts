@@ -1,11 +1,14 @@
 import type { CapData } from '@endo/marshal';
-import type { KernelDatabase } from '@consensys/kernel-store';
+import type {
+  KernelDatabase,
+  AccountabilityRecordFilter,
+} from '@consensys/kernel-store';
 import { isCapData } from '@consensys/kernel-utils';
 import { Logger } from '@consensys/logger';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
-import { makeKernelFacet } from './kernel-facet.ts';
+import { makeKernelFacet, makeKernelFacetService } from './kernel-facet.ts';
 import type { KernelFacet } from './kernel-facet.ts';
 import { makeKernelObjectHost } from './kernel-object-host.ts';
 import type {
@@ -14,6 +17,9 @@ import type {
 } from './kernel-object-host.ts';
 import { attempt, KernelQueue } from './KernelQueue.ts';
 import { KernelRouter } from './KernelRouter.ts';
+import { makeAccountabilityService } from './accountability/service.ts';
+import { takeAccountabilityRecordFilter } from './accountability/types.ts';
+import type { AccountabilityRecord } from './accountability/types.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
 import type { KernelService } from './KernelServiceManager.ts';
 import { kslot, kunser } from './liveslots/kernel-marshal.ts';
@@ -42,6 +48,7 @@ import type {
   EndpointHandle,
   SystemSubclusterConfig,
   QueueMessageResult,
+  Sender,
 } from './types.ts';
 import { isVatId, isRemoteId } from './types.ts';
 import type { AllowedGlobalName } from './vats/endowments.ts';
@@ -102,6 +109,9 @@ export class Kernel {
   /** Manages IO channel lifecycle (optional, requires factory injection) */
   readonly #ioManager: IOManager | undefined;
 
+  /** The kernel facet, once provided. */
+  #kernelFacet: KernelFacet | undefined;
+
   readonly #onRunLoopFailure: OnRunLoopFailure | undefined;
 
   /** Each kernel object host's `releaseAll`. */
@@ -130,6 +140,9 @@ export class Kernel {
    * @param options.kernelServices - Kernel services to register before the run
    * loop starts. One given as `makeService` is made with a host of its own,
    * from {@link Kernel.makeKernelObjectHost}.
+   * @param options.accountability - Accountability options.
+   * @param options.accountability.recordIntroductions - Whether to record each
+   * endpoint's first acquisition of each object. Defaults to `true`.
    */
   // oxlint-disable-next-line ocap/no-restricted-syntax
   private constructor(
@@ -146,6 +159,7 @@ export class Kernel {
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
       kernelServices?: KernelServiceRegistration[];
+      accountability?: { recordIntroductions?: boolean };
     } = {},
   ) {
     this.#platformServices = platformServices;
@@ -155,6 +169,9 @@ export class Kernel {
     this.#kernelStore = makeKernelStore(kernelDatabase, this.#logger);
     if (options.auditRefCounts) {
       this.#kernelStore.setRefCountAuditing(true);
+    }
+    if (options.accountability?.recordIntroductions === false) {
+      this.#kernelStore.setIntroductionRecording(false);
     }
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
@@ -266,6 +283,14 @@ export class Kernel {
       redemptionService.name,
       redemptionService.service,
     );
+    this.#kernelServiceManager.registerKernelServiceObject(
+      'accountability',
+      makeAccountabilityService({
+        kernelStore: this.#kernelStore,
+        kernelQueue: this.#kernelQueue,
+      }),
+      { withCaller: true },
+    );
     for (const registration of options.kernelServices ?? []) {
       const service =
         'makeService' in registration
@@ -302,6 +327,10 @@ export class Kernel {
    * @param options.kernelServices - Kernel services to register before the run
    * loop starts. One given as `makeService` is made with a host of its own,
    * from {@link Kernel.makeKernelObjectHost}.
+   * @param options.accountability - Accountability options.
+   * @param options.accountability.recordIntroductions - Whether to record each
+   * endpoint's first acquisition of each object, one record per c-list entry.
+   * Defaults to `true`.
    * @returns A promise for the new kernel instance.
    */
   static async make(
@@ -319,6 +348,7 @@ export class Kernel {
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
       kernelServices?: KernelServiceRegistration[];
+      accountability?: { recordIntroductions?: boolean };
     } = {},
   ): Promise<Kernel> {
     const kernel = new Kernel(platformServices, kernelDatabase, options);
@@ -457,24 +487,21 @@ export class Kernel {
   }
 
   /**
-   * Provide the kernel facet, creating and registering it as a kernel service
-   * if it doesn't already exist.
+   * Provide the kernel facet, registering it as a kernel service if it is not
+   * already one.
    *
    * @returns The kernel facet.
    */
   provideFacet(): KernelFacet {
-    const existing = this.#kernelServiceManager.getKernelService('kernelFacet');
-    if (existing) {
-      return existing.service as KernelFacet;
+    if (!this.#kernelServiceManager.getKernelService('kernelFacet')) {
+      this.#kernelServiceManager.registerKernelServiceObject(
+        'kernelFacet',
+        makeKernelFacetService(this),
+        { systemOnly: true, withCaller: true },
+      );
     }
-
-    const kernelFacet = makeKernelFacet(this);
-    this.#kernelServiceManager.registerKernelServiceObject(
-      'kernelFacet',
-      kernelFacet,
-      { systemOnly: true },
-    );
-    return kernelFacet;
+    this.#kernelFacet ??= makeKernelFacet(this);
+    return this.#kernelFacet;
   }
 
   /**
@@ -541,6 +568,9 @@ export class Kernel {
    * @param target - The object to which the message is directed.
    * @param method - The method to be invoked.
    * @param args - Message arguments.
+   * @param options - Options bag.
+   * @param options.sender - Who is recorded as sending it: the kernel, unless
+   * a system vat is calling through the kernel facet.
    * @returns A promise for the CapData encoded result of the message
    * invocation. If it carries slots it also has a `kpid`, and the kernel keeps
    * the krefs in it alive until it is passed to `releaseResult`, or until the
@@ -550,9 +580,15 @@ export class Kernel {
     target: KRef,
     method: string,
     args: unknown[],
+    options: { sender?: Sender } = {},
   ): Promise<QueueMessageResult> {
     try {
-      return await this.#kernelQueue.enqueueMessage(target, method, args);
+      return await this.#kernelQueue.enqueueMessage(
+        target,
+        method,
+        args,
+        options,
+      );
     } catch (rejection) {
       if (isCapData(rejection)) {
         throw kunser(rejection as CapData<KRef>);
@@ -596,6 +632,44 @@ export class Kernel {
   }
 
   /**
+   * Read the kernel's accountability records, in the order written, in a
+   * crank of its own, so a record an open crank may still roll back is not
+   * read.
+   *
+   * @param filter - Which records; all of them if omitted.
+   * @returns The records.
+   */
+  async exportAccountabilityRecords(
+    filter?: AccountabilityRecordFilter,
+  ): Promise<AccountabilityRecord[]> {
+    const checked = takeAccountabilityRecordFilter(filter);
+    return this.#kernelQueue.enqueueInbox(
+      'export accountability records',
+      async () =>
+        attempt(() => this.#kernelStore.getAccountabilityRecords(checked)),
+    );
+  }
+
+  /**
+   * Delete accountability records, in a crank of its own. Nothing else
+   * deletes them: collecting an object leaves its records, and so does
+   * revoking it.
+   *
+   * @param filter - Which records; all of them if omitted.
+   * @returns How many were deleted.
+   */
+  async pruneAccountabilityRecords(
+    filter?: AccountabilityRecordFilter,
+  ): Promise<number> {
+    const checked = takeAccountabilityRecordFilter(filter);
+    return this.#kernelQueue.enqueueInbox(
+      'prune accountability records',
+      async () =>
+        attempt(() => this.#kernelStore.pruneAccountabilityRecords(checked)),
+    );
+  }
+
+  /**
    * Issue an OCAP URL for a kernel reference.
    *
    * @param kref - The kref of the object to issue an OCAP URL for.
@@ -624,12 +698,14 @@ export class Kernel {
    * @param options - Registration options.
    * @param options.systemOnly - Whether the service is only available to system
    * subclusters. Defaults to `false`.
+   * @param options.withCaller - Whether to call each method with the calling
+   * endpoint, as `{ caller }`, ahead of the arguments. Defaults to `false`.
    * @returns A promise for the registration details including the kref.
    */
   async registerKernelServiceObject(
     name: string,
     object: object,
-    options?: { systemOnly?: boolean },
+    options?: { systemOnly?: boolean; withCaller?: boolean },
   ): Promise<KernelService> {
     return this.#kernelQueue.enqueueInbox(
       'register a kernel service',
