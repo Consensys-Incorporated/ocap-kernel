@@ -760,7 +760,9 @@ to be: that kernel's name for one of its own cranks.
   default, about a quarter gigabyte, and `warn`, which logs once when the
   count passes the cap and keeps writing; `prune` deletes the oldest past the
   cap instead, in the crank that writes past it, as the operator's standing
-  instruction. `kernel.getStatus()` reports the count and the cap.
+  instruction. The cap is kept at each record written, so it belongs well
+  above what one crank can write: a cap below that prunes a crank's own
+  records before it ends. `kernel.getStatus()` reports the count and the cap.
 - `kernel.queueMessage(target, method, args, { onBehalfOf, intent, trace })`
   lets the host attribute an external act to a party, attach the party's
   signed intent, and start a trace from it. An attributed send is recorded
