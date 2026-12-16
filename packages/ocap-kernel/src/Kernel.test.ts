@@ -2428,9 +2428,16 @@ describe('Kernel', () => {
         mockPlatformServices,
         mockKernelDatabase,
       );
-      const attribution = { onBehalfOf: 'ed25519:00' };
+      // Read once, at the copy: a getter that answers differently later
+      // cannot change what was checked.
+      let reads = 0;
+      const attribution = {
+        get onBehalfOf(): string {
+          reads += 1;
+          return reads === 1 ? 'ed25519:00' : 'ed25519:ff';
+        },
+      };
       await kernel.queueMessage(asKRef('ko1'), 'hello', [], attribution);
-      attribution.onBehalfOf = 'ed25519:ff';
       const [[, , , passed]] = mocks.KernelQueue.lastInstance.enqueueMessage
         .mock.calls as [[string, string, unknown[], { attribution: unknown }]];
       expect([

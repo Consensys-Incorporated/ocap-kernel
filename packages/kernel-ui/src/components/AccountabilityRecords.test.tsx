@@ -201,6 +201,16 @@ describe('filterOf', () => {
     ['no negative crank', { crank: '-1' }, { limit: 1000 }],
     ['crank zero', { crank: '0' }, { crank: 0, limit: 1000 }],
     ['a padded limit', { limit: ' 5 ' }, { limit: 5 }],
+    [
+      'the default limit from a limit that is not a count',
+      { limit: '1e3' },
+      { limit: 1000 },
+    ],
+    [
+      'the default limit from a negative limit',
+      { limit: '-1' },
+      { limit: 1000 },
+    ],
   ])('takes %s', (_what, fields, filter) => {
     expect(filterOf({ ...emptyFields, ...fields })).toStrictEqual(filter);
   });
