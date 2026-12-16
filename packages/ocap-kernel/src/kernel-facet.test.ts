@@ -4,7 +4,9 @@ import type { KernelFacetSource } from './kernel-facet.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
 import { kslot } from './liveslots/kernel-marshal.ts';
 import type { KRef } from './types.ts';
-import { asKRef, asSubclusterId } from '../test/branded.ts';
+import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
+
+const caller = { caller: asVatId('v1'), cause: 'async' as const };
 
 const makeMockKernel = (): KernelFacetSource => ({
   getPresence: async (kref: KRef, iface: string = 'Kernel Object') =>
@@ -26,7 +28,9 @@ const makeMockKernel = (): KernelFacetSource => ({
       vatRootKrefs: {},
     }),
   pingVat: async () => Promise.resolve('pong'),
-  queueMessage: async () => Promise.resolve({ body: '#null', slots: [] }),
+  queueMessage: vi.fn(async () =>
+    Promise.resolve({ body: '#null', slots: [] }),
+  ),
   registerKernelServiceObject: async () => ({
     name: 'test',
     kref: asKRef('ko1'),
@@ -40,23 +44,6 @@ const makeMockKernel = (): KernelFacetSource => ({
 });
 
 describe('makeKernelFacet', () => {
-  it('passes queueMessage no attribution', async () => {
-    const kernel = makeMockKernel();
-    const queueMessage = vi.spyOn(kernel, 'queueMessage');
-    const facet = makeKernelFacet(kernel);
-    await (facet.queueMessage as (...args: unknown[]) => Promise<unknown>)(
-      asKRef('ko1'),
-      'hello',
-      [],
-      { onBehalfOf: 'x:anyone' },
-    );
-    expect(queueMessage).toHaveBeenCalledExactlyOnceWith(
-      asKRef('ko1'),
-      'hello',
-      [],
-    );
-  });
-
   it('creates an exo with all dependency methods and ping', () => {
     const facet = makeKernelFacet(makeMockKernel());
 
@@ -77,20 +64,20 @@ describe('makeKernelFacet', () => {
 
   it('ping returns "pong"', () => {
     const facet = makeKernelFacet(makeMockKernel());
-    expect(facet.ping()).toBe('pong');
+    expect(facet.ping(caller)).toBe('pong');
   });
 
   it('delegates dependency methods to the provided functions', async () => {
     const facet = makeKernelFacet(makeMockKernel());
 
-    expect(facet.getSystemSubclusterRoot('test')).toBe('ko99');
-    expect(await facet.getStatus()).toStrictEqual({
+    expect(facet.getSystemSubclusterRoot(caller, 'test')).toBe('ko99');
+    expect(await facet.getStatus(caller)).toStrictEqual({
       vats: [],
       subclusters: [],
       runLoop: { state: 'running' },
     });
     expect(
-      await facet.launchSubcluster({
+      await facet.launchSubcluster(caller, {
         bootstrap: 'b',
         vats: { b: { bundleSpec: 'x' } },
       }),
@@ -100,5 +87,26 @@ describe('makeKernelFacet', () => {
       bootstrapResult: undefined,
       vatRootKrefs: {},
     });
+  });
+
+  it('queues a message in the name of the calling vat, with no attribution', async () => {
+    const kernel = makeMockKernel();
+    const facet = makeKernelFacet(kernel);
+
+    await (facet.queueMessage as (...args: unknown[]) => Promise<unknown>)(
+      caller,
+      asKRef('ko1'),
+      'poke',
+      [1],
+      { onBehalfOf: 'x:anyone' },
+    );
+
+    expect(kernel.queueMessage).toHaveBeenCalledExactlyOnceWith(
+      'ko1',
+      'poke',
+      [1],
+      undefined,
+      { sender: 'v1' },
+    );
   });
 });

@@ -9,6 +9,8 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOChannel } from './io/types.ts';
+import { makeKernelObjectHost } from './kernel-object-host.ts';
+import type { ReleaseHosted } from './kernel-object-host.ts';
 import { KernelQueue } from './KernelQueue.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
 import {
@@ -407,6 +409,30 @@ async function setUpListener(harness: Harness) {
 }
 
 /**
+ * A kernel service's host of handed-out objects, on the harness's store and
+ * queue.
+ *
+ * @param harness - What {@link setUp} returned.
+ * @returns The host, and a function giving the object hosted at a kref.
+ */
+function setUpObjectHost(harness: Harness) {
+  const { kernelStore, kernelQueue } = harness;
+  const serviceManager = new KernelServiceManager({ kernelStore, kernelQueue });
+  const { host } = makeKernelObjectHost({
+    owner: 'svc',
+    kernelQueue,
+    registerAnonymous:
+      serviceManager.registerAnonymousKernelObject.bind(serviceManager),
+    releaseAnonymous:
+      serviceManager.releaseAnonymousKernelObject.bind(serviceManager),
+  });
+  return {
+    host,
+    objectAt: (kref: KRef) => serviceManager.getKernelServiceByKref(kref),
+  };
+}
+
+/**
  * Make `kpid` a promise the peer decides.
  *
  * @param harness - What {@link setUp} returned.
@@ -700,6 +726,62 @@ describe('a writer acting while a crank aborts', () => {
       recorded: kernelStore.getAnonymousKernelObjects(),
       pinned: kernelStore.isObjectPinned(kref),
       routed: connectionAt(kref) !== undefined,
+    }).toStrictEqual({ recorded: [], pinned: false, routed: false });
+  });
+
+  it('handed-out object: it is hosted in a crank of its own', async () => {
+    const harness = await setUp();
+    const { kernelStore, kernelQueue } = harness;
+    const { host, objectAt } = setUpObjectHost(harness);
+    const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
+    let handedOut: Promise<unknown> | undefined;
+    await abortACrankWhile(harness, async () => {
+      handedOut = host.handOut(() => harden({}), 'session of s1');
+      await vi.waitFor(() =>
+        expect(enqueueInbox).toHaveBeenCalledWith(
+          'host an object of svc',
+          expect.any(Function),
+        ),
+      );
+      expect(kernelStore.getAnonymousKernelObjects()).toStrictEqual([]);
+    });
+    const kref = krefOf((await handedOut) as SlotValue);
+    expect({
+      recorded: kernelStore.getAnonymousKernelObjects(),
+      pinned: kernelStore.isObjectPinned(kref),
+      routed: objectAt(kref) !== undefined,
+    }).toStrictEqual({ recorded: [kref], pinned: true, routed: true });
+  });
+
+  it('handed-out object release: it is released in a crank of its own', async () => {
+    const harness = await setUp();
+    const { kernelStore, kernelQueue } = harness;
+    const { host, objectAt } = setUpObjectHost(harness);
+    let release: ReleaseHosted | undefined;
+    // The loop has not started, so this is hosted at once.
+    const handedOut = await host.handOut((given) => {
+      release = given;
+      return harden({});
+    }, 'session of s1');
+    const kref = krefOf(handedOut as SlotValue);
+    expect(release).toBeTypeOf('function');
+    const enqueueInbox = vi.spyOn(kernelQueue, 'enqueueInbox');
+    let released: Promise<void> | undefined;
+    await abortACrankWhile(harness, async () => {
+      released = release?.();
+      await vi.waitFor(() =>
+        expect(enqueueInbox).toHaveBeenCalledWith(
+          'release an object of svc',
+          expect.any(Function),
+        ),
+      );
+      expect(kernelStore.isObjectPinned(kref)).toBe(true);
+    });
+    await released;
+    expect({
+      recorded: kernelStore.getAnonymousKernelObjects(),
+      pinned: kernelStore.isObjectPinned(kref),
+      routed: objectAt(kref) !== undefined,
     }).toStrictEqual({ recorded: [], pinned: false, routed: false });
   });
 

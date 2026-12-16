@@ -5,6 +5,7 @@ import type { KRef } from '../../types.ts';
 import { asKRef, asRemoteId, asVatId, asVRef } from '../../../test/branded.ts';
 import { makeMapKernelDatabase } from '../../../test/storage.ts';
 import { makeKernelStore } from '../index.ts';
+import { isStoreFault } from '../utils/store-fault.ts';
 
 const v1 = asVatId('v1');
 const v2 = asVatId('v2');
@@ -256,14 +257,14 @@ describe('accountability record methods', () => {
     });
   });
 
-  it('records a conveyance', () => {
-    kernelStore.recordConveyance({
-      kref: ko1,
-      sender: v1,
-      to: r0,
-      via: 'notify',
-      carrier: asKRef('kp2'),
-    });
+  it.each([
+    ['a notify', { sender: v1, via: 'notify', carrier: asKRef('kp2') }],
+    [
+      'an ocap URL redemption',
+      { sender: null, via: 'ocap-url', carrier: null },
+    ],
+  ] as const)('records a conveyance by %s', (_what, how) => {
+    kernelStore.recordConveyance({ kref: ko1, to: r0, ...how });
     expect(kernelStore.getAccountabilityRecords({ kref: ko1 })).toStrictEqual([
       {
         seq: 1,
@@ -271,10 +272,8 @@ describe('accountability record methods', () => {
         witness: 'kernel',
         crankNumber: 0,
         kref: ko1,
-        sender: v1,
         to: r0,
-        via: 'notify',
-        carrier: 'kp2',
+        ...how,
       },
     ]);
   });
@@ -316,5 +315,22 @@ describe('accountability record methods', () => {
         kernelStore.getAccountabilityRecords().map((record) => record.seq),
       ).toStrictEqual([2]);
     });
+
+    it.each([
+      'getAccountabilityRecords',
+      'pruneAccountabilityRecords',
+    ] as const)(
+      '%s refuses a bad filter as a plain error, not a store fault',
+      (method) => {
+        let error: unknown;
+        try {
+          kernelStore[method]({ limit: -1 });
+        } catch (thrown) {
+          error = thrown;
+        }
+        expect(error).toBeInstanceOf(Error);
+        expect(isStoreFault(error)).toBe(false);
+      },
+    );
   });
 });

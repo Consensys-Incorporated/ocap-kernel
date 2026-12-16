@@ -151,7 +151,12 @@ export function kunser(serializedValue: CapData<KRef>): unknown {
 export function kmethodName(methargs: CapData<KRef>): string {
   let method: unknown;
   try {
-    [method] = JSON.parse(methargs.body.slice(1)) as [unknown, unknown];
+    // Marshal reads a body with or without the `#` smallcaps prefix.
+    const { body } = methargs;
+    [method] = JSON.parse(body.startsWith('#') ? body.slice(1) : body) as [
+      unknown,
+      unknown,
+    ];
   } catch {
     return '?';
   }

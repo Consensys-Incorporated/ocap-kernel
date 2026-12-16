@@ -3,14 +3,18 @@ import type {
   AccountabilityRecordRow,
 } from '@consensys/kernel-store';
 
+import { assert } from '@metamask/superstruct';
+
 import { getBaseMethods } from './base.ts';
 import { getPinMethods } from './pinned.ts';
+import { AccountabilityRecordFilterStruct } from '../../accountability/types.ts';
 import type {
   AccountabilityRecord,
   AccountabilityRecordInput,
   Attribution,
   ConveyanceRecord,
   DeliveryRecord,
+  DistributiveOmit,
   IntroductionRecord,
   StoredAttestation,
   TrackOptions,
@@ -254,7 +258,10 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @param conveyance - The conveyance.
    */
   function recordConveyance(
-    conveyance: Omit<AccountabilityRecordInput<ConveyanceRecord>, 'kind'>,
+    conveyance: DistributiveOmit<
+      AccountabilityRecordInput<ConveyanceRecord>,
+      'kind'
+    >,
   ): void {
     appendAccountabilityRecord({ kind: 'conveyance', ...conveyance });
   }
@@ -266,8 +273,10 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @returns The records.
    */
   function getAccountabilityRecords(
-    filter?: AccountabilityRecordFilter,
+    filter: AccountabilityRecordFilter = {},
   ): AccountabilityRecord[] {
+    // Checked here, so that a bad filter is a refusal, not a store fault.
+    assert(filter, AccountabilityRecordFilterStruct);
     return ctx.accountabilityRecords
       .query(filter)
       .map((row: AccountabilityRecordRow): AccountabilityRecord => ({
@@ -283,8 +292,9 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @returns How many were deleted.
    */
   function pruneAccountabilityRecords(
-    filter?: AccountabilityRecordFilter,
+    filter: AccountabilityRecordFilter = {},
   ): number {
+    assert(filter, AccountabilityRecordFilterStruct);
     return ctx.accountabilityRecords.delete(filter);
   }
 

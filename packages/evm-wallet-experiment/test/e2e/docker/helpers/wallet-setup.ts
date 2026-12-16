@@ -70,7 +70,7 @@ export function launchWalletSubcluster(
       },
       provider: {
         bundleSpec: `${BUNDLE_BASE}/provider-vat.bundle`,
-        globals: ['URL', 'Request', 'Headers', 'Response'],
+        globals: ['Request', 'Headers', 'Response'],
         platformConfig: {
           http: { allow: allowedHosts.map((host) => ({ host })) },
         },

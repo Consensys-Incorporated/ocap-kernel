@@ -160,6 +160,8 @@ describe('VatManager', () => {
       scheduleReap: vi.fn(),
       nextTerminatedVatCleanup: vi.fn().mockReturnValue(false),
       collectGarbage: vi.fn(),
+      isInCrank: vi.fn().mockReturnValue(true),
+      writeAtomically: vi.fn((write: () => unknown) => write()),
     } as unknown as Mocked<KernelStore>;
 
     mockKernelQueue = {
@@ -241,6 +243,7 @@ describe('VatManager', () => {
 
   describe('initializeAllVats', () => {
     beforeEach(() => {
+      mockKernelStore.isInCrank.mockReturnValue(false);
       mockKernelStore.getAllVatRecords.mockReturnValue(
         (function* () {
           yield { vatID: 'v1', vatConfig: createMockVatConfig('moved') };
@@ -887,6 +890,36 @@ describe('VatManager', () => {
         unpinObject: 1,
         deleteVat: 1,
         markVatAsTerminated: 1,
+      });
+    });
+
+    it.each([
+      { where: 'in the open crank', inCrank: true, atomicWrites: 0 },
+      {
+        where: 'atomically when no crank is open',
+        inCrank: false,
+        atomicWrites: 1,
+      },
+    ])("records a vat's death $where", async ({ inCrank, atomicWrites }) => {
+      await vatManager.runVat(v1, createMockVatConfig());
+      mockKernelStore.isInCrank.mockReturnValue(inCrank);
+      let deathsRecordedAtomically = 0;
+      mockKernelStore.writeAtomically.mockImplementation((write) => {
+        const before = mockKernelStore.deleteVat.mock.calls.length;
+        const result = write();
+        deathsRecordedAtomically +=
+          mockKernelStore.deleteVat.mock.calls.length - before;
+        return result;
+      });
+
+      await vatManager.stopVat(v1, true);
+
+      expect({
+        deathsRecorded: mockKernelStore.deleteVat.mock.calls.length,
+        deathsRecordedAtomically,
+      }).toStrictEqual({
+        deathsRecorded: 1,
+        deathsRecordedAtomically: atomicWrites,
       });
     });
 
