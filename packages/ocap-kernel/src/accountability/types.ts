@@ -188,11 +188,15 @@ export const StoredAttestationStruct = object({
 
 export type StoredAttestation = Infer<typeof StoredAttestationStruct>;
 
-export const AttestationFilterStruct = object({
-  kind: exactOptional(enums(attestationKinds)),
-  /** The peer ID, bundle hash or target the attestation is about. */
-  subject: exactOptional(string()),
-});
+export const AttestationFilterStruct = refine(
+  object({
+    kind: exactOptional(enums(attestationKinds)),
+    /** The peer ID, bundle hash or target the attestation is about. */
+    subject: exactOptional(string()),
+  }),
+  'plain object',
+  (value) => isPlain(value) || 'Expected a plain object',
+);
 
 export type AttestationFilter = Infer<typeof AttestationFilterStruct>;
 
