@@ -27,6 +27,10 @@
       "types": "./dist/exo.d.ts",
       "default": "./dist/exo.js"
     },
+    "./accountable": {
+      "types": "./dist/accountable.d.ts",
+      "default": "./dist/accountable.js"
+    },
     "./iterators": {
       "types": "./dist/iterators/index.d.ts",
       "default": "./dist/iterators/index.js"

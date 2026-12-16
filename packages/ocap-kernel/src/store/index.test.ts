@@ -185,7 +185,10 @@ describe('kernel store', () => {
         'pruneAccountabilityRecords',
         'recomputeRefCounts',
         'recordConveyance',
+        'recordDeclaredConveyance',
         'recordDelivery',
+        'recordExercise',
+        'recordIncorporation',
         'recordIntroduction',
         'recordLastActiveTime',
         'recordResolution',
@@ -677,6 +680,7 @@ describe('kernel store', () => {
         getKVData: () => {
           throw fault;
         },
+        getKVValue: () => undefined,
         updateKVData: () => undefined,
       });
       const vatStore = makeKernelStore(mockKernelDatabase).makeVatStore(v1);

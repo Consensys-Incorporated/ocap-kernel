@@ -18,7 +18,7 @@ import {
 import type { Infer, Struct } from '@metamask/superstruct';
 import { JsonStruct } from '@metamask/utils';
 
-import type { Cause, EndpointId, KRef, Sender } from '../types.ts';
+import type { Cause, EndpointId, ERef, KRef, Sender, VatId } from '../types.ts';
 
 /**
  * A whole number the store holds exactly: past the safe integers, one SQLite
@@ -52,6 +52,9 @@ const isPlain = (value: unknown): value is Record<string, unknown> => {
 export const AccountabilityRecordFilterStruct = refine(
   object({
     kind: exactOptional(string()),
+    witness: exactOptional(
+      union([literal('kernel'), literal('liveslots'), literal('vat')]),
+    ),
     kref: exactOptional(string()),
     endpoint: exactOptional(string()),
     sender: exactOptional(string()),
@@ -229,10 +232,11 @@ type AccountabilityRecordBase = {
   crankNumber: number;
 };
 
-/** The trace a record is part of, if any. */
+/** The trace a record is part of, if any, and how far it was to go. */
 type Traced = {
   traceId?: string;
   hop?: number;
+  hopLimit?: number;
 };
 
 /** An endpoint's first acquisition of an object. */
@@ -271,7 +275,10 @@ export type DeliveryRecord = AccountabilityRecordBase &
     intent?: Intent;
   };
 
-/** A tracked object carried to an endpoint in a message or a resolution. */
+/**
+ * A tracked object carried to an endpoint in a message or a resolution; or,
+ * on the word of the vat that says so, handed to an object by `convey`.
+ */
 export type ConveyanceRecord = AccountabilityRecordBase &
   Traced & {
     kind: 'conveyance';
@@ -280,9 +287,11 @@ export type ConveyanceRecord = AccountabilityRecordBase &
   } & (
     | {
         sender: Sender;
-        via: 'message' | 'notify';
-        /** The message's target or the resolved promise. */
+        via: 'message' | 'notify' | 'declared';
+        /** The message's target, the resolved promise, or the object declared handed to. */
         carrier: KRef;
+        /** On a declared conveyance, the delivery the vat declared it in. */
+        cause?: Cause;
       }
     | {
         /** A remote's redemption of an ocap URL, which has no sender. */
@@ -305,11 +314,44 @@ export type ResolutionRecord = AccountabilityRecordBase &
     slots: KRef[];
   };
 
+/**
+ * A tracked object newly written into the state of a durable object, as
+ * liveslots serialized it. Liveslots sees the write; the kernel reads it from
+ * the state the delivery returned.
+ */
+export type IncorporationRecord = AccountabilityRecordBase & {
+  kind: 'incorporation';
+  witness: 'liveslots';
+  kref: KRef;
+  endpoint: VatId;
+  /** The durable object, as the vat names it. */
+  object: ERef;
+  /** The durable object, as the kernel names it, if it has been exported. */
+  objectKref?: KRef;
+};
+
+/**
+ * A method invoked on an object of the vat's, on the vat's own word, as the
+ * `accountable` wrapper reports it.
+ */
+export type ExerciseRecord = AccountabilityRecordBase &
+  Traced & {
+    kind: 'exercise';
+    witness: 'vat';
+    kref: KRef;
+    endpoint: VatId;
+    method: string;
+    /** The delivery the vat reported it from. */
+    cause: Cause;
+  };
+
 export type AccountabilityRecord =
   | IntroductionRecord
   | DeliveryRecord
   | ConveyanceRecord
-  | ResolutionRecord;
+  | ResolutionRecord
+  | IncorporationRecord
+  | ExerciseRecord;
 
 /** `Omit` over each member of a union, keeping what tells them apart. */
 export type DistributiveOmit<
@@ -326,9 +368,14 @@ export type AccountabilityRecordInput<
  * A cause as a vat reads it. The crank number a cause names means nothing
  * outside the kernel, so a vat is shown the record of the delivery that
  * crank made to the sender instead, by its sequence number, where the kernel
- * wrote one.
+ * wrote one. A cause on the supervisor's word keeps its witness, with the
+ * delivery where the kernel recorded one.
  */
-export type CauseView = { delivery: number } | 'async' | 'unrecorded';
+export type CauseView =
+  | { delivery: number }
+  | { witness: 'liveslots'; delivery?: number }
+  | 'async'
+  | 'unrecorded';
 
 type ViewOf<Record> = Record extends unknown
   ? Omit<Record, 'crankNumber' | 'cause'> &

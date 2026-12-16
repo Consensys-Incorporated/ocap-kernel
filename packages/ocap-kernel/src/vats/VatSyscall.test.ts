@@ -89,7 +89,7 @@ describe('VatSyscall', () => {
       'nothing, at boot before the run loop starts',
       true,
       false,
-      { cause: 'async' },
+      { cause: 'async', trace: null },
     ],
   ])('charges a send to %s', (_what, delivering, inCrank, expected) => {
     vatSys.delivering = delivering;
