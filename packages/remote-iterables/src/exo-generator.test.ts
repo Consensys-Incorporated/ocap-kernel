@@ -15,7 +15,7 @@ vi.mock('@endo/stream', () => ({
   makePipe: vi.fn(),
 }));
 
-vi.mock('./reader-ref.ts', () => ({
+vi.mock('@consensys/kernel-utils/iterators', () => ({
   makeIteratorRef: vi.fn((reader) => reader),
 }));
 
@@ -46,7 +46,8 @@ describe('far-generator', () => {
       );
 
       // Verify that makeIteratorRef was called with the reader
-      const { makeIteratorRef } = await import('./reader-ref.ts');
+      const { makeIteratorRef } =
+        await import('@consensys/kernel-utils/iterators');
       expect(makeIteratorRef).toHaveBeenCalledTimes(1);
       expect(result).toBeDefined();
     });

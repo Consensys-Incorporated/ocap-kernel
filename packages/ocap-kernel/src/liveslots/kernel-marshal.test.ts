@@ -143,6 +143,12 @@ describe('kernel-marshal', () => {
       expect(kmethodName(kser([method, [1, 'x']]))).toBe(name);
     });
 
+    it('names the method of a body without the smallcaps prefix', () => {
+      expect(kmethodName({ body: '["transfer",[]]', slots: [] })).toBe(
+        'transfer',
+      );
+    });
+
     it.each([
       ['truncated', '#["poke",[1'],
       ['not a method', '#[1,[]]'],

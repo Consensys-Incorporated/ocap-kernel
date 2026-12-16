@@ -40,7 +40,7 @@ const launchFetchVat = async (): Promise<{
       main: {
         bundleSpec: getBundleSpec('endowment-fetch'),
         parameters: {},
-        globals: ['URL', 'Request', 'Headers', 'Response', 'crypto'],
+        globals: ['Request', 'Headers', 'Response', 'crypto'],
         platformConfig: {
           http: { allow: [{ host: goodHost }] },
         },

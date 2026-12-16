@@ -10,7 +10,12 @@ import { assert } from '@metamask/superstruct';
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
 import { makeKernelFacet } from './kernel-facet.ts';
-import type { KernelFacet } from './kernel-facet.ts';
+import type { KernelFacetAsCalled } from './kernel-facet.ts';
+import { makeKernelObjectHost } from './kernel-object-host.ts';
+import type {
+  KernelObjectHost,
+  KernelServiceRegistration,
+} from './kernel-object-host.ts';
 import { attempt, KernelQueue } from './KernelQueue.ts';
 import { KernelRouter } from './KernelRouter.ts';
 import { makeAttestationKeeper } from './accountability/attestations.ts';
@@ -27,8 +32,8 @@ import { makeAccountabilityService } from './accountability/service.ts';
 import { makeKernelSigner } from './accountability/signing.ts';
 import type { KernelSigner, Signed } from './accountability/signing.ts';
 import {
-  AccountabilityRecordFilterStruct,
   QueueMessageOptionsStruct,
+  takeAccountabilityRecordFilter,
 } from './accountability/types.ts';
 import type {
   AccountabilityRecord,
@@ -64,6 +69,7 @@ import type {
   EndpointHandle,
   SystemSubclusterConfig,
   QueueMessageResult,
+  Sender,
 } from './types.ts';
 import { isVatId, isRemoteId } from './types.ts';
 import type { AllowedGlobalName } from './vats/endowments.ts';
@@ -168,6 +174,9 @@ export class Kernel {
 
   readonly #onRunLoopFailure: OnRunLoopFailure | undefined;
 
+  /** Each kernel object host's `releaseAll`. */
+  readonly #hostReleasers: (() => void)[] = [];
+
   #stopping: Promise<void> | undefined;
 
   /**
@@ -189,7 +198,8 @@ export class Kernel {
    * crank, and throw on any mismatch. Intended for tests and debugging; the
    * audit walks the whole store.
    * @param options.kernelServices - Kernel services to register before the run
-   * loop starts.
+   * loop starts. One given as `makeService` is made with a host of its own,
+   * from {@link Kernel.makeKernelObjectHost}.
    * @param options.accountability - Accountability options.
    */
   // oxlint-disable-next-line ocap/no-restricted-syntax
@@ -206,7 +216,7 @@ export class Kernel {
       onRunLoopFailure?: OnRunLoopFailure;
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
-      kernelServices?: { name: string; service: object }[];
+      kernelServices?: KernelServiceRegistration[];
       accountability?: AccountabilityOptions;
     } = {},
   ) {
@@ -356,8 +366,17 @@ export class Kernel {
       }),
       { withCaller: true },
     );
-    for (const { name, service } of options.kernelServices ?? []) {
-      this.#kernelServiceManager.registerKernelServiceObject(name, service);
+    for (const registration of options.kernelServices ?? []) {
+      const service =
+        'makeService' in registration
+          ? registration.makeService(
+              this.makeKernelObjectHost(registration.name),
+            )
+          : registration.service;
+      this.#kernelServiceManager.registerKernelServiceObject(
+        registration.name,
+        service,
+      );
     }
 
     harden(this);
@@ -381,7 +400,8 @@ export class Kernel {
    * @param options.auditRefCounts - If true, verify reference counts against
    * ground truth at the end of each crank and throw on any mismatch.
    * @param options.kernelServices - Kernel services to register before the run
-   * loop starts.
+   * loop starts. One given as `makeService` is made with a host of its own,
+   * from {@link Kernel.makeKernelObjectHost}.
    * @param options.accountability - Accountability options: whether to
    * record introductions, the operator attestation to install, and how to
    * check parties' signatures.
@@ -401,7 +421,7 @@ export class Kernel {
       onRunLoopFailure?: OnRunLoopFailure;
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
-      kernelServices?: { name: string; service: object }[];
+      kernelServices?: KernelServiceRegistration[];
       accountability?: AccountabilityOptions;
     } = {},
   ): Promise<Kernel> {
@@ -564,17 +584,17 @@ export class Kernel {
    *
    * @returns The kernel facet.
    */
-  provideFacet(): KernelFacet {
+  provideFacet(): KernelFacetAsCalled {
     const existing = this.#kernelServiceManager.getKernelService('kernelFacet');
     if (existing) {
-      return existing.service as KernelFacet;
+      return existing.service as KernelFacetAsCalled;
     }
 
     const kernelFacet = makeKernelFacet(this);
     this.#kernelServiceManager.registerKernelServiceObject(
       'kernelFacet',
       kernelFacet,
-      { systemOnly: true },
+      { systemOnly: true, withCaller: true },
     );
     return kernelFacet;
   }
@@ -647,6 +667,9 @@ export class Kernel {
    * for, and that party's signed intent, either of which has the delivery
    * recorded with the attribution on the record; and `trace`, to record what
    * the act goes on to cause.
+   * @param from - Options bag.
+   * @param from.sender - Who is recorded as sending it: the kernel, unless
+   * a system vat is calling through the kernel facet.
    * @returns A promise for the CapData encoded result of the message
    * invocation. If it carries slots it also has a `kpid`, and the kernel keeps
    * the krefs in it alive until it is passed to `releaseResult`, or until the
@@ -659,6 +682,7 @@ export class Kernel {
     method: string,
     args: unknown[],
     options?: QueueMessageOptions,
+    from: { sender?: Sender } = {},
   ): Promise<QueueMessageResult> {
     let attribution: Attribution | undefined;
     let trace: QueueMessageOptions['trace'];
@@ -680,6 +704,7 @@ export class Kernel {
     }
     try {
       return await this.#kernelQueue.enqueueMessage(target, method, args, {
+        ...from,
         attribution,
         trace,
       });
@@ -737,13 +762,13 @@ export class Kernel {
   async exportAccountabilityRecords(
     filter?: AccountabilityRecordFilter,
   ): Promise<AccountabilityExport> {
-    assert(filter ?? {}, AccountabilityRecordFilterStruct);
+    const checked = takeAccountabilityRecordFilter(filter);
     const { incarnationId, ...payload } = await this.#kernelQueue.enqueueInbox(
       'export accountability records',
       async () =>
         attempt(() => ({
-          filter: filter ?? {},
-          records: this.#kernelStore.getAccountabilityRecords(filter),
+          filter: checked,
+          records: this.#kernelStore.getAccountabilityRecords(checked),
           attestations: this.#kernelStore.getAttestations(),
           incarnationId: this.#kernelStore.getIncarnationId(),
         })),
@@ -797,11 +822,11 @@ export class Kernel {
   async pruneAccountabilityRecords(
     filter?: AccountabilityRecordFilter,
   ): Promise<number> {
-    assert(filter ?? {}, AccountabilityRecordFilterStruct);
+    const checked = takeAccountabilityRecordFilter(filter);
     return this.#kernelQueue.enqueueInbox(
       'prune accountability records',
       async () =>
-        attempt(() => this.#kernelStore.pruneAccountabilityRecords(filter)),
+        attempt(() => this.#kernelStore.pruneAccountabilityRecords(checked)),
     );
   }
 
@@ -854,6 +879,41 @@ export class Kernel {
           ),
         ),
     );
+  }
+
+  /**
+   * Make a host through which a kernel service hands vats objects of its own
+   * making, reachable only by reference: a session, say, or a stream reader.
+   *
+   * @param owner - What hosts the objects, for diagnostics: the service's name.
+   * @returns The host.
+   */
+  makeKernelObjectHost(owner: string): KernelObjectHost {
+    const { host, releaseAll } = makeKernelObjectHost({
+      owner,
+      kernelQueue: this.#kernelQueue,
+      registerAnonymous:
+        this.#kernelServiceManager.registerAnonymousKernelObject.bind(
+          this.#kernelServiceManager,
+        ),
+      releaseAnonymous:
+        this.#kernelServiceManager.releaseAnonymousKernelObject.bind(
+          this.#kernelServiceManager,
+        ),
+    });
+    this.#hostReleasers.push(releaseAll);
+    return host;
+  }
+
+  /**
+   * Release every object a kernel service's host still hosts, within the
+   * caller's crank. After a wipe the store issues the same krefs again, and a
+   * release left for later would take whatever object one then names.
+   */
+  #releaseHostedObjects(): void {
+    for (const releaseAll of this.#hostReleasers) {
+      releaseAll();
+    }
   }
 
   /**
@@ -980,6 +1040,7 @@ export class Kernel {
    */
   async clearStorage(): Promise<void> {
     await this.#kernelQueue.enqueueInbox('clearStorage', () => {
+      this.#releaseHostedObjects();
       this.#kernelStore.clear();
       // A cleared store is a new incarnation, named here in the same crank.
       this.#kernelStore.provideIncarnationId();
@@ -1224,6 +1285,7 @@ export class Kernel {
       if (this.#ioManager) {
         await this.#ioManager.destroyAllChannels();
       }
+      this.#releaseHostedObjects();
       await this.#vatManager.terminateAllVats();
       this.#subclusterManager.clearSystemSubclusters();
       this.#resetKernelState();
