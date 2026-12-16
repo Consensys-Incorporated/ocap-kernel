@@ -28,10 +28,11 @@ export type KernelFacetSource = Pick<
 >;
 
 /**
- * The kernel facet interface, as a vat calls it.
+ * The kernel facet interface.
  *
  * This is the interface provided as a vatpower to the bootstrap vat of a
- * system vat. It enables privileged kernel operations.
+ * system vat, and as the bootstrap object of the kernel's CapTP endpoint. It
+ * enables privileged kernel operations.
  */
 export type KernelFacet = KernelFacetSource & {
   /**
@@ -46,37 +47,60 @@ type WithCaller<Method> = Method extends (...args: infer Args) => infer Result
   ? (caller: Caller, ...args: Args) => Result
   : never;
 
-/** The kernel facet as the kernel calls it, with the caller ahead of the arguments. */
-export type KernelFacetAsCalled = {
+/**
+ * The kernel facet as a kernel service, registered `withCaller`: each method
+ * takes the calling vat, as the kernel names it, ahead of the arguments the
+ * vat passed.
+ */
+export type KernelFacetService = {
   [Name in keyof KernelFacet]: WithCaller<KernelFacet[Name]>;
 };
 
 /**
  * Creates a kernel facet exo that provides privileged kernel operations.
  *
- * Registered `withCaller`, so each method takes the calling vat, as the
- * kernel names it, ahead of the arguments the vat passed. A `queueMessage`
- * is recorded as sent by that vat; the rest ignore it.
+ * Binds each delegated method to the kernel instance so that private field
+ * access works correctly when the methods are called through the exo.
  *
  * @param kernel - The kernel instance to bind methods from.
  * @returns The kernel facet exo.
  */
-export function makeKernelFacet(
-  kernel: KernelFacetSource,
-): KernelFacetAsCalled {
+export function makeKernelFacet(kernel: KernelFacetSource): KernelFacet {
   const bound: Record<string, unknown> = {};
   for (const name of kernelFacetMethodNames) {
-    const method = kernel[name].bind(kernel) as (...args: unknown[]) => unknown;
-    bound[name] = (_caller: Caller, ...args: unknown[]) => method(...args);
+    bound[name] = kernel[name].bind(kernel);
   }
-  bound.queueMessage = async (
+  return makeDefaultExo('kernelFacet', {
+    ...bound,
+    ping: () => 'pong' as const,
+  }) as unknown as KernelFacet;
+}
+
+/**
+ * Creates the kernel facet as a kernel service for system vats. A
+ * `queueMessage` is recorded as sent by the calling vat; the other methods
+ * ignore the caller.
+ *
+ * @param kernel - The kernel instance to bind methods from.
+ * @returns The service exo.
+ */
+export function makeKernelFacetService(
+  kernel: KernelFacetSource,
+): KernelFacetService {
+  const facet = makeKernelFacet(kernel) as unknown as Record<
+    string,
+    (...args: unknown[]) => unknown
+  >;
+  const called: Record<string, (...args: never[]) => unknown> = {};
+  for (const name of [...kernelFacetMethodNames, 'ping']) {
+    called[name] = (_caller: Caller, ...args: unknown[]) =>
+      facet[name]?.(...args);
+  }
+  called.queueMessage = async (
     { caller }: Caller,
     target: KRef,
     method: string,
     args: unknown[],
   ) => kernel.queueMessage(target, method, args, { sender: caller });
-  return makeDefaultExo('kernelFacet', {
-    ...bound,
-    ping: (_caller: Caller) => 'pong' as const,
-  }) as unknown as KernelFacetAsCalled;
+  return makeDefaultExo('kernelFacet', called) as unknown as KernelFacetService;
 }
