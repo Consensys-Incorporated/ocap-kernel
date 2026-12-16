@@ -134,7 +134,9 @@ export class VatSyscall {
 
   /**
    * What a send or resolution carries as its cause and trace. During a
-   * delivery to the vat: that delivery's crank, and its trace by default.
+   * delivery to the vat: that delivery's crank, and its trace by default; a
+   * delivery at boot, before the run loop opens cranks, is charged to none,
+   * as the number the store holds is the last crank of the previous run.
    * Between deliveries, when the supervisor says which crank's delivery
    * scheduled the callback it came from: that crank, on the supervisor's
    * word, and the delivery's trace, one hop on, where the kernel recorded
@@ -148,7 +150,7 @@ export class VatSyscall {
     cause: Cause;
     trace?: TraceContext | null;
   } {
-    if (this.delivering) {
+    if (this.delivering && this.#kernelStore.isInCrank()) {
       return { cause: this.#kernelStore.getCrankNumber() };
     }
     if (

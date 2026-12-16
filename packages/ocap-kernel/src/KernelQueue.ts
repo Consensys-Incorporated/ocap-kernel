@@ -769,10 +769,11 @@ export class KernelQueue {
    * @param method - The method to be invoked.
    * @param args - Message arguments.
    * @param options - Options bag.
+   * @param options.sender - Who is recorded as sending it: the kernel, unless
+   * a system vat is calling through the kernel facet.
    * @param options.attribution - What the host says about the act, if anything.
    * @param options.trace - Whether to trace what the message causes, and how
    * far.
-   *
    * @returns a promise for the (CapData encoded) result of the message
    * invocation, with the `kpid` to pass to `releaseResult` if it carries
    * slots. It rejects with `OBJECT_DELETED` if the kernel does not have
@@ -784,9 +785,11 @@ export class KernelQueue {
     method: string,
     args: unknown[],
     {
+      sender = 'kernel',
       attribution,
       trace,
     }: {
+      sender?: Sender;
       attribution?: Attribution | undefined;
       trace?: TraceOptions | undefined;
     } = {},
@@ -806,6 +809,7 @@ export class KernelQueue {
         attribution,
         trace,
         subscription: { resolve, reject },
+        sender,
       });
       return { value: undefined };
     }).catch(reject);
@@ -839,6 +843,7 @@ export class KernelQueue {
       target,
       methargs: kser([method, args]),
       subscription: { resolve, reject },
+      sender: 'kernel',
     });
     return { answer: promise };
   }
@@ -850,6 +855,7 @@ export class KernelQueue {
    * @param message.target - The object to which the message is directed.
    * @param message.methargs - The method and arguments, serialized.
    * @param message.subscription - How to answer the caller.
+   * @param message.sender - Who is recorded as sending it.
    * @param message.attribution - What the host said about the act, if
    * anything.
    * @param message.trace - Whether to trace what the message causes, and how
@@ -860,12 +866,14 @@ export class KernelQueue {
     methargs,
     subscription,
     attribution,
+    sender,
     trace,
   }: {
     target: KRef;
     methargs: CapData<KRef>;
     subscription: Subscription;
     attribution?: Attribution | undefined;
+    sender: Sender;
     trace?: TraceOptions | undefined;
   }): void {
     // Checked first, so that a missing kref rejects the answer with
@@ -890,7 +898,7 @@ export class KernelQueue {
       target,
       { methargs, result },
       {
-        sender: 'kernel',
+        sender,
         attribution,
         trace: trace === undefined ? null : startTrace(trace),
       },
@@ -1280,6 +1288,8 @@ export class KernelQueue {
    * @param options.trace - The trace the resolutions carry on: given for ones
    * from a peer, null if those carried none. Defaults to the open crank's
    * trace, one hop on.
+   * @param options.resolver - Who the resolution is recorded as from, when
+   * it carries on another's: the endpoint doing the resolving by default.
    */
   resolvePromises(
     endpointId: EndpointId | 'kernel' | undefined,
@@ -1287,7 +1297,12 @@ export class KernelQueue {
     {
       immediate = true,
       trace = this.#inheritedTrace(),
-    }: { immediate?: boolean; trace?: TraceContext | null } = {},
+      resolver = endpointId ?? 'kernel',
+    }: {
+      immediate?: boolean;
+      trace?: TraceContext | null;
+      resolver?: Sender;
+    } = {},
   ): void {
     for (const resolution of resolutions) {
       const [kpid, rejected, data] = resolution;
@@ -1322,7 +1337,7 @@ export class KernelQueue {
         kpid,
         rejected,
         value: data,
-        resolver: endpointId ?? 'kernel',
+        resolver,
         ...(trace === null ? {} : { trace }),
       });
 
@@ -1354,6 +1369,18 @@ export class KernelQueue {
       }
 
       if (this.subscriptions.has(kpid)) {
+        for (const slot of new Set(data.slots ?? [])) {
+          if (this.#kernelStore.isTracked(slot)) {
+            this.#kernelStore.recordConveyance({
+              kref: slot,
+              sender: resolver,
+              to: 'kernel',
+              via: 'notify',
+              carrier: kpid,
+              ...(trace === null ? {} : { trace }),
+            });
+          }
+        }
         if (this.#kernelStore.isInCrank()) {
           this.#resolvedWithKernelSubscription.push(resolution);
         } else {

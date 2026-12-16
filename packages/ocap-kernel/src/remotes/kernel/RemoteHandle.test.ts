@@ -1271,6 +1271,31 @@ describe('RemoteHandle', () => {
     ).toBe(replyRRef);
   });
 
+  it('records the conveyance of a tracked object a redeemURL request redeems', async () => {
+    const remote = makeRemote();
+    const kref = mockKernelStore.initKernelObject(asVatId('v1'));
+    mockKernelStore.trackObject(kref, asVatId('v1'));
+    vi.spyOn(mockRemoteComms, 'redeemLocalOcapURL').mockResolvedValue(kref);
+    mockKernelStore.initEndpoint(remote.remoteId);
+
+    await receiveAndRunCrank(
+      remote,
+      JSON.stringify({ seq: 1, method: 'redeemURL', params: ['url', 'key'] }),
+    );
+
+    expect(
+      mockKernelStore.getAccountabilityRecords({ kind: 'conveyance' }),
+    ).toStrictEqual([
+      expect.objectContaining({
+        kref,
+        sender: null,
+        to: remote.remoteId,
+        via: 'ocap-url',
+        carrier: null,
+      }),
+    ]);
+  });
+
   it('takes delivery of redeemURL request with error', async () => {
     const remote = makeRemote();
     const mockOcapURL = 'invalid-url';

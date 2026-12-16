@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** Bump `ses` from `^2.3.0` to `^2.4.0`, so `endoify` makes `URL` and `URLSearchParams` available in compartments the caller creates and freezes their prototypes, and a compartment's `evaluate` rejects source containing `import.` outside a trailing `//# sourceURL=` or `//# sourceMappingURL=` comment ([#1390](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1390))
+
 ## [0.6.0]
 
 ### Changed
