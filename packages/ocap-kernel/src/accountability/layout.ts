@@ -1,3 +1,4 @@
+// Read by the UI outside SES too, so rows are frozen, not hardened.
 import type { AccountabilityRecord } from './types.ts';
 import type { Cause } from '../types.ts';
 
@@ -24,7 +25,6 @@ export const describeCause = (cause: Cause): string => {
   }
   return `crank ${cause.crankNumber}, on ${cause.witness}' word`;
 };
-harden(describeCause);
 
 /**
  * Lay a record out as a row, as the Accountability tab and the command line
@@ -36,14 +36,14 @@ harden(describeCause);
 export const recordRow = (record: AccountabilityRecord): RecordRow => {
   switch (record.kind) {
     case 'introduction':
-      return harden({
+      return Object.freeze({
         object: record.kref,
         from: record.sender ?? '',
         to: record.endpoint,
         detail: `via ${record.via}`,
       });
     case 'delivery':
-      return harden({
+      return Object.freeze({
         object: record.target,
         from: record.sender,
         to: record.targetEndpoint,
@@ -53,7 +53,7 @@ export const recordRow = (record: AccountabilityRecord): RecordRow => {
         ].join('; '),
       });
     case 'conveyance':
-      return harden({
+      return Object.freeze({
         object: record.kref,
         from: record.sender ?? '',
         to: record.to,
@@ -63,31 +63,30 @@ export const recordRow = (record: AccountabilityRecord): RecordRow => {
             : `via ${record.via}, in ${record.carrier}`,
       });
     case 'resolution':
-      return harden({
+      return Object.freeze({
         object: record.kpid,
         from: record.sender,
         to: record.endpoint,
         detail: record.rejected ? 'rejected' : 'fulfilled',
       });
     case 'incorporation':
-      return harden({
+      return Object.freeze({
         object: record.kref,
         from: '',
         to: record.endpoint,
         detail: `into ${record.objectKref ?? record.object}`,
       });
     case 'exercise':
-      return harden({
+      return Object.freeze({
         object: record.kref,
         from: '',
         to: record.endpoint,
         detail: `${record.method}, in ${describeCause(record.cause)}`,
       });
     default:
-      return harden({ object: '', from: '', to: '', detail: '' });
+      return Object.freeze({ object: '', from: '', to: '', detail: '' });
   }
 };
-harden(recordRow);
 
 /**
  * Name the trace a record is on, with how far along it the record is.
@@ -99,11 +98,10 @@ export const recordTrace = (
   record: AccountabilityRecord,
 ): { id: string; label: string } | undefined => {
   if ('traceId' in record && record.traceId !== undefined) {
-    return harden({
+    return Object.freeze({
       id: record.traceId,
       label: `${record.traceId} (${record.hop ?? '?'}/${record.hopLimit ?? '?'})`,
     });
   }
   return undefined;
 };
-harden(recordTrace);

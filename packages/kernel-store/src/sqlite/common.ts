@@ -225,6 +225,29 @@ export function buildAccountabilityRecordsQuery(
 }
 
 /**
+ * Build the query counting the records a filter describes.
+ *
+ * @param filter - The filter.
+ * @returns The query, whose one row has a `count`.
+ */
+export function buildAccountabilityRecordsCount(
+  filter: AccountabilityRecordFilter,
+): BoundStatement {
+  const { sql: where, params } = buildAccountabilityRecordsWhere(filter);
+  assertLimit(filter.limit);
+  if (filter.limit === undefined) {
+    return {
+      sql: `SELECT COUNT(*) AS count FROM accountability_records${where}`,
+      params,
+    };
+  }
+  return {
+    sql: `SELECT COUNT(*) AS count FROM (SELECT seq FROM accountability_records${where} ORDER BY seq LIMIT ?)`,
+    params: [...params, filter.limit],
+  };
+}
+
+/**
  * Build the statement deleting the records a filter describes.
  *
  * @param filter - The filter.
