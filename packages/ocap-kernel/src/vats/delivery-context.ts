@@ -14,6 +14,9 @@ const READS: Set<string | symbol> = new Set(['read']);
 /** The iterator methods that read from the body. */
 const STEPS: Set<string | symbol> = new Set(['next', 'return', 'throw']);
 
+/** The stream methods that read the whole body into a sink. */
+const PIPES: Set<string | symbol> = new Set(['pipeTo']);
+
 /**
  * The crank a vat's work is charged to, kept by the supervisor so that a
  * callback the vat schedules during a delivery runs as that delivery's
@@ -161,15 +164,21 @@ export class DeliveryContext {
     response: Response,
     crankNumber: number | undefined,
   ): Response {
+    // One body, so that it is the same stream each time it is asked for.
+    let body: ReadableStream<Uint8Array> | null | undefined;
     return new Proxy(response, {
       get: (target, property) => {
         if (property === 'clone') {
           return () => this.#chargingResponse(target.clone(), crankNumber);
         }
         if (property === 'body') {
-          return target.body === null
-            ? null
-            : this.#chargingStream(target.body, crankNumber);
+          if (body === undefined) {
+            body =
+              target.body === null
+                ? null
+                : this.#chargingStream(target.body, crankNumber);
+          }
+          return body;
         }
         return this.#bound(target, property, crankNumber, BODY_READS);
       },
@@ -215,7 +224,18 @@ export class DeliveryContext {
               .tee()
               .map((branch) => this.#chargingStream(branch, crankNumber));
         }
-        return this.#bound(target, property, crankNumber);
+        if (property === 'pipeThrough') {
+          return (...args: unknown[]) =>
+            this.#chargingStream(
+              (
+                target.pipeThrough as (
+                  ...rest: unknown[]
+                ) => ReadableStream<Uint8Array>
+              )(...args),
+              crankNumber,
+            );
+        }
+        return this.#bound(target, property, crankNumber, PIPES);
       },
     });
   }
