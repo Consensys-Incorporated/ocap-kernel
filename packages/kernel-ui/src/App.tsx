@@ -6,6 +6,7 @@ import {
 import type { NonEmptyArray } from '@metamask/utils';
 import { useState } from 'react';
 
+import { AccountabilityRecords } from './components/AccountabilityRecords.tsx';
 import { ControlPanel } from './components/ControlPanel.tsx';
 import { DatabaseInspector } from './components/DatabaseInspector.tsx';
 import { MessagePanel } from './components/MessagePanel.tsx';
@@ -40,6 +41,11 @@ const tabs: NonEmptyArray<{
     label: 'Remote Comms',
     value: 'remote-comms',
     component: <RemoteComms />,
+  },
+  {
+    label: 'Accountability',
+    value: 'accountability',
+    component: <AccountabilityRecords />,
   },
 ];
 

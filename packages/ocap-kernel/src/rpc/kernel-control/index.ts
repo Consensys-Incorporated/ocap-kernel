@@ -7,6 +7,10 @@ import {
   executeDBQueryHandler,
   executeDBQuerySpec,
 } from './execute-db-query.ts';
+import {
+  getAccountabilityRecordsHandler,
+  getAccountabilityRecordsSpec,
+} from './get-accountability-records.ts';
 import { getStatusHandler, getStatusSpec } from './get-status.ts';
 import {
   initRemoteCommsHandler,
@@ -44,6 +48,7 @@ import { terminateVatHandler, terminateVatSpec } from './terminate-vat.ts';
 export const rpcHandlers = {
   clearState: clearStateHandler,
   executeDBQuery: executeDBQueryHandler,
+  getAccountabilityRecords: getAccountabilityRecordsHandler,
   getStatus: getStatusHandler,
   initRemoteComms: initRemoteCommsHandler,
   issueOcapURL: issueOcapURLHandler,
@@ -63,6 +68,7 @@ export const rpcHandlers = {
 } as {
   clearState: typeof clearStateHandler;
   executeDBQuery: typeof executeDBQueryHandler;
+  getAccountabilityRecords: typeof getAccountabilityRecordsHandler;
   getStatus: typeof getStatusHandler;
   initRemoteComms: typeof initRemoteCommsHandler;
   issueOcapURL: typeof issueOcapURLHandler;
@@ -87,6 +93,7 @@ export const rpcHandlers = {
 export const rpcMethodSpecs = {
   clearState: clearStateSpec,
   executeDBQuery: executeDBQuerySpec,
+  getAccountabilityRecords: getAccountabilityRecordsSpec,
   getStatus: getStatusSpec,
   initRemoteComms: initRemoteCommsSpec,
   issueOcapURL: issueOcapURLSpec,
@@ -106,6 +113,7 @@ export const rpcMethodSpecs = {
 } as {
   clearState: typeof clearStateSpec;
   executeDBQuery: typeof executeDBQuerySpec;
+  getAccountabilityRecords: typeof getAccountabilityRecordsSpec;
   getStatus: typeof getStatusSpec;
   initRemoteComms: typeof initRemoteCommsSpec;
   issueOcapURL: typeof issueOcapURLSpec;

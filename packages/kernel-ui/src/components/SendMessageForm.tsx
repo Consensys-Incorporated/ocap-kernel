@@ -14,6 +14,7 @@ import type { KRef } from '@consensys/ocap-kernel';
 import type { Json } from '@metamask/utils';
 import { useState, useMemo } from 'react';
 
+import { Select } from './shared/Select.tsx';
 import { usePanelContext } from '../context/PanelContext.tsx';
 import { useRegistry } from '../hooks/useRegistry.ts';
 
@@ -119,7 +120,7 @@ export const SendMessageForm: React.FC = () => {
           >
             Target:
           </label>
-          <select
+          <Select
             id="message-target"
             value={target ?? ''}
             onChange={(event) => {
@@ -127,7 +128,6 @@ export const SendMessageForm: React.FC = () => {
               setTarget(isKRef(value) ? value : null);
             }}
             data-testid="message-target"
-            className={`${inputStyle} cursor-pointer`}
           >
             <option value="" disabled>
               Select target
@@ -137,7 +137,7 @@ export const SendMessageForm: React.FC = () => {
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </Box>
         <Box className="flex flex-col flex-1">
           <label
