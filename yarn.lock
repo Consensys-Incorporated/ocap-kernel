@@ -586,7 +586,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     tsx: "npm:^4.20.6"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
@@ -623,7 +623,7 @@ __metadata:
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
     serve-handler: "npm:^6.1.6"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -646,7 +646,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -668,7 +668,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -701,7 +701,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -724,7 +724,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -764,7 +764,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -786,7 +786,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -866,7 +866,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     setimmediate: "npm:^1.0.5"
     typescript: "npm:~7.0.2"
     vitest: "npm:^4.1.3"
@@ -900,7 +900,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -923,7 +923,7 @@ __metadata:
     "@consensys/streams": "workspace:^"
     "@endo/errors": "npm:^1.3.1"
     "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/marshal": "npm:^1.10.0"
+    "@endo/marshal": "npm:^1.11.0"
     "@endo/pass-style": "npm:^1.8.2"
     "@endo/promise-kit": "npm:^1.2.1"
     "@libp2p/bootstrap": "npm:12.0.15"
@@ -950,7 +950,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     uint8arrays: "npm:^5.1.0"
     vite: "npm:^8.3.3"
@@ -972,7 +972,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -997,7 +997,7 @@ __metadata:
     oxlint: "npm:1.89.0"
     playwright: "npm:^1.64.1"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -1285,10 +1285,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@endo/immutable-arraybuffer@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@endo/immutable-arraybuffer@npm:2.0.0"
-  checksum: 10/c5d8be59a61d858f6cadd86e09486d8bf49c5b2699e5e03de1c7f9eba0880b774f39e09d0241b27ad45c9c5a45e77c8e66a3ee29a1c96796c53cbfbfd8e8d65f
+"@endo/immutable-arraybuffer@npm:^2.0.1":
+  version: 2.0.1
+  resolution: "@endo/immutable-arraybuffer@npm:2.0.1"
+  checksum: 10/2cc67b3d7acf1546d852b974f664fcb0ebcad22b67e68cc3e78bd36c91090dcbab5cc9761705e435eabb8226c36f9633e8f68ef7cd82093519737fcf497d01af
   languageName: node
   linkType: hard
 
@@ -1314,18 +1314,28 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@endo/marshal@npm:^1.10.0, @endo/marshal@npm:^1.8.0, @endo/marshal@npm:^1.9.0":
-  version: 1.10.0
-  resolution: "@endo/marshal@npm:1.10.0"
+"@endo/marshal@npm:^1.10.0, @endo/marshal@npm:^1.11.0, @endo/marshal@npm:^1.8.0, @endo/marshal@npm:^1.9.0":
+  version: 1.11.0
+  resolution: "@endo/marshal@npm:1.11.0"
   dependencies:
     "@endo/common": "npm:^1.4.0"
     "@endo/env-options": "npm:^1.1.11"
     "@endo/errors": "npm:^1.3.1"
     "@endo/eventual-send": "npm:^1.5.0"
     "@endo/harden": "npm:^1.1.0"
+    "@endo/memoize": "npm:^1.2.1"
     "@endo/nat": "npm:^5.2.0"
-    "@endo/pass-style": "npm:^1.8.0"
-  checksum: 10/39bdd38909d5b0b37446f07391f952e31fd0ca3b2466cacc46c5de42b5e56ee607bfdd6f4a174138479e61c06159ee67e6bef3dd2dc52a80d92f0eee662d1875
+    "@endo/pass-style": "npm:^2.0.1"
+  checksum: 10/f39139fd6756705842937b6fb6d1d4f62d34e696da487cbdca9b190c92f6b962a42ccdf6b44049695a4c4a6517e42cff8b36a6c629b3b3c88028741e1cec26bc
+  languageName: node
+  linkType: hard
+
+"@endo/memoize@npm:^1.2.1":
+  version: 1.2.1
+  resolution: "@endo/memoize@npm:1.2.1"
+  dependencies:
+    "@endo/harden": "npm:^1.1.0"
+  checksum: 10/9c4029f43f4d0e35343493dc74f32e788db869ef23f98f3205382d752350abf6db68631b3d7644a407c432f7803c4157608ddd4cdcf9ebe829da6cf2a68c2521
   languageName: node
   linkType: hard
 
@@ -1360,6 +1370,20 @@ __metadata:
     "@endo/harden": "npm:^1.1.0"
     "@endo/promise-kit": "npm:^1.2.1"
   checksum: 10/c8018aa394e482ec703439e7a975551d54eec5bdf4ab46925aa0bbc35c7ba5cd301e2ed5f69d6e232697ee81bf5076c9d1cde62b3d0412ae6247aaaad792d11d
+  languageName: node
+  linkType: hard
+
+"@endo/pass-style@npm:^2.0.1":
+  version: 2.0.1
+  resolution: "@endo/pass-style@npm:2.0.1"
+  dependencies:
+    "@endo/common": "npm:^1.4.0"
+    "@endo/env-options": "npm:^1.1.11"
+    "@endo/errors": "npm:^1.3.1"
+    "@endo/eventual-send": "npm:^1.5.0"
+    "@endo/harden": "npm:^1.1.0"
+    "@endo/promise-kit": "npm:^1.2.1"
+  checksum: 10/f798774e589ed532c878daaf1e691a9cd3c6bed1189bcf92bfd4093702692fb9e9670842724f0dbd1419db9d5de928e06a60a767dbad979709d7e69f3135952b
   languageName: node
   linkType: hard
 
@@ -3546,7 +3570,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     tsx: "npm:^4.20.6"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
@@ -3573,7 +3597,7 @@ __metadata:
     oxlint: "npm:1.89.0"
     partial-json: "npm:^0.1.7"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -3596,7 +3620,7 @@ __metadata:
     "@consensys/ocap-kernel": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
     "@endo/exo": "npm:^1.7.0"
-    "@endo/marshal": "npm:^1.10.0"
+    "@endo/marshal": "npm:^1.11.0"
     "@endo/patterns": "npm:^1.9.1"
     "@endo/promise-kit": "npm:^1.2.1"
     "@libp2p/crypto": "npm:5.1.23"
@@ -3738,7 +3762,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     rimraf: "npm:^6.0.1"
     semver: "npm:^7.7.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     tsx: "npm:^4.20.6"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
@@ -3752,9 +3776,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ocap/remote-iterables@workspace:packages/remote-iterables"
   dependencies:
+    "@consensys/kernel-utils": "workspace:^"
     "@endo/eventual-send": "npm:^1.5.0"
-    "@endo/exo": "npm:^1.7.0"
-    "@endo/patterns": "npm:^1.9.1"
     "@endo/promise-kit": "npm:^1.2.1"
     "@endo/stream": "npm:^1.3.1"
     "@metamask/auto-changelog": "npm:^7.0.1"
@@ -3779,7 +3802,7 @@ __metadata:
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
     rimraf: "npm:^6.0.1"
-    ses: "npm:^2.3.0"
+    ses: "npm:^2.4.0"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.3.3"
     vitest: "npm:^4.1.3"
@@ -6799,10 +6822,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"css-what@npm:^6.1.0":
-  version: 6.1.0
-  resolution: "css-what@npm:6.1.0"
-  checksum: 10/c67a3a2d0d81843af87f8bf0a4d0845b0f952377714abbb2884e48942409d57a2110eabee003609d02ee487b054614bdfcfc59ee265728ff105bd5aa221c1d0e
+"css-what@npm:^8.1.0":
+  version: 8.1.0
+  resolution: "css-what@npm:8.1.0"
+  checksum: 10/fd80af2ba90e3cb90d2d258c1a54565c4a6c627d652a9834adcee4bbc895bdd9b9cc68b5b640d4e06a5c8f01235fc78e23e35408266ea7b9e76063d1ddae8d10
   languageName: node
   linkType: hard
 
@@ -11493,14 +11516,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ses@npm:^2.0.0, ses@npm:^2.3.0":
-  version: 2.3.0
-  resolution: "ses@npm:2.3.0"
+"ses@npm:^2.0.0, ses@npm:^2.3.0, ses@npm:^2.4.0":
+  version: 2.4.0
+  resolution: "ses@npm:2.4.0"
   dependencies:
     "@endo/cache-map": "npm:^1.1.0"
     "@endo/env-options": "npm:^1.1.11"
-    "@endo/immutable-arraybuffer": "npm:^2.0.0"
-  checksum: 10/67fd3dcf5171ea64edd83e66b9f2eb4904ba56177f5f3c6beea32762cf46ea1db188a42691b1a6f747bef21b63ba30916b117feaa2f12e1e9d56636c04926297
+    "@endo/immutable-arraybuffer": "npm:^2.0.1"
+  checksum: 10/7722fa86486e2a25243973cd936c3f16aaa18b7613a3a2918eeba466d19ec90d21545b14e0c2cf9b0ba55d3f94b034d3c46f72f870813657f7dbfc7788b3fefb
   languageName: node
   linkType: hard
 

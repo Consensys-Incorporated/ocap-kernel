@@ -144,7 +144,7 @@ describe('isVatConfig', () => {
       name: 'with http platform config',
       config: {
         bundleSpec: 'bundle.js',
-        globals: ['URL', 'Request', 'Headers', 'Response'],
+        globals: ['Request', 'Headers', 'Response'],
         platformConfig: {
           http: { allow: [{ host: 'api.github.com' }] },
         },

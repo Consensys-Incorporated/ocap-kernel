@@ -215,7 +215,7 @@ Network access is not a global. A vat is granted the `http` platform capability 
   "vats": {
     "alice": {
       "bundleSpec": "http://localhost:3000/sample-vat.bundle",
-      "globals": ["URL", "Request", "Headers", "Response"],
+      "globals": ["Request", "Headers", "Response"],
       "platformConfig": {
         "http": { "allow": [{ "host": "api.example.com" }] }
       }

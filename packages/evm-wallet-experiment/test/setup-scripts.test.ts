@@ -109,7 +109,7 @@ describe('setup scripts match canonical cluster config', () => {
     const providerBlock = /provider: \{[\s\S]*?^\s{8}\},/mu.exec(scriptText);
     expect(providerBlock).not.toBeNull();
     expect(providerBlock![0]).toContain(
-      "globals: ['URL', 'Request', 'Headers', 'Response']",
+      "globals: ['Request', 'Headers', 'Response']",
     );
     expect(providerBlock![0]).toContain(
       'platformConfig: { http: { allow: hosts.map((host) => ({ host })) } }',
