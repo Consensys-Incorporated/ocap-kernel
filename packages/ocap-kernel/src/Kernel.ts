@@ -9,8 +9,8 @@ import { assert } from '@metamask/superstruct';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
-import { makeKernelFacet } from './kernel-facet.ts';
-import type { KernelFacetAsCalled } from './kernel-facet.ts';
+import { makeKernelFacet, makeKernelFacetService } from './kernel-facet.ts';
+import type { KernelFacet } from './kernel-facet.ts';
 import { makeKernelObjectHost } from './kernel-object-host.ts';
 import type {
   KernelObjectHost,
@@ -168,6 +168,9 @@ export class Kernel {
 
   /** Manages IO channel lifecycle (optional, requires factory injection) */
   readonly #ioManager: IOManager | undefined;
+
+  /** The kernel facet, once provided. */
+  #kernelFacet: KernelFacet | undefined;
 
   readonly #onRunLoopFailure: OnRunLoopFailure | undefined;
 
@@ -576,24 +579,21 @@ export class Kernel {
   }
 
   /**
-   * Provide the kernel facet, creating and registering it as a kernel service
-   * if it doesn't already exist.
+   * Provide the kernel facet, registering it as a kernel service if it is not
+   * already one.
    *
    * @returns The kernel facet.
    */
-  provideFacet(): KernelFacetAsCalled {
-    const existing = this.#kernelServiceManager.getKernelService('kernelFacet');
-    if (existing) {
-      return existing.service as KernelFacetAsCalled;
+  provideFacet(): KernelFacet {
+    if (!this.#kernelServiceManager.getKernelService('kernelFacet')) {
+      this.#kernelServiceManager.registerKernelServiceObject(
+        'kernelFacet',
+        makeKernelFacetService(this),
+        { systemOnly: true, withCaller: true },
+      );
     }
-
-    const kernelFacet = makeKernelFacet(this);
-    this.#kernelServiceManager.registerKernelServiceObject(
-      'kernelFacet',
-      kernelFacet,
-      { systemOnly: true, withCaller: true },
-    );
-    return kernelFacet;
+    this.#kernelFacet ??= makeKernelFacet(this);
+    return this.#kernelFacet;
   }
 
   /**
