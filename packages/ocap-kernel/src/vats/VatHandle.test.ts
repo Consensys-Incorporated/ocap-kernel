@@ -496,65 +496,79 @@ describe('VatHandle', () => {
       ]);
     });
 
-    it('records a tracked object the start delivery wrote into durable state', async () => {
-      sendVatCommandMock.mockRestore();
-      const kdb = await makeSQLKernelDatabase({ dbFilename: ':memory:' });
-      const kernelStore = makeKernelStore(kdb);
-      kernelStore.initEndpoint(asVatId('v0'));
-      const kref = kernelStore.initKernelObject(asVatId('v1'));
-      const vref = kernelStore.translateRefKtoE(asVatId('v0'), kref, true);
-      kernelStore.trackObject(kref, asVatId('v1'));
-      const holder: {
-        stream?: TestDuplexStream<JsonRpcMessage, JsonRpcMessage>;
-      } = {};
-      const vatStream = await TestDuplexStream.make<
-        JsonRpcMessage,
-        JsonRpcMessage
-      >(
-        () => {
-          setTimeout(() => {
-            holder.stream
-              ?.receiveInput({
-                jsonrpc: '2.0',
-                id: 'v0:1',
-                result: [
-                  [
+    it.each([
+      ['in a crank', true, 1],
+      ['at boot, outside any crank', false, 0],
+    ])(
+      'records a tracked object the start delivery wrote into durable state %s',
+      async (_when, inCrank, recorded) => {
+        sendVatCommandMock.mockRestore();
+        const kdb = await makeSQLKernelDatabase({ dbFilename: ':memory:' });
+        const kernelStore = makeKernelStore(kdb);
+        kernelStore.initEndpoint(asVatId('v0'));
+        const kref = kernelStore.initKernelObject(asVatId('v1'));
+        const vref = kernelStore.translateRefKtoE(asVatId('v0'), kref, true);
+        kernelStore.trackObject(kref, asVatId('v1'));
+        const holder: {
+          stream?: TestDuplexStream<JsonRpcMessage, JsonRpcMessage>;
+        } = {};
+        const vatStream = await TestDuplexStream.make<
+          JsonRpcMessage,
+          JsonRpcMessage
+        >(
+          () => {
+            setTimeout(() => {
+              holder.stream
+                ?.receiveInput({
+                  jsonrpc: '2.0',
+                  id: 'v0:1',
+                  result: [
                     [
                       [
-                        'vom.o+d6/1',
-                        JSON.stringify({
-                          held: { body: '#"$0"', slots: [vref] },
-                        }),
+                        [
+                          'vom.o+d6/1',
+                          JSON.stringify({
+                            held: { body: '#"$0"', slots: [vref] },
+                          }),
+                        ],
                       ],
+                      [],
                     ],
-                    [],
+                    null,
+                    'sha256:00',
                   ],
-                  null,
-                  'sha256:00',
-                ],
-              })
-              .catch(() => undefined);
-          }, 0);
-        },
-        { validateInput: isJsonRpcMessage },
-      );
-      holder.stream = vatStream;
+                })
+                .catch(() => undefined);
+            }, 0);
+          },
+          { validateInput: isJsonRpcMessage },
+        );
+        holder.stream = vatStream;
 
-      await VatHandle.make({
-        kernelQueue: null as unknown as KernelQueue,
-        kernelStore,
-        vatId: asVatId('v0'),
-        vatConfig: { sourceSpec: 'not-really-there.js' },
-        vatStream,
-        onStreamFailure: () => undefined,
-      });
+        if (inCrank) {
+          kernelStore.startCrank();
+        }
+        await VatHandle.make({
+          kernelQueue: null as unknown as KernelQueue,
+          kernelStore,
+          vatId: asVatId('v0'),
+          vatConfig: { sourceSpec: 'not-really-there.js' },
+          vatStream,
+          onStreamFailure: () => undefined,
+        });
+        if (inCrank) {
+          kernelStore.endCrank();
+        }
 
-      expect(
-        kernelStore.getAccountabilityRecords({ kind: 'incorporation' }),
-      ).toStrictEqual([
-        expect.objectContaining({ kref, endpoint: 'v0', object: 'o+d6/1' }),
-      ]);
-    });
+        expect(
+          kernelStore.getAccountabilityRecords({ kind: 'incorporation' }),
+        ).toStrictEqual(
+          Array.from({ length: recorded }, () =>
+            expect.objectContaining({ kref, endpoint: 'v0', object: 'o+d6/1' }),
+          ),
+        );
+      },
+    );
 
     it('terminates a vat whose worker answers a delivery with an error', async () => {
       const { vat, stream } = await makeVat();
