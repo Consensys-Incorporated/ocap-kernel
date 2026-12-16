@@ -911,6 +911,7 @@ describe('RemoteHandle', () => {
           sender: asVatId('v2'),
           cause: 1,
           method: 'poke',
+          recordArgs: false,
           message: { methargs: { body: '', slots: [] } },
           trace: { ...trace, hop: 2 },
         });

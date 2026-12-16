@@ -29,6 +29,10 @@ describe('object-methods', () => {
       kv,
       nextObjectId,
       crankNumber: { get: () => '7' },
+      trackedCount: {
+        get: () => kv.get('trackedCount'),
+        set: (value: string) => kv.set('trackedCount', value),
+      },
     } as StoreContext);
   });
 
@@ -161,6 +165,7 @@ describe('object-methods', () => {
       const koId = objectStore.initKernelObject(v1);
 
       kv.set(`tracked.${koId}`, '{"v1":{}}');
+      kv.set('trackedCount', '1');
       // Object exists before deletion
       expect(kv.get(`${koId}.owner`)).toBeDefined();
       expect(kv.get(`${koId}.refCount`)).toBeDefined();
@@ -174,9 +179,17 @@ describe('object-methods', () => {
       expect(kv.get(`${koId}.refCount`)).toBeUndefined();
       expect(kv.get(`${koId}.created`)).toBeUndefined();
       expect(kv.get(`tracked.${koId}`)).toBeUndefined();
+      expect(kv.get('trackedCount')).toBe('0');
 
       // getOwner should throw
       expect(objectStore.getOwner(koId)).toBeUndefined();
+    });
+
+    it('leaves the tracked count alone for an object nobody tracked', () => {
+      const koId = objectStore.initKernelObject(v1);
+      kv.set('trackedCount', '1');
+      objectStore.deleteKernelObject(koId);
+      expect(kv.get('trackedCount')).toBe('1');
     });
   });
 

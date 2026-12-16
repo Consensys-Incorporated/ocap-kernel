@@ -174,6 +174,8 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     crankNumber: ['crankNumber', '0'],
     /** How many accountability records the table holds */
     accountabilityRecordCount: ['accountabilityRecordCount', '0'],
+    /** How many objects anyone tracks */
+    trackedCount: ['trackedCount', '0'],
     // Garbage collection
     gcActions: ['gcActions', '[]'],
     reapQueue: ['reapQueue', '[]'],
@@ -201,7 +203,15 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     ) as Record<CachedValueField, StoredValue>;
   }
 
-  // A table from before the count was kept is counted once, at open.
+  // A database from before the count was kept has tracked objects it never
+  // counted.
+  if (kv.get(CACHED_VALUES.trackedCount[0]) === undefined) {
+    kv.set(
+      CACHED_VALUES.trackedCount[0],
+      `${[...getPrefixedKeys('tracked.')].length}`,
+    );
+  }
+  // So is a records table.
   if (kv.get(CACHED_VALUES.accountabilityRecordCount[0]) === undefined) {
     kv.set(
       CACHED_VALUES.accountabilityRecordCount[0],

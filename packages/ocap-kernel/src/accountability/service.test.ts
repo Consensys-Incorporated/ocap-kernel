@@ -134,6 +134,7 @@ describe('accountability service', () => {
         sender: holder,
         cause: 2,
         method: 'poke',
+        recordArgs: false,
         message: { methargs: { body: '#["poke",[]]', slots: [] } },
       });
     });
@@ -261,6 +262,7 @@ describe('accountability service', () => {
         sender: holder,
         cause: 2,
         method: 'poke',
+        recordArgs: false,
         message: { methargs: { body: '#["poke",[]]', slots: [] } },
         trace,
       });
@@ -278,6 +280,7 @@ describe('accountability service', () => {
         sender: other,
         cause: 4,
         method: 'poke',
+        recordArgs: false,
         message: { methargs: { body: '#["poke",[]]', slots: [] } },
       });
     });
@@ -311,6 +314,7 @@ describe('accountability service', () => {
           sender: holder,
           cause: 5,
           method: 'poke',
+          recordArgs: true,
           message,
           trace: { ...trace, hop: 2 },
         });
@@ -338,6 +342,7 @@ describe('accountability service', () => {
         sender: holder,
         cause: 2,
         method: 'poke',
+        recordArgs: false,
         message: { methargs: { body: '#["poke",[]]', slots: [] } },
       });
       const [delivery] = kernelStore.getAccountabilityRecords();

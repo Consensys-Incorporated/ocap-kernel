@@ -64,6 +64,9 @@ export function recordIncorporations({
   vatId: VatId;
   sets: VatCheckpoint[0];
 }): void {
+  if (!kernelStore.hasTrackedObjects()) {
+    return;
+  }
   for (const [key, value] of sets) {
     if (!key.startsWith(DURABLE_STATE_PREFIX)) {
       continue;

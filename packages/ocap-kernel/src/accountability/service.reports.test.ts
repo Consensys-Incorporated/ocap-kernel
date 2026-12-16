@@ -50,6 +50,7 @@ describe("the accountability service's reports on a vat's word", () => {
         sender: other,
         cause: 1,
         method: 'poke',
+        recordArgs: false,
         message: { methargs: { body: '', slots: [] } },
         trace: { id: 'trace-1', hop: 1, hopLimit: 8 },
       });
@@ -80,6 +81,7 @@ describe("the accountability service's reports on a vat's word", () => {
         sender: other,
         cause: 1,
         method: 'poke',
+        recordArgs: false,
         message: { methargs: { body: '', slots: [] } },
         trace: { id: 'trace-1', hop: 1, hopLimit: 8 },
       });

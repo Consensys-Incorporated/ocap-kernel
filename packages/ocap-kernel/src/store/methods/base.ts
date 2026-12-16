@@ -1,7 +1,28 @@
 import type { KVStore } from '@consensys/kernel-store';
 
 import type { EndpointId, KRef, Ref } from '../../types.ts';
-import type { StoredQueue, StoredValue } from '../types.ts';
+import type { StoreContext, StoredQueue, StoredValue } from '../types.ts';
+
+/**
+ * Check whether anyone tracks anything. Kept as a count so that a kernel
+ * in which nothing is tracked skips the lookup per slot and per state write.
+ *
+ * @param ctx - The store context.
+ * @returns True if something is tracked.
+ */
+export function hasTrackedObjects(ctx: StoreContext): boolean {
+  return Number(ctx.trackedCount.get()) > 0;
+}
+
+/**
+ * Note a change in how many objects are tracked.
+ *
+ * @param ctx - The store context.
+ * @param delta - One more, or one fewer if negative.
+ */
+export function adjustTrackedCount(ctx: StoreContext, delta: number): void {
+  ctx.trackedCount.set(`${Number(ctx.trackedCount.get()) + delta}`);
+}
 
 /**
  * Get the base store methods for managing stored values and queues.

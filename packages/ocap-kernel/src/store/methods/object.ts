@@ -1,6 +1,10 @@
 import { Fail } from '@endo/errors';
 
-import { getBaseMethods } from './base.ts';
+import {
+  adjustTrackedCount,
+  getBaseMethods,
+  hasTrackedObjects,
+} from './base.ts';
 import { ROOT_OBJECT_VREF, insistEndpointId } from '../../types.ts';
 import type { EndpointId, KRef, VatId } from '../../types.ts';
 import type { StoreContext } from '../types.ts';
@@ -105,12 +109,15 @@ export function getObjectMethods(ctx: StoreContext) {
     ctx.kv.delete(refCountKey(koId));
     ctx.kv.delete(getRevokedKey(koId));
     ctx.kv.delete(getCreatedKey(koId));
-    const trackers = ctx.kv.get(getTrackedKey(koId));
+    const trackers = hasTrackedObjects(ctx)
+      ? ctx.kv.get(getTrackedKey(koId))
+      : undefined;
     if (trackers !== undefined) {
       for (const tracker of Object.keys(JSON.parse(trackers))) {
         ctx.kv.delete(getTrackerKey(tracker, koId));
       }
       ctx.kv.delete(getTrackedKey(koId));
+      adjustTrackedCount(ctx, -1);
     }
   }
 

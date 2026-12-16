@@ -4,7 +4,11 @@ import type {
 } from '@consensys/kernel-store';
 import { assert } from '@metamask/superstruct';
 
-import { getBaseMethods } from './base.ts';
+import {
+  adjustTrackedCount,
+  getBaseMethods,
+  hasTrackedObjects as hasTrackedObjectsIn,
+} from './base.ts';
 import { getPinMethods } from './pinned.ts';
 import { AccountabilityRecordFilterStruct } from '../../accountability/types.ts';
 import type {
@@ -49,12 +53,24 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
   const { pinObject, unpinObject } = getPinMethods(ctx);
 
   /**
+   * Check whether anyone tracks anything.
+   *
+   * @returns True if something is tracked.
+   */
+  function hasTrackedObjects(): boolean {
+    return hasTrackedObjectsIn(ctx);
+  }
+
+  /**
    * Get who tracks an object.
    *
    * @param kref - The object.
    * @returns The trackers, keyed by endpoint, with what each asked for.
    */
   function getTrackers(kref: KRef): Trackers {
+    if (!hasTrackedObjects()) {
+      return {};
+    }
     const raw = ctx.kv.get(getTrackedKey(kref));
     return raw === undefined ? {} : (JSON.parse(raw) as Trackers);
   }
@@ -66,7 +82,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @returns True if it is tracked.
    */
   function isTracked(kref: KRef): boolean {
-    return ctx.kv.get(getTrackedKey(kref)) !== undefined;
+    return hasTrackedObjects() && ctx.kv.get(getTrackedKey(kref)) !== undefined;
   }
 
   /**
@@ -91,6 +107,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
     const trackers = getTrackers(kref);
     if (Object.keys(trackers).length === 0) {
       pinObject(kref);
+      adjustTrackedCount(ctx, 1);
     }
     trackers[tracker] = options;
     ctx.kv.set(getTrackedKey(kref), JSON.stringify(trackers));
@@ -115,6 +132,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
     if (Object.keys(trackers).length === 0) {
       ctx.kv.delete(getTrackedKey(kref));
       unpinObject(kref);
+      adjustTrackedCount(ctx, -1);
     } else {
       ctx.kv.set(getTrackedKey(kref), JSON.stringify(trackers));
     }
@@ -300,6 +318,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @param options.message - The message.
    * @param options.attribution - What the host said about the act, if anything.
    * @param options.trace - The trace the message carried, if any.
+   * @param options.recordArgs - Whether to keep the arguments.
    */
   function recordDelivery({
     target,
@@ -310,15 +329,14 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
     message,
     attribution,
     trace,
+    recordArgs,
   }: Pick<DeliveryRecord, 'target' | 'targetEndpoint' | 'sender' | 'cause'> & {
     method: string;
     message: KernelMessage;
     attribution?: Attribution | undefined;
     trace?: TraceContext | undefined;
+    recordArgs: boolean;
   }): void {
-    const recordArgs = Object.values(getTrackers(target)).some(
-      (options) => options.recordArgs,
-    );
     appendAccountabilityRecord({
       kind: 'delivery',
       ...traced(trace),
@@ -581,6 +599,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
 
   return {
     getTrackers,
+    hasTrackedObjects,
     isTracked,
     trackObject,
     untrackObject,

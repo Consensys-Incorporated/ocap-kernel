@@ -104,6 +104,7 @@ describe('traceOfDelivery', () => {
       sender: 'kernel',
       cause: 'async',
       method: 'poke',
+      recordArgs: false,
       message: { methargs: { body: '', slots: [] } },
       trace: { id: 'trace-1', hop: 2, hopLimit: 8 },
     });
@@ -137,6 +138,7 @@ describe('traceOfDelivery', () => {
           sender: 'kernel',
           cause: 'async',
           method: 'poke',
+          recordArgs: false,
           message: { methargs: { body: '', slots: [] } },
         }),
     ],
