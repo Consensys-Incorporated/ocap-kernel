@@ -5,6 +5,7 @@ import type {
 } from '@consensys/kernel-store';
 import { isCapData } from '@consensys/kernel-utils';
 import { Logger } from '@consensys/logger';
+import { assert } from '@metamask/superstruct';
 
 import { IOManager } from './io/IOManager.ts';
 import type { IOListenerFactory } from './io/types.ts';
@@ -17,9 +18,26 @@ import type {
 } from './kernel-object-host.ts';
 import { attempt, KernelQueue } from './KernelQueue.ts';
 import { KernelRouter } from './KernelRouter.ts';
+import { makeAttestationKeeper } from './accountability/attestations.ts';
+import type {
+  AttestationFilter,
+  AttestationKeeper,
+} from './accountability/attestations.ts';
+import { makePartyVerifier } from './accountability/parties.ts';
+import type {
+  PartySignatureVerifier,
+  PartyVerifier,
+} from './accountability/parties.ts';
 import { makeAccountabilityService } from './accountability/service.ts';
+import { makeKernelSigner } from './accountability/signing.ts';
+import type { KernelSigner, Signed } from './accountability/signing.ts';
+import { AttributionStruct } from './accountability/types.ts';
+import type {
+  AccountabilityRecord,
+  Attribution,
+  StoredAttestation,
+} from './accountability/types.ts';
 import { takeAccountabilityRecordFilter } from './accountability/types.ts';
-import type { AccountabilityRecord } from './accountability/types.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
 import type { KernelService } from './KernelServiceManager.ts';
 import { kslot, kunser } from './liveslots/kernel-marshal.ts';
@@ -56,6 +74,36 @@ import { SubclusterManager } from './vats/SubclusterManager.ts';
 import type { VatHandle } from './vats/VatHandle.ts';
 import { VatManager } from './vats/VatManager.ts';
 
+/** What `Kernel.make` takes under `accountability`. */
+export type AccountabilityOptions = {
+  /**
+   * Whether to record each endpoint's first acquisition of each object, one
+   * record per c-list entry. Defaults to `true`.
+   */
+  recordIntroductions?: boolean;
+  /**
+   * The operator attestation to install at start: a party's signed statement
+   * that it answers for this kernel, which the kernel countersigns.
+   */
+  operator?: StoredAttestation;
+  /**
+   * How to check a party's signature, by the scheme of its identifier. The
+   * kernel checks `ed25519` itself.
+   */
+  partySignatureVerifiers?: Record<string, PartySignatureVerifier>;
+};
+
+/**
+ * What `exportAccountabilityRecords` produces: the records and the
+ * attestations that resolve their endpoints to parties, signed by the kernel.
+ */
+export type AccountabilityExport = Signed<{
+  /** What the records were selected by. */
+  filter: AccountabilityRecordFilter;
+  records: AccountabilityRecord[];
+  attestations: StoredAttestation[];
+}>;
+
 /**
  * The main class for the ocap kernel. It is responsible for
  * managing the lifecycle of the kernel and the vats.
@@ -72,6 +120,18 @@ import { VatManager } from './vats/VatManager.ts';
 export class Kernel {
   /** Manages vat lifecycle operations */
   readonly #vatManager: VatManager;
+
+  /** Signs with the kernel's identity key */
+  readonly #signer: KernelSigner;
+
+  /** Checks parties' signatures */
+  readonly #partyVerifier: PartyVerifier;
+
+  /** Keeps the attestations binding endpoints to parties */
+  readonly #attestations: AttestationKeeper;
+
+  /** The operator attestation to install once the run loop starts */
+  readonly #operator: StoredAttestation | undefined;
 
   /** Manages subcluster operations */
   readonly #subclusterManager: SubclusterManager;
@@ -141,8 +201,6 @@ export class Kernel {
    * loop starts. One given as `makeService` is made with a host of its own,
    * from {@link Kernel.makeKernelObjectHost}.
    * @param options.accountability - Accountability options.
-   * @param options.accountability.recordIntroductions - Whether to record each
-   * endpoint's first acquisition of each object. Defaults to `true`.
    */
   // oxlint-disable-next-line ocap/no-restricted-syntax
   private constructor(
@@ -159,7 +217,7 @@ export class Kernel {
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
       kernelServices?: KernelServiceRegistration[];
-      accountability?: { recordIntroductions?: boolean };
+      accountability?: AccountabilityOptions;
     } = {},
   ) {
     this.#platformServices = platformServices;
@@ -176,6 +234,7 @@ export class Kernel {
     if (!this.#kernelStore.isInitialized()) {
       this.#kernelStore.markInitialized();
     }
+    this.#kernelStore.provideIncarnationId();
 
     if (options.resetStorage) {
       // If mnemonic is provided with resetStorage, also clear identity
@@ -214,6 +273,21 @@ export class Kernel {
       kernelStore: this.#kernelStore,
       kernelQueue: this.#kernelQueue,
     });
+
+    this.#signer = makeKernelSigner({
+      kernelStore: this.#kernelStore,
+      ensureIdentity: async () => this.#remoteManager.initIdentity(),
+    });
+    this.#partyVerifier = makePartyVerifier(
+      options.accountability?.partySignatureVerifiers,
+    );
+    this.#attestations = makeAttestationKeeper({
+      kernelStore: this.#kernelStore,
+      kernelQueue: this.#kernelQueue,
+      signer: this.#signer,
+      partyVerifier: this.#partyVerifier,
+    });
+    this.#operator = options.accountability?.operator;
 
     this.#kernelServiceManager = new KernelServiceManager({
       kernelStore: this.#kernelStore,
@@ -288,6 +362,7 @@ export class Kernel {
       makeAccountabilityService({
         kernelStore: this.#kernelStore,
         kernelQueue: this.#kernelQueue,
+        signer: this.#signer,
       }),
       { withCaller: true },
     );
@@ -327,10 +402,9 @@ export class Kernel {
    * @param options.kernelServices - Kernel services to register before the run
    * loop starts. One given as `makeService` is made with a host of its own,
    * from {@link Kernel.makeKernelObjectHost}.
-   * @param options.accountability - Accountability options.
-   * @param options.accountability.recordIntroductions - Whether to record each
-   * endpoint's first acquisition of each object, one record per c-list entry.
-   * Defaults to `true`.
+   * @param options.accountability - Accountability options: whether to
+   * record introductions, the operator attestation to install, and how to
+   * check parties' signatures.
    * @returns A promise for the new kernel instance.
    */
   static async make(
@@ -348,7 +422,7 @@ export class Kernel {
       vatRelaunchTimeoutMs?: number;
       auditRefCounts?: boolean;
       kernelServices?: KernelServiceRegistration[];
-      accountability?: { recordIntroductions?: boolean };
+      accountability?: AccountabilityOptions;
     } = {},
   ): Promise<Kernel> {
     const kernel = new Kernel(platformServices, kernelDatabase, options);
@@ -428,16 +502,7 @@ export class Kernel {
       await this.#vatManager.initializeAllVats();
       await this.#subclusterManager.removeSystemSubclustersWithoutBootstrapVat();
     } catch (error) {
-      this.#vatManager.expectWorkersToStop();
-      await this.#platformServices
-        .terminateAll()
-        .catch((stopError: unknown) =>
-          this.#logger.error(
-            'Failed to stop the vat workers of a kernel that did not start:',
-            stopError,
-          ),
-        );
-      await this.#ioManager?.closeAllListeners();
+      await this.#stopWorkersOfKernelThatDidNotStart();
       throw error;
     }
 
@@ -447,8 +512,37 @@ export class Kernel {
       .run(this.#kernelRouter.deliver.bind(this.#kernelRouter))
       .catch((error) => this.#handleRunLoopFailure(error));
 
-    // Launch new system subclusters (requires queue to be running)
-    await this.#subclusterManager.launchNewSystemSubclusters(configs);
+    try {
+      // The operator first: an attestation that does not check must refuse
+      // the start before a launch has written anything to keep.
+      if (this.#operator !== undefined) {
+        await this.attest(this.#operator);
+      }
+      // Launch new system subclusters (requires queue to be running)
+      await this.#subclusterManager.launchNewSystemSubclusters(configs);
+    } catch (error) {
+      // `make` does not return this kernel, so nothing else could end its loop.
+      await this.#kernelQueue.endRunLoop();
+      await this.#stopWorkersOfKernelThatDidNotStart();
+      throw error;
+    }
+  }
+
+  /**
+   * Stop the vat workers of a kernel whose start failed. A failure here is
+   * logged, so that the start's own error is the one thrown.
+   */
+  async #stopWorkersOfKernelThatDidNotStart(): Promise<void> {
+    this.#vatManager.expectWorkersToStop();
+    await this.#platformServices
+      .terminateAll()
+      .catch((stopError: unknown) =>
+        this.#logger.error(
+          'Failed to stop the vat workers of a kernel that did not start:',
+          stopError,
+        ),
+      );
+    await this.#ioManager?.closeAllListeners();
   }
 
   /**
@@ -568,6 +662,9 @@ export class Kernel {
    * @param target - The object to which the message is directed.
    * @param method - The method to be invoked.
    * @param args - Message arguments.
+   * @param attribution - What the host says about the act: the party it is
+   * done for, and that party's signed intent. Either has the delivery
+   * recorded, with the attribution on the record.
    * @param options - Options bag.
    * @param options.sender - Who is recorded as sending it: the kernel, unless
    * a system vat is calling through the kernel facet.
@@ -575,20 +672,39 @@ export class Kernel {
    * invocation. If it carries slots it also has a `kpid`, and the kernel keeps
    * the krefs in it alive until it is passed to `releaseResult`, or until the
    * kernel next starts.
+   * @throws If the intent's signature does not check, before anything is
+   * queued.
    */
   async queueMessage(
     target: KRef,
     method: string,
     args: unknown[],
+    attribution?: Attribution,
     options: { sender?: Sender } = {},
   ): Promise<QueueMessageResult> {
+    let said: Attribution | undefined;
+    if (attribution !== undefined) {
+      // A copy is checked and recorded, so that what is recorded is what was
+      // checked, whatever the host's own object does or becomes.
+      const taken = harden(JSON.parse(JSON.stringify(attribution)) as unknown);
+      assert(taken, AttributionStruct);
+      if (
+        taken.intent !== undefined &&
+        !(await this.#partyVerifier.verifyAttestation(taken.intent))
+      ) {
+        throw Error(
+          `the signature on the intent by ${taken.intent.party} does not check`,
+        );
+      }
+      if (taken.onBehalfOf !== undefined || taken.intent !== undefined) {
+        said = taken;
+      }
+    }
     try {
-      return await this.#kernelQueue.enqueueMessage(
-        target,
-        method,
-        args,
-        options,
-      );
+      return await this.#kernelQueue.enqueueMessage(target, method, args, {
+        ...options,
+        ...(said === undefined ? {} : { attribution: said }),
+      });
     } catch (rejection) {
       if (isCapData(rejection)) {
         throw kunser(rejection as CapData<KRef>);
@@ -632,22 +748,64 @@ export class Kernel {
   }
 
   /**
-   * Read the kernel's accountability records, in the order written, in a
-   * crank of its own, so a record an open crank may still roll back is not
-   * read.
+   * Read the kernel's accountability records, in the order written, with
+   * the attestations the kernel holds, as a bundle signed by the kernel.
+   * Read in a crank of its own, so a record an open crank may still roll
+   * back is not read.
    *
    * @param filter - Which records; all of them if omitted.
-   * @returns The records.
+   * @returns The signed bundle.
    */
   async exportAccountabilityRecords(
     filter?: AccountabilityRecordFilter,
-  ): Promise<AccountabilityRecord[]> {
+  ): Promise<AccountabilityExport> {
     const checked = takeAccountabilityRecordFilter(filter);
-    return this.#kernelQueue.enqueueInbox(
+    const { incarnationId, ...payload } = await this.#kernelQueue.enqueueInbox(
       'export accountability records',
       async () =>
-        attempt(() => this.#kernelStore.getAccountabilityRecords(checked)),
+        attempt(() => ({
+          filter: checked,
+          records: this.#kernelStore.getAccountabilityRecords(checked),
+          attestations: this.#kernelStore.getAttestations(),
+          incarnationId: this.#kernelStore.getIncarnationId(),
+        })),
     );
+    return this.#signer.sign(payload, { incarnationId });
+  }
+
+  /**
+   * Keep a party's attestation: an `operator` attestation, that the party
+   * answers for a kernel, or an `implementer` attestation, that it answers
+   * for a bundle. The party's signature is checked first. An operator
+   * attestation for this kernel is countersigned with the kernel's key.
+   *
+   * @param attestation - The attestation.
+   */
+  async attest(attestation: StoredAttestation): Promise<void> {
+    await this.#attestations.attest(attestation);
+  }
+
+  /**
+   * Read the attestations the kernel holds.
+   *
+   * @param filter - Which attestations; all of them if omitted.
+   * @returns The attestations.
+   */
+  async getAttestations(
+    filter?: AttestationFilter,
+  ): Promise<StoredAttestation[]> {
+    return this.#attestations.getAttestations(filter);
+  }
+
+  /**
+   * Get the content hash of the bundle a vat runs, as its worker reported
+   * on loading it, for matching against an implementer attestation.
+   *
+   * @param vatId - The vat.
+   * @returns The hash, or undefined if the vat has not reported one.
+   */
+  getVatBundleHash(vatId: VatId): string | undefined {
+    return this.#kernelStore.getVatBundleHash(vatId);
   }
 
   /**
@@ -881,6 +1039,8 @@ export class Kernel {
     await this.#kernelQueue.enqueueInbox('clearStorage', () => {
       this.#releaseHostedObjects();
       this.#kernelStore.clear();
+      // A cleared store is a new incarnation, named here in the same crank.
+      this.#kernelStore.provideIncarnationId();
       return {
         value: undefined,
         afterCommit: async () =>
@@ -1105,6 +1265,8 @@ export class Kernel {
         except: ['keySeed', 'peerId', 'ocapURLKey'],
       });
     }
+    // Here, in the reset's own crank, rather than by whoever next signs.
+    this.#kernelStore.provideIncarnationId();
   }
 
   /**

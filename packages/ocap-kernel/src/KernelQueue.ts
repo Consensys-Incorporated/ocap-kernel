@@ -29,6 +29,7 @@ import type {
   VatId,
 } from './types.ts';
 import { insistKRef } from './types.ts';
+import type { Attribution } from './accountability/types.ts';
 import { Fail } from './utils/assert.ts';
 
 /**
@@ -765,6 +766,7 @@ export class KernelQueue {
    * @param options - Options bag.
    * @param options.sender - Who is recorded as sending it: the kernel, unless
    * a system vat is calling through the kernel facet.
+   * @param options.attribution - What the host says about the act, if anything.
    * @returns a promise for the (CapData encoded) result of the message
    * invocation, with the `kpid` to pass to `releaseResult` if it carries
    * slots. It rejects with `OBJECT_DELETED` if the kernel does not have
@@ -775,7 +777,10 @@ export class KernelQueue {
     target: KRef,
     method: string,
     args: unknown[],
-    { sender = 'kernel' }: { sender?: Sender } = {},
+    {
+      sender = 'kernel',
+      attribution,
+    }: { sender?: Sender; attribution?: Attribution } = {},
   ): Promise<QueueMessageResult> {
     insistKRef(target);
     // TODO(#562): Use logger instead.
@@ -789,6 +794,7 @@ export class KernelQueue {
       this.#writeMessage({
         target,
         methargs,
+        attribution,
         subscription: { resolve, reject },
         sender,
       });
@@ -837,16 +843,20 @@ export class KernelQueue {
    * @param message.methargs - The method and arguments, serialized.
    * @param message.subscription - How to answer the caller.
    * @param message.sender - Who is recorded as sending it.
+   * @param message.attribution - What the host said about the act, if
+   * anything.
    */
   #writeMessage({
     target,
     methargs,
     subscription,
+    attribution,
     sender,
   }: {
     target: KRef;
     methargs: CapData<KRef>;
     subscription: Subscription;
+    attribution?: Attribution | undefined;
     sender: Sender;
   }): void {
     // Checked first, so that a missing kref rejects the answer with
@@ -867,7 +877,7 @@ export class KernelQueue {
     // The caller has no c-list, so until it releases the result this is what
     // keeps the krefs in it alive.
     this.#kernelStore.holdResult(result);
-    this.enqueueSend(target, { methargs, result }, { sender });
+    this.enqueueSend(target, { methargs, result }, { sender, attribution });
     // Last: a write that threw must leave no subscription behind.
     this.subscriptions.set(result, subscription);
   }
@@ -946,6 +956,8 @@ export class KernelQueue {
    * waited on a promise, which keeps the cause it was issued with.
    * @param options.immediate - If true (the default), enqueue immediately; if
    * false, buffer for crank completion.
+   * @param options.attribution - What the host said about the act, on a send
+   * it queued.
    */
   enqueueSend(
     target: KRef,
@@ -956,7 +968,13 @@ export class KernelQueue {
         ? this.#kernelStore.getCrankNumber()
         : 'async',
       immediate = true,
-    }: { sender: Sender; cause?: Cause; immediate?: boolean },
+      attribution,
+    }: {
+      sender: Sender;
+      cause?: Cause;
+      immediate?: boolean;
+      attribution?: Attribution | undefined;
+    },
   ): void {
     this.#kernelStore.incrementRefCount(target, 'queue|target');
     if (message.result) {
@@ -971,6 +989,7 @@ export class KernelQueue {
       message,
       sender,
       cause,
+      ...(attribution === undefined ? {} : { attribution }),
     };
     if (immediate) {
       this.#enqueueRun(item);
@@ -1266,8 +1285,13 @@ export class KernelQueue {
       });
 
       // Enqueue the queued messages (immediate or buffered based on flag).
-      for (const { message, sender, cause } of queuedMessages) {
-        this.enqueueSend(kpid, message, { sender, cause, immediate });
+      for (const { message, sender, cause, attribution } of queuedMessages) {
+        this.enqueueSend(kpid, message, {
+          sender,
+          cause,
+          immediate,
+          attribution,
+        });
       }
 
       // A held result stays held only while a caller is about to be handed

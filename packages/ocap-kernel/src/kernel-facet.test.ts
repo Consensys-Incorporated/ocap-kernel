@@ -6,7 +6,7 @@ import { kslot } from './liveslots/kernel-marshal.ts';
 import type { KRef } from './types.ts';
 import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
 
-const caller = { caller: asVatId('v1') };
+const caller = { caller: asVatId('v1'), cause: 'async' as const };
 
 const makeMockKernel = (): KernelFacetSource => ({
   getPresence: async (kref: KRef, iface: string = 'Kernel Object') =>
@@ -99,14 +99,24 @@ describe('makeKernelFacetService', () => {
     expect(await service.pingVat(caller, asVatId('v1'))).toBe('pong');
   });
 
-  it('queues a message in the name of the calling vat', async () => {
+  it('queues a message in the name of the calling vat, with no attribution', async () => {
     const kernel = makeMockKernel();
     const service = makeKernelFacetService(kernel);
 
-    await service.queueMessage(caller, asKRef('ko1'), 'poke', [1]);
+    await (service.queueMessage as (...args: unknown[]) => Promise<unknown>)(
+      caller,
+      asKRef('ko1'),
+      'poke',
+      [1],
+      { onBehalfOf: 'x:anyone' },
+    );
 
-    expect(kernel.queueMessage).toHaveBeenCalledWith('ko1', 'poke', [1], {
-      sender: 'v1',
-    });
+    expect(kernel.queueMessage).toHaveBeenCalledExactlyOnceWith(
+      'ko1',
+      'poke',
+      [1],
+      undefined,
+      { sender: 'v1' },
+    );
   });
 });

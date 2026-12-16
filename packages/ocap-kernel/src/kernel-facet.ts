@@ -1,8 +1,8 @@
 import { makeDefaultExo } from '@consensys/kernel-utils';
 
-import type { Caller } from './accountability/service.ts';
+import type { CallContext } from './accountability/service.ts';
 import type { Kernel } from './Kernel.ts';
-import type { KRef } from './types.ts';
+import type { KRef, QueueMessageResult } from './types.ts';
 
 const kernelFacetMethodNames = [
   'getPresence',
@@ -34,7 +34,13 @@ export type KernelFacetSource = Pick<
  * system vat, and as the bootstrap object of the kernel's CapTP endpoint. It
  * enables privileged kernel operations.
  */
-export type KernelFacet = KernelFacetSource & {
+export type KernelFacet = Omit<KernelFacetSource, 'queueMessage'> & {
+  /** As the kernel's, less the attribution, which only the host gives. */
+  queueMessage: (
+    target: KRef,
+    method: string,
+    args: unknown[],
+  ) => Promise<QueueMessageResult>;
   /**
    * Ping the kernel.
    *
@@ -43,8 +49,10 @@ export type KernelFacet = KernelFacetSource & {
   ping: () => 'pong';
 };
 
-type WithCaller<Method> = Method extends (...args: infer Args) => infer Result
-  ? (caller: Caller, ...args: Args) => Result
+type WithCallContext<Method> = Method extends (
+  ...args: infer Args
+) => infer Result
+  ? (caller: CallContext, ...args: Args) => Result
   : never;
 
 /**
@@ -53,7 +61,7 @@ type WithCaller<Method> = Method extends (...args: infer Args) => infer Result
  * vat passed.
  */
 export type KernelFacetService = {
-  [Name in keyof KernelFacet]: WithCaller<KernelFacet[Name]>;
+  [Name in keyof KernelFacet]: WithCallContext<KernelFacet[Name]>;
 };
 
 /**
@@ -93,14 +101,14 @@ export function makeKernelFacetService(
   >;
   const called: Record<string, (...args: never[]) => unknown> = {};
   for (const name of [...kernelFacetMethodNames, 'ping']) {
-    called[name] = (_caller: Caller, ...args: unknown[]) =>
+    called[name] = (_caller: CallContext, ...args: unknown[]) =>
       facet[name]?.(...args);
   }
   called.queueMessage = async (
-    { caller }: Caller,
+    { caller }: CallContext,
     target: KRef,
     method: string,
     args: unknown[],
-  ) => kernel.queueMessage(target, method, args, { sender: caller });
+  ) => kernel.queueMessage(target, method, args, undefined, { sender: caller });
   return makeDefaultExo('kernelFacet', called) as unknown as KernelFacetService;
 }
