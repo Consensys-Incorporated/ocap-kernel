@@ -698,12 +698,11 @@ export class Kernel {
     let attribution: Attribution | undefined;
     let trace: QueueMessageOptions['trace'];
     if (options !== undefined) {
-      assert(options, QueueMessageOptionsStruct);
-      // A copy, so that what is recorded is what was checked, whatever the
-      // host does to its own object after.
-      const { trace: traceOptions, ...said } = harden(
-        JSON.parse(JSON.stringify(options)) as QueueMessageOptions,
-      );
+      // A copy is checked and recorded, so that what is recorded is what was
+      // checked, whatever the host's own object does or becomes.
+      const taken = harden(JSON.parse(JSON.stringify(options)) as unknown);
+      assert(taken, QueueMessageOptionsStruct);
+      const { trace: traceOptions, ...said } = taken;
       trace = traceOptions;
       if (
         said.intent !== undefined &&

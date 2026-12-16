@@ -97,6 +97,9 @@ export const filterOf = (fields: FilterFields): AccountabilityRecordFilter => {
   const limit = countOf(fields.limit);
   if (limit !== undefined) {
     filter.limit = limit;
+  } else if (fields.limit.trim()) {
+    // A limit that is not a count is not a request for every record.
+    filter.limit = defaultLimit;
   }
   return filter;
 };
