@@ -56,8 +56,22 @@ export type {
   CallContext,
   Receipt,
 } from './accountability/service.ts';
-export { recordKinds, witnesses } from './accountability/types.ts';
-export { AccountabilityRecordStruct } from './accountability/record-struct.ts';
+export {
+  AttestationFilterStruct,
+  attestationKinds,
+  recordKinds,
+  witnesses,
+} from './accountability/types.ts';
+export {
+  AccountabilityExportStruct,
+  AccountabilityRecordStruct,
+} from './accountability/record-struct.ts';
+export {
+  describeCause,
+  recordRow,
+  recordTrace,
+} from './accountability/layout.ts';
+export type { RecordRow } from './accountability/layout.ts';
 export type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
@@ -109,7 +123,8 @@ export {
   verifyKernelSignature,
 } from './accountability/signing.ts';
 export type { KernelSigner, Signed } from './accountability/signing.ts';
-export type { AccountabilityExport, AccountabilityOptions } from './Kernel.ts';
+export type { AccountabilityOptions } from './Kernel.ts';
+export type { AccountabilityExport } from './accountability/record-struct.ts';
 export {
   isVatId,
   isKRef,

@@ -2,8 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  filterOf,
   isErrorWithCode,
   isProcessAlive,
+  parseCount,
+  parseIntervalMs,
   parseTimeoutMs,
   readPidFile,
   sendSignal,
@@ -144,6 +147,49 @@ describe('utils', () => {
         );
       },
     );
+  });
+
+  describe('parseIntervalMs', () => {
+    it.each([1, 0.5, 30])('converts %s seconds to milliseconds', (seconds) => {
+      expect(parseIntervalMs(seconds)).toBe(seconds * 1000);
+    });
+
+    it.each([0, -1, NaN, Infinity])('throws for invalid value %s', (value) => {
+      expect(() => parseIntervalMs(value)).toThrow(
+        '--interval must be a positive number',
+      );
+    });
+  });
+
+  describe('parseCount', () => {
+    it('returns undefined when value is undefined', () => {
+      expect(parseCount('limit', undefined)).toBeUndefined();
+    });
+
+    it.each([0, 1, 100])('returns %i', (value) => {
+      expect(parseCount('limit', value)).toBe(value);
+    });
+
+    it.each([-1, 1.5, NaN, Infinity])(
+      'throws for invalid value %s, naming the option',
+      (value) => {
+        expect(() => parseCount('after-seq', value)).toThrow(
+          '--after-seq must be a non-negative integer',
+        );
+      },
+    );
+  });
+
+  describe('filterOf', () => {
+    it('keeps the options given and drops the rest', () => {
+      expect(
+        filterOf<{ kind?: string; kref?: string; crank?: number }>({
+          kind: 'delivery',
+          kref: undefined,
+          crank: 3,
+        }),
+      ).toStrictEqual({ kind: 'delivery', crank: 3 });
+    });
   });
 
   describe('waitFor', () => {

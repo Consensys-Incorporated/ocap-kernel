@@ -10,9 +10,17 @@ import {
   executeDBQuerySpec,
 } from './execute-db-query.ts';
 import {
+  exportAccountabilityRecordsHandler,
+  exportAccountabilityRecordsSpec,
+} from './export-accountability-records.ts';
+import {
   getAccountabilityRecordsHandler,
   getAccountabilityRecordsSpec,
 } from './get-accountability-records.ts';
+import {
+  getAttestationsHandler,
+  getAttestationsSpec,
+} from './get-attestations.ts';
 import { getStatusHandler, getStatusSpec } from './get-status.ts';
 import { rpcHandlers, rpcMethodSpecs } from './index.ts';
 import {
@@ -26,6 +34,10 @@ import {
   launchSubclusterSpec,
 } from './launch-subcluster.ts';
 import { pingVatHandler, pingVatSpec } from './ping-vat.ts';
+import {
+  pruneAccountabilityRecordsHandler,
+  pruneAccountabilityRecordsSpec,
+} from './prune-accountability-records.ts';
 import { queueMessageHandler, queueMessageSpec } from './queue-message.ts';
 import { redeemOcapURLHandler, redeemOcapURLSpec } from './redeem-ocap-url.ts';
 import { releaseResultHandler, releaseResultSpec } from './release-result.ts';
@@ -50,11 +62,14 @@ describe('handlers/index', () => {
     expect(rpcHandlers).toStrictEqual({
       clearState: clearStateHandler,
       executeDBQuery: executeDBQueryHandler,
+      exportAccountabilityRecords: exportAccountabilityRecordsHandler,
       getAccountabilityRecords: getAccountabilityRecordsHandler,
+      getAttestations: getAttestationsHandler,
       getStatus: getStatusHandler,
       initRemoteComms: initRemoteCommsHandler,
       issueOcapURL: issueOcapURLHandler,
       pingVat: pingVatHandler,
+      pruneAccountabilityRecords: pruneAccountabilityRecordsHandler,
       redeemOcapURL: redeemOcapURLHandler,
       registerLocationHints: registerLocationHintsHandler,
       restartVat: restartVatHandler,
@@ -83,11 +98,14 @@ describe('handlers/index', () => {
     expect(rpcMethodSpecs).toStrictEqual({
       clearState: clearStateSpec,
       executeDBQuery: executeDBQuerySpec,
+      exportAccountabilityRecords: exportAccountabilityRecordsSpec,
       getAccountabilityRecords: getAccountabilityRecordsSpec,
+      getAttestations: getAttestationsSpec,
       getStatus: getStatusSpec,
       initRemoteComms: initRemoteCommsSpec,
       issueOcapURL: issueOcapURLSpec,
       pingVat: pingVatSpec,
+      pruneAccountabilityRecords: pruneAccountabilityRecordsSpec,
       redeemOcapURL: redeemOcapURLSpec,
       registerLocationHints: registerLocationHintsSpec,
       restartVat: restartVatSpec,

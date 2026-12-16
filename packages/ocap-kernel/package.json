@@ -27,6 +27,10 @@
       "types": "./dist/rpc/index.d.ts",
       "default": "./dist/rpc/index.js"
     },
+    "./accountability": {
+      "types": "./dist/accountability/index.d.ts",
+      "default": "./dist/accountability/index.js"
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
