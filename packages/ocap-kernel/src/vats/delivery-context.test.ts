@@ -205,6 +205,30 @@ describe('DeliveryContext', () => {
           return new TextDecoder().decode(value);
         },
       ],
+      [
+        'piping the body to a sink',
+        async (body: ReadableStream<Uint8Array>): Promise<string> => {
+          let text = '';
+          await body.pipeTo(
+            new WritableStream({
+              write: (chunk: Uint8Array) => {
+                text += new TextDecoder().decode(chunk);
+              },
+            }),
+          );
+          return text;
+        },
+      ],
+      [
+        'reading the body through a transform',
+        async (body: ReadableStream<Uint8Array>): Promise<string> => {
+          const { value } = await body
+            .pipeThrough(new TextDecoderStream())
+            .getReader()
+            .read();
+          return value ?? '';
+        },
+      ],
     ])('charges %s to the crank of the request', async (_how, read) => {
       const context = new DeliveryContext();
       const charging = context.fetch(
@@ -219,6 +243,15 @@ describe('DeliveryContext', () => {
         'body',
       );
       expect(context.crank).toBe(7);
+    });
+
+    it('gives the same body each time it is asked for', async () => {
+      const context = new DeliveryContext();
+      const charging = context.fetch(
+        vi.fn(async () => new Response('body')) as unknown as typeof fetch,
+      );
+      const response = await charging('https://example.test/');
+      expect(response.body).toBe(response.body);
     });
 
     it('charges a failed request too', async () => {
