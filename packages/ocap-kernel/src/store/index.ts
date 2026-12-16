@@ -201,6 +201,14 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
     ) as Record<CachedValueField, StoredValue>;
   }
 
+  // A table from before the count was kept is counted once, at open.
+  if (kv.get(CACHED_VALUES.accountabilityRecordCount[0]) === undefined) {
+    kv.set(
+      CACHED_VALUES.accountabilityRecordCount[0],
+      `${kdb.accountabilityRecords.count()}`,
+    );
+  }
+
   const context: StoreContext = {
     kv,
     /** The kernel's run queue. */

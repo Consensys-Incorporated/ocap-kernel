@@ -9,6 +9,7 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import {
   DEFAULT_DB_FILENAME,
   SQL_QUERIES,
+  buildAccountabilityRecordsCount,
   buildAccountabilityRecordsDelete,
   buildAccountabilityRecordsQuery,
   accountabilityRecordRowFromValues,
@@ -296,10 +297,29 @@ function makeAccountabilityRecordStore(
     return db.changes();
   }
 
+  /**
+   * Count records.
+   *
+   * @param filter - Which records.
+   * @returns How many there are.
+   */
+  function count(filter: AccountabilityRecordFilter = {}): number {
+    const { sql, params } = buildAccountabilityRecordsCount(filter);
+    const statement = db.prepare(sql);
+    try {
+      bindIfAny(statement, params);
+      statement.step();
+      return Number(statement.get([])[0]);
+    } finally {
+      statement.finalize();
+    }
+  }
+
   return {
     append: guardWrite(append),
     query,
     delete: guardWrite(deleteAccountabilityRecords),
+    count,
   };
 }
 

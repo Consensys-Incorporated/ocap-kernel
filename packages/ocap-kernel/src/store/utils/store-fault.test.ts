@@ -57,7 +57,7 @@ describe('markStoreFaults', () => {
 });
 
 describe('markAccountabilityRecordStoreFaults', () => {
-  it.each(['append', 'query', 'delete'] as const)(
+  it.each(['append', 'query', 'delete', 'count'] as const)(
     'marks what %s throws',
     (method) => {
       const fault = new Error('disk I/O error');
@@ -65,6 +65,7 @@ describe('markAccountabilityRecordStoreFaults', () => {
         append: () => 1,
         query: () => [],
         delete: () => 0,
+        count: () => 0,
         [method]: () => {
           throw fault;
         },

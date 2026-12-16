@@ -161,10 +161,9 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @param delta - How many were added, or deleted if negative.
    */
   function adjustRecordCount(delta: number): void {
-    // A table that predates the counter is uncounted, so a prune of it can
-    // delete more than the count holds.
-    const count = Math.max(0, getAccountabilityRecordCount() + delta);
-    ctx.accountabilityRecordCount.set(`${count}`);
+    ctx.accountabilityRecordCount.set(
+      `${getAccountabilityRecordCount() + delta}`,
+    );
   }
 
   /**

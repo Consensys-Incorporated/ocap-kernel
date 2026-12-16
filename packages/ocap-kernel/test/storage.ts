@@ -146,6 +146,7 @@ export function makeArrayAccountabilityRecordStore(): AccountabilityRecordStore 
       return seq;
     },
     query: (filter = {}) => select(filter),
+    count: (filter = {}) => select(filter).length,
     delete: (filter = {}) => {
       const doomed = new Set(select(filter).map((row) => row.seq));
       const kept = rows.filter((row) => !doomed.has(row.seq));

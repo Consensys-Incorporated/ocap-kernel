@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   SQL_QUERIES,
   assertSafeIdentifier,
+  buildAccountabilityRecordsCount,
   buildAccountabilityRecordsDelete,
   buildAccountabilityRecordsQuery,
   accountabilityRecordRowFromValues,
@@ -154,6 +155,28 @@ describe('buildAccountabilityRecordsQuery', () => {
         3,
         10,
       ],
+    });
+  });
+});
+
+describe('buildAccountabilityRecordsCount', () => {
+  it.each([
+    [
+      'the records a filter selects',
+      { kref: 'ko1' },
+      'SELECT COUNT(*) AS count FROM accountability_records WHERE kref = ?',
+      ['ko1'],
+    ],
+    [
+      'at most the limit, earliest first',
+      { kref: 'ko1', limit: 2 },
+      'SELECT COUNT(*) AS count FROM (SELECT seq FROM accountability_records WHERE kref = ? ORDER BY seq LIMIT ?)',
+      ['ko1', 2],
+    ],
+  ])('counts %s', (_what, filter, sql, params) => {
+    expect(buildAccountabilityRecordsCount(filter)).toStrictEqual({
+      sql,
+      params,
     });
   });
 });
