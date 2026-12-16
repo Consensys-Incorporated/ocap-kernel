@@ -98,7 +98,9 @@ describe('kernel store', () => {
         'forgetKref',
         'forgetTerminatedVat',
         'formatRefCountViolations',
+        'getAccountabilityRecordCount',
         'getAccountabilityRecords',
+        'getAccountabilityRetention',
         'getAllRemoteRecords',
         'getAllSystemSubclusterMappings',
         'getAllVatRecords',
@@ -204,6 +206,7 @@ describe('kernel store', () => {
         'rollbackCrank',
         'runQueueLength',
         'scheduleReap',
+        'setAccountabilityRetention',
         'setCurrentDelivery',
         'setGCActions',
         'setIntroductionRecording',
@@ -241,6 +244,33 @@ describe('kernel store', () => {
         'waitForCrank',
         'writeAtomically',
       ]);
+    });
+  });
+
+  describe('record count', () => {
+    it('counts the records a database holds from before the count was kept', () => {
+      const kv = mockKernelDatabase.kernelKVStore;
+      for (const kref of ['ko1', 'ko2']) {
+        mockKernelDatabase.accountabilityRecords.append({
+          kind: 'introduction',
+          witness: 'kernel',
+          crank: 1,
+          kref,
+          endpoint: 'v1',
+          sender: null,
+          trace: null,
+          data: '{}',
+        });
+      }
+      makeKernelStore(mockKernelDatabase);
+      expect(kv.get('accountabilityRecordCount')).toBe('2');
+    });
+
+    it('keeps the count a database holds', () => {
+      const kv = mockKernelDatabase.kernelKVStore;
+      kv.set('accountabilityRecordCount', '5');
+      makeKernelStore(mockKernelDatabase);
+      expect(kv.get('accountabilityRecordCount')).toBe('5');
     });
   });
 

@@ -57,6 +57,7 @@ export type {
   Receipt,
 } from './accountability/service.ts';
 export {
+  AccountabilityRetentionStruct,
   AttestationFilterStruct,
   attestationKinds,
   recordKinds,
@@ -76,6 +77,7 @@ export type {
   AccountabilityRecord,
   AccountabilityRecordFilter,
   AccountabilityRecordView,
+  AccountabilityRetention,
   CauseView,
   Attestation,
   AttestationClaim,

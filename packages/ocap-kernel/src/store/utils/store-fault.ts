@@ -80,6 +80,7 @@ export function markAccountabilityRecordStoreFaults(
     append: (row) => marking(() => store.append(row)),
     query: (filter) => marking(() => store.query(filter)),
     delete: (filter) => marking(() => store.delete(filter)),
+    count: (filter) => marking(() => store.count(filter)),
   });
 }
 
