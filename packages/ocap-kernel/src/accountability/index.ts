@@ -28,6 +28,10 @@ export {
   AccountabilityRecordStruct,
 } from './record-struct.ts';
 export type { AccountabilityExport } from './record-struct.ts';
+export {
+  DEFAULT_EXPORT_PAGE_SIZE,
+  verifyAccountabilityExport,
+} from './export.ts';
 export { verifyKernelSignature } from './signing.ts';
 export type { Signed } from './signing.ts';
 export { describeCause, recordRow, recordTrace } from './layout.ts';

@@ -16,6 +16,7 @@ import type {
 import { attempt, KernelQueue } from './KernelQueue.ts';
 import { KernelRouter } from './KernelRouter.ts';
 import { makeAttestationKeeper } from './accountability/attestations.ts';
+import { DEFAULT_EXPORT_PAGE_SIZE } from './accountability/export.ts';
 import type {
   AttestationFilter,
   AttestationKeeper,
@@ -784,27 +785,52 @@ export class Kernel {
   }
 
   /**
-   * Read the kernel's accountability records, in the order written, with
-   * the attestations the kernel holds, as a bundle signed by the kernel.
-   * Read in a crank of its own, so a record an open crank may still roll
-   * back is not read.
+   * Read a page of the kernel's accountability records, in the order
+   * written, signed by the kernel: as many as the filter's `limit`, or
+   * `DEFAULT_EXPORT_PAGE_SIZE`, with the attestations the kernel holds on
+   * the first page. A page that is not `complete` is followed by one
+   * selected from after its last record and naming it as `previous`, so
+   * that no process holds more than a page and the pages together are one
+   * export. Read in a crank of its own, so a record an open crank may still
+   * roll back is not read.
    *
    * @param filter - Which records; all of them if omitted.
-   * @returns The signed bundle.
+   * @param options - Options bag.
+   * @param options.previous - The signature of the page before, for a page
+   * after the first.
+   * @returns The signed page.
    */
   async exportAccountabilityRecords(
-    filter?: AccountabilityRecordFilter,
+    filter: AccountabilityRecordFilter = {},
+    { previous }: { previous?: string } = {},
   ): Promise<AccountabilityExport> {
     const checked = takeAccountabilityRecordFilter(filter);
+    // One more is read, to tell a complete page from a full one.
+    const limit = Math.min(
+      checked.limit ?? DEFAULT_EXPORT_PAGE_SIZE,
+      Number.MAX_SAFE_INTEGER - 1,
+    );
+    if (limit < 1) {
+      throw new Error(`An export page holds at least one record, not ${limit}`);
+    }
     const { incarnationId, ...payload } = await this.#kernelQueue.enqueueInbox(
       'export accountability records',
       async () =>
-        attempt(() => ({
-          filter: checked,
-          records: this.#kernelStore.getAccountabilityRecords(checked),
-          attestations: this.#kernelStore.getAttestations(),
-          incarnationId: this.#kernelStore.getIncarnationId(),
-        })),
+        attempt(() => {
+          const records = this.#kernelStore.getAccountabilityRecords({
+            ...checked,
+            limit: limit + 1,
+          });
+          return {
+            filter: { ...checked, limit },
+            records: records.slice(0, limit),
+            attestations:
+              previous === undefined ? this.#kernelStore.getAttestations() : [],
+            previous: previous ?? null,
+            complete: records.length <= limit,
+            incarnationId: this.#kernelStore.getIncarnationId(),
+          };
+        }),
     );
     return this.#signer.sign(payload, { incarnationId });
   }

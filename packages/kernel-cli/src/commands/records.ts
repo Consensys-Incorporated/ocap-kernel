@@ -7,11 +7,13 @@ import {
   witnesses,
 } from '@consensys/ocap-kernel/accountability';
 import type {
+  AccountabilityExport,
   AccountabilityRecord,
   AccountabilityRecordFilter,
 } from '@consensys/ocap-kernel/accountability';
 import { array, assert, integer } from '@metamask/superstruct';
 import { isJsonRpcFailure } from '@metamask/utils';
+import { once } from 'node:events';
 import { open } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { InferredOptionTypes } from 'yargs';
@@ -215,16 +217,85 @@ export async function handleDaemonRecords(
   }
 }
 
+/** Where the pages of an export go, as JSON of an array of them. */
+type ExportSink = {
+  write(page: AccountabilityExport): Promise<void>;
+  end(): Promise<void>;
+  close(): Promise<void>;
+};
+
 /**
- * Write the records a filter selects, with the attestations the kernel
- * holds, as a bundle signed by the kernel.
+ * Open where an export goes: standard output, or a file readable by its
+ * owner only.
  *
- * @param socketPath - The daemon socket path.
- * @param options - Which records and where to write them.
+ * @param out - The file, if any.
+ * @param overwrite - Whether to replace a file that exists.
+ * @returns The sink, or undefined if the file exists and is to be left alone.
+ */
+async function openExportSink(
+  out: string | undefined,
+  overwrite: boolean,
+): Promise<ExportSink | undefined> {
+  let pages = 0;
+  const text = (page: AccountabilityExport): string => {
+    pages += 1;
+    return `${pages === 1 ? '[\n' : ',\n'}${JSON.stringify(page, null, 2)}`;
+  };
+  if (out === undefined) {
+    // Waits for a slow pipe to drain, so that no more than a page is queued.
+    const write = async (chunk: string): Promise<void> => {
+      if (!process.stdout.write(chunk)) {
+        await once(process.stdout, 'drain');
+      }
+    };
+    return harden({
+      write: async (page) => write(text(page)),
+      end: async () => write('\n]\n'),
+      close: async () => undefined,
+    });
+  }
+  let file;
+  try {
+    file = await open(out, overwrite ? 'w' : 'wx', 0o600);
+  } catch (error) {
+    if (!isErrorWithCode(error, 'EEXIST')) {
+      throw error;
+    }
+    process.stderr.write(`${out} exists; pass --overwrite to replace it.\n`);
+    process.exitCode = 1;
+    return undefined;
+  }
+  // Readable by the owner only, as the records are under `$OCAP_HOME`;
+  // the mode given on opening applies only to a file made then.
+  await file.chmod(0o600);
+  // A write may be short, on a pipe or a slow disk; every byte goes.
+  const writeAll = async (chunk: string): Promise<void> => {
+    let pending = Buffer.from(chunk, 'utf8');
+    while (pending.length > 0) {
+      const { bytesWritten } = await file.write(pending);
+      pending = pending.subarray(bytesWritten);
+    }
+  };
+  return harden({
+    write: async (page) => writeAll(text(page)),
+    end: async () => writeAll('\n]\n'),
+    close: async () => file.close(),
+  });
+}
+
+/**
+ * Export the records a filter selects, with the attestations the kernel
+ * holds, as pages signed by the kernel, each naming the one before: a JSON
+ * array of them, to standard output or to a file. The filter's `limit` is
+ * the page size. No more than a page is held at a time, here or in the
+ * kernel.
+ *
+ * @param socketPath - Path to the daemon's socket.
+ * @param options - Options bag.
  * @param options.filter - Which records.
  * @param options.out - The file to write; standard output if omitted.
- * @param options.overwrite - Whether to replace the file if it exists.
- * @param options.timeoutMs - Read timeout in milliseconds.
+ * @param options.overwrite - Whether to replace a file that exists.
+ * @param options.timeoutMs - How long to wait for each page.
  */
 export async function handleDaemonRecordsExport(
   socketPath: string,
@@ -240,46 +311,66 @@ export async function handleDaemonRecordsExport(
     timeoutMs?: number | undefined;
   },
 ): Promise<void> {
-  const response = await sendCommand({
-    socketPath,
-    method: 'exportAccountabilityRecords',
-    params: filter,
-    ...(timeoutMs === undefined ? {} : { timeoutMs }),
-  });
-  if (isJsonRpcFailure(response)) {
-    writeRpcError(response);
-    return;
-  }
-  const { result: bundle } = response;
-  assert(bundle, AccountabilityExportStruct);
-  const text = `${JSON.stringify(bundle, null, 2)}\n`;
-  if (out === undefined) {
-    process.stdout.write(text);
-    return;
-  }
-  let file;
+  let sink: ExportSink | undefined;
+  let ended = false;
+  let { afterSeq } = filter;
+  let previous: string | undefined;
+  const summary = { pages: 0, records: 0, attestations: 0, signer: '' };
   try {
-    file = await open(out, overwrite ? 'w' : 'wx', 0o600);
-  } catch (error) {
-    if (!isErrorWithCode(error, 'EEXIST')) {
-      throw error;
+    for (;;) {
+      const response = await sendCommand({
+        socketPath,
+        method: 'exportAccountabilityRecords',
+        params: {
+          filter: {
+            ...filter,
+            ...(afterSeq === undefined ? {} : { afterSeq }),
+          },
+          ...(previous === undefined ? {} : { previous }),
+        },
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+      });
+      if (isJsonRpcFailure(response)) {
+        writeRpcError(response);
+        return;
+      }
+      const { result: page } = response;
+      assert(page, AccountabilityExportStruct);
+      const { records, attestations, complete } = page.payload;
+      const last = records.at(-1);
+      if (!complete && last === undefined) {
+        throw new Error(
+          'The kernel sent a page with no records that says more follow',
+        );
+      }
+      sink ??= await openExportSink(out, overwrite);
+      if (sink === undefined) {
+        return;
+      }
+      await sink.write(page);
+      summary.pages += 1;
+      summary.records += records.length;
+      summary.attestations += attestations.length;
+      summary.signer = page.signer;
+      if (complete) {
+        break;
+      }
+      afterSeq = (last as AccountabilityRecord).seq;
+      previous = page.signature;
     }
-    process.stderr.write(`${out} exists; pass --overwrite to replace it.\n`);
-    process.exitCode = 1;
-    return;
-  }
-  try {
-    // Readable by the owner only, as the records are under `$OCAP_HOME`;
-    // the mode given on opening applies only to a file made then.
-    await file.chmod(0o600);
-    await file.writeFile(text);
+    await sink.end();
+    ended = true;
   } finally {
-    await file.close();
+    await sink?.close();
+    if (!ended && out !== undefined && sink !== undefined) {
+      process.stderr.write(`${out} is incomplete.\n`);
+    }
   }
-  const { records, attestations } = bundle.payload;
-  process.stderr.write(
-    `Wrote ${count(records.length, 'record')} and ${count(attestations.length, 'attestation')}, signed by ${bundle.signer}, to ${out}\n`,
-  );
+  if (out !== undefined) {
+    process.stderr.write(
+      `Wrote ${count(summary.records, 'record')} and ${count(summary.attestations, 'attestation')} in ${count(summary.pages, 'page')}, signed by ${summary.signer}, to ${out}\n`,
+    );
+  }
 }
 
 /**
