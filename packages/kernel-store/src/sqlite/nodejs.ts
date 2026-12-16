@@ -8,6 +8,7 @@ import { dirname, isAbsolute, join } from 'node:path';
 import {
   SQL_QUERIES,
   DEFAULT_DB_FILENAME,
+  buildAccountabilityRecordsCount,
   buildAccountabilityRecordsDelete,
   buildAccountabilityRecordsQuery,
 } from './common.ts';
@@ -196,10 +197,22 @@ function makeAccountabilityRecordStore(
     return db.prepare(sql).run(...params).changes;
   }
 
+  /**
+   * Count records.
+   *
+   * @param filter - Which records.
+   * @returns How many there are.
+   */
+  function count(filter: AccountabilityRecordFilter = {}): number {
+    const { sql, params } = buildAccountabilityRecordsCount(filter);
+    return (db.prepare(sql).get(...params) as { count: number }).count;
+  }
+
   return {
     append: guardWrite(append),
     query,
     delete: guardWrite(deleteAccountabilityRecords),
+    count,
   };
 }
 

@@ -103,6 +103,19 @@ export function describeAccountabilityRecordStore(
       expect(records.query().map((row) => row.seq)).toStrictEqual([3]);
     });
 
+    it('counts the records a filter selects, at most the limit', async () => {
+      const { accountabilityRecords: records } = await makeDb();
+      records.append(makeAccountabilityRecord({ kref: 'ko1' }));
+      records.append(makeAccountabilityRecord({ kref: 'ko2' }));
+      records.append(makeAccountabilityRecord({ kref: 'ko1' }));
+      expect([
+        records.count(),
+        records.count({ kref: 'ko1' }),
+        records.count({ limit: 2 }),
+        records.count({ kref: 'ko3' }),
+      ]).toStrictEqual([3, 2, 2, 0]);
+    });
+
     it('deletes everything when given no filter', async () => {
       const { accountabilityRecords: records } = await makeDb();
       records.append(makeAccountabilityRecord());

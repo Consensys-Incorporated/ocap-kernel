@@ -211,6 +211,13 @@ export function makeKernelStore(kdb: KernelDatabase, logger?: Logger) {
       `${[...getPrefixedKeys('tracked.')].length}`,
     );
   }
+  // So is a records table.
+  if (kv.get(CACHED_VALUES.accountabilityRecordCount[0]) === undefined) {
+    kv.set(
+      CACHED_VALUES.accountabilityRecordCount[0],
+      `${kdb.accountabilityRecords.count()}`,
+    );
+  }
 
   const context: StoreContext = {
     kv,

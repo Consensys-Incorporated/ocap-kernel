@@ -901,12 +901,24 @@ export class KernelRouter {
       endpointId,
       what: `notify of ${kpid}`,
       deliver: async () => {
+        // A vat's syscalls during the notify can write records, which must
+        // follow the notify's own; a failed delivery to a vat rolls them all
+        // back. A remote writes none, and one it fails to take leaves none.
+        const recordFirst = isVatId(endpointId);
+        const write = (): void => {
+          for (const record of records) {
+            record();
+          }
+        };
+        if (recordFirst) {
+          write();
+        }
         const result = await endpoint.deliverNotify(resolutions, {
           ...(Object.keys(traces).length === 0 ? {} : { traces }),
           ...(segments === undefined ? {} : { segments }),
         });
-        for (const record of records) {
-          record();
+        if (!recordFirst) {
+          write();
         }
         return result;
       },

@@ -39,6 +39,7 @@ describe('index', () => {
       'kslot',
       'kunser',
       'makeKernelFacet',
+      'makeKernelFacetService',
       'makeKernelStore',
       'makePartyVerifier',
       'mnemonicToSeed',

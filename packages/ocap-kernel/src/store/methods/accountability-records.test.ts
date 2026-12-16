@@ -586,21 +586,6 @@ describe('accountability record methods', () => {
       },
     );
 
-    it('counts no lower than nothing, for a table that predates the count', () => {
-      kdb.accountabilityRecords.append({
-        kind: 'introduction',
-        witness: 'kernel',
-        crank: 0,
-        kref: ko1,
-        endpoint: v2,
-        sender: null,
-        trace: null,
-        data: '{}',
-      });
-      expect(kernelStore.pruneAccountabilityRecords()).toBe(1);
-      expect(kernelStore.getAccountabilityRecordCount()).toBe(0);
-    });
-
     it('restores the count when a crank rolls back', async () => {
       const sqlStore = makeKernelStore(
         await makeSQLKernelDatabase({ dbFilename: ':memory:' }),

@@ -86,6 +86,13 @@ export type AccountabilityRecordStore = {
    * @returns How many were deleted.
    */
   delete(filter?: AccountabilityRecordFilter): number;
+  /**
+   * Count records.
+   *
+   * @param filter - Which records; all of them if omitted.
+   * @returns How many there are.
+   */
+  count(filter?: AccountabilityRecordFilter): number;
 };
 
 export type KernelDatabase = {
