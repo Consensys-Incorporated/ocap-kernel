@@ -439,14 +439,12 @@ export class VatHandle implements EndpointHandle {
       // On an error the state goes unwritten: the vat is terminated and the
       // crank rolled back.
       if (noErrors) {
-        if (method === 'deliver') {
-          recordIncorporations({
-            kernelStore: this.#kernelStore,
-            vatStore: this.#vatStore,
-            vatId: this.vatId,
-            sets,
-          });
-        }
+        recordIncorporations({
+          kernelStore: this.#kernelStore,
+          vatStore: this.#vatStore,
+          vatId: this.vatId,
+          sets,
+        });
         this.#vatStore.updateKVData(sets, deletes);
       }
     }
