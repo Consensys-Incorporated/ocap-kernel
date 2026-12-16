@@ -685,19 +685,21 @@ export class Kernel {
     let said: Attribution | undefined;
     if (attribution !== undefined) {
       assert(attribution, AttributionStruct);
+      // A copy, so that what is recorded is what was checked, whatever the
+      // host does to its own object after.
+      const taken = harden(
+        JSON.parse(JSON.stringify(attribution)) as Attribution,
+      );
       if (
-        attribution.intent !== undefined &&
-        !(await this.#partyVerifier.verifyAttestation(attribution.intent))
+        taken.intent !== undefined &&
+        !(await this.#partyVerifier.verifyAttestation(taken.intent))
       ) {
         throw Error(
-          `the signature on the intent by ${attribution.intent.party} does not check`,
+          `the signature on the intent by ${taken.intent.party} does not check`,
         );
       }
-      if (
-        attribution.onBehalfOf !== undefined ||
-        attribution.intent !== undefined
-      ) {
-        said = attribution;
+      if (taken.onBehalfOf !== undefined || taken.intent !== undefined) {
+        said = taken;
       }
     }
     try {
