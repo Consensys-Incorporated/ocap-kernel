@@ -25,6 +25,7 @@ import type {
 import { VatHandle } from './vats/VatHandle.ts';
 import { asKRef, asSubclusterId, asVatId } from '../test/branded.ts';
 import { KernelServiceManager } from './KernelServiceManager.ts';
+import type { KernelObjectHost } from './kernel-object-host.ts';
 import * as storeModule from './store/index.ts';
 import { makeKernelStore } from './store/index.ts';
 import type { KernelStore } from './store/index.ts';
@@ -383,6 +384,29 @@ describe('Kernel', () => {
       expect(
         db.kernelKVStore.get('kernelService.languageModelService'),
       ).toBeDefined();
+    });
+
+    it('makes a kernel service given as makeService with a host of its own', async () => {
+      const register = vi.spyOn(
+        KernelServiceManager.prototype,
+        'registerKernelServiceObject',
+      );
+      const service = { chat: vi.fn() };
+      const makeService = vi.fn((_host: KernelObjectHost) => service);
+
+      await Kernel.make(mockPlatformServices, makeMapKernelDatabase(), {
+        kernelServices: [{ name: 'languageModelService', makeService }],
+      });
+
+      expect({
+        host: Object.keys(makeService.mock.calls[0]?.[0] ?? {}).sort(),
+        registered: register.mock.calls.find(
+          ([name]) => name === 'languageModelService',
+        )?.[1],
+      }).toStrictEqual({
+        host: ['handOut'],
+        registered: service,
+      });
     });
 
     it('honors resetStorage option and clears persistent state', async () => {
@@ -2477,6 +2501,14 @@ describe('Kernel', () => {
       ['a negative limit', { limit: -1 }, /limit/u],
       ['a fractional crank', { crank: 1.5 }, /crank/u],
       ['a record number below zero', { afterSeq: -1 }, /afterSeq/u],
+      ['a limit past the safe integers', { limit: 2 ** 63 }, /limit/u],
+      [
+        'a record number past the safe integers',
+        { afterSeq: 2 ** 63 },
+        /afterSeq/u,
+      ],
+      ['nothing, as null', null, /object/u],
+      ['an array', [], /plain object/u],
     ])(
       'refuses a filter with %s, deleting nothing',
       async (_what, filter, error) => {
@@ -2509,6 +2541,40 @@ describe('Kernel', () => {
         ).toHaveLength(1);
       },
     );
+
+    it('reads a filter once, so a change after the check is not what the store reads', async () => {
+      await seedIdentity(mockKernelDatabase.kernelKVStore);
+      const kernel = await Kernel.make(
+        mockPlatformServices,
+        mockKernelDatabase,
+      );
+      mockKernelDatabase.accountabilityRecords.append({
+        kind: 'introduction',
+        witness: 'kernel',
+        crank: 1,
+        kref: 'ko1',
+        endpoint: 'v1',
+        sender: null,
+        trace: null,
+        data: '{}',
+      });
+      const changing = (): { limit: number } => {
+        let reads = 0;
+        return {
+          get limit(): number {
+            reads += 1;
+            return reads === 1 ? 1 : -1;
+          },
+        };
+      };
+      expect(
+        (await kernel.exportAccountabilityRecords(changing())).payload.records,
+      ).toHaveLength(1);
+      expect(await kernel.pruneAccountabilityRecords(changing())).toBe(1);
+      expect((await kernel.getStatus()).runLoop).toStrictEqual({
+        state: 'running',
+      });
+    });
   });
 
   describe('pinVatRoot and unpinVatRoot', () => {

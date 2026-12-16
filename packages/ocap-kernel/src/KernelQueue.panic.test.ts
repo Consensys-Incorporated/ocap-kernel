@@ -6,27 +6,12 @@ import { join } from 'node:path';
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 
 import { asKRef } from '../test/branded.ts';
-import { failCommit, setUpRealKernel, watch } from '../test/real-kernel.ts';
-
-/**
- * Fail the kernel's writes that `matches` picks, as a full disk does.
- *
- * @param kernelDatabase - The kernel's database.
- * @param matches - Which writes fail.
- */
-function failWrites(
-  kernelDatabase: KernelDatabase,
-  matches: (key: string, value: string) => boolean,
-): void {
-  const { kernelKVStore } = kernelDatabase;
-  const set = kernelKVStore.set.bind(kernelKVStore);
-  vi.spyOn(kernelKVStore, 'set').mockImplementation((key, value) => {
-    if (matches(key, value)) {
-      throw new Error('database or disk is full');
-    }
-    set(key, value);
-  });
-}
+import {
+  failCommit,
+  failWrites,
+  setUpRealKernel,
+  watch,
+} from '../test/real-kernel.ts';
 
 /**
  * Read every row the kernel keeps, except the crank number: a rolled-back

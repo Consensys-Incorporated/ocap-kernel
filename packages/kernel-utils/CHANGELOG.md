@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add `makeAccounting(service)` under `./accountable`, which gives a vat `accountable(exo)`, a wrapper that reports each invocation of a method of it to the kernel's `accountability` service as an exercise, and `convey(obj, to)`, which reports a hand-off the vat declares; both on the vat's own word ([#1330](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1330))
+- Add `@consensys/kernel-utils/iterators`, for async iterators that cross a vat boundary ([#1381](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1381))
+  - `makeBatchingIterator(source, { onEnd })` drains `source` in the background and answers each `next()` with every item since the last, so that a remote consumer pays one round trip per batch. `onEnd` runs once, when the consumer is finished
+  - `makeIteratorRef` and `makeRefIterator` make a remotable iterator, and an iterator of a remote one
 
 ## [0.6.0]
 

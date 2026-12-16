@@ -6,6 +6,7 @@ import { assert } from '@metamask/superstruct';
 
 import { getBaseMethods } from './base.ts';
 import { getPinMethods } from './pinned.ts';
+import { AccountabilityRecordFilterStruct } from '../../accountability/types.ts';
 import type {
   AccountabilityRecord,
   AccountabilityRecordInput,
@@ -13,6 +14,7 @@ import type {
   Attribution,
   ConveyanceRecord,
   DeliveryRecord,
+  DistributiveOmit,
   ExerciseRecord,
   IncorporationRecord,
   IntroductionRecord,
@@ -348,7 +350,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
   function recordConveyance({
     trace,
     ...conveyance
-  }: Omit<
+  }: DistributiveOmit<
     AccountabilityRecordInput<ConveyanceRecord>,
     'kind' | 'traceId' | 'hop'
   > & { trace?: TraceContext | undefined }): void {
@@ -424,7 +426,7 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
     trace,
     ...conveyance
   }: Omit<
-    AccountabilityRecordInput<ConveyanceRecord>,
+    Exclude<AccountabilityRecordInput<ConveyanceRecord>, { via: 'ocap-url' }>,
     'kind' | 'via' | 'traceId' | 'hop' | 'hopLimit'
   > & { trace?: TraceContext | undefined }): void {
     appendAccountabilityRecord(
@@ -440,8 +442,10 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @returns The records.
    */
   function getAccountabilityRecords(
-    filter?: AccountabilityRecordFilter,
+    filter: AccountabilityRecordFilter = {},
   ): AccountabilityRecord[] {
+    // Checked here, so that a bad filter is a refusal, not a store fault.
+    assert(filter, AccountabilityRecordFilterStruct);
     return ctx.accountabilityRecords
       .query(filter)
       .map((row: AccountabilityRecordRow): AccountabilityRecord => ({
@@ -457,8 +461,9 @@ export function getAccountabilityRecordMethods(ctx: StoreContext) {
    * @returns How many were deleted.
    */
   function pruneAccountabilityRecords(
-    filter?: AccountabilityRecordFilter,
+    filter: AccountabilityRecordFilter = {},
   ): number {
+    assert(filter, AccountabilityRecordFilterStruct);
     const deleted = ctx.accountabilityRecords.delete(filter);
     adjustRecordCount(-deleted);
     return deleted;
