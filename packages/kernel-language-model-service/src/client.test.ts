@@ -2,10 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 
 import {
   makeChatClient,
+  makeChatStreamClient,
   makeSampleClient,
   makeSampleLanguageModel,
 } from './client.ts';
-import type { ChatResult, SampleResult } from './types.ts';
+import type { ChatResult, ChatStreamChunk, SampleResult } from './types.ts';
 
 const MODEL = 'glm-4.7-flash';
 
@@ -179,5 +180,125 @@ describe('makeSampleLanguageModel', () => {
     const { stream } = await languageModel.sample('Once upon');
 
     await expect(readAll(stream)).rejects.toThrow('boom');
+  });
+});
+
+const makeChunk = (content?: string): ChatStreamChunk => ({
+  id: 'chat-1',
+  model: MODEL,
+  choices: [
+    {
+      delta: {
+        role: 'assistant',
+        ...(content === undefined ? {} : { content }),
+      },
+      index: 0,
+      finish_reason: null,
+    },
+  ],
+});
+
+/**
+ * A reader that answers `next()` with each of `batches`, then `done`.
+ *
+ * @param batches - The batches to answer with.
+ * @returns The reader.
+ */
+const makeReader = (batches: ChatStreamChunk[][]) => {
+  const queue = [...batches];
+  return {
+    next: vi.fn(async () => {
+      const value = queue.shift();
+      return value
+        ? { done: false as const, value }
+        : { done: true as const, value: undefined };
+    }),
+    return: vi.fn(async () => ({ done: true as const, value: undefined })),
+    // Not called: here for the reader's type.
+    throw: vi.fn(async () => ({ done: true as const, value: undefined })),
+  };
+};
+
+describe('makeChatStreamClient', () => {
+  const messages = [{ role: 'user' as const, content: 'plan' }];
+
+  it.each([
+    ['the default', MODEL, undefined, MODEL],
+    ['the request', undefined, 'other', 'other'],
+    ['the request over the default', MODEL, 'other', 'other'],
+  ])(
+    'opens the stream with the model of %s',
+    async (_case, defaultModel, model, expected) => {
+      const lmsRef = { chatStream: vi.fn(async () => makeReader([])) };
+      const client = makeChatStreamClient(lmsRef, defaultModel);
+
+      await readAll(client.stream({ messages, ...(model && { model }) }));
+
+      expect(lmsRef.chatStream).toHaveBeenCalledWith({
+        messages,
+        model: expected,
+      });
+    },
+  );
+
+  it('yields every chunk of every batch, in order', async () => {
+    const reader = makeReader([
+      [makeChunk('Al'), makeChunk('ice')],
+      [makeChunk(' and Bob')],
+    ]);
+    const client = makeChatStreamClient(
+      { chatStream: async () => reader },
+      MODEL,
+    );
+
+    expect(await readAll(client.stream({ messages }))).toStrictEqual([
+      makeChunk('Al'),
+      makeChunk('ice'),
+      makeChunk(' and Bob'),
+    ]);
+  });
+
+  it('text yields each content, skipping chunks with none', async () => {
+    const reader = makeReader([
+      [makeChunk(), makeChunk('Al')],
+      [makeChunk('ice')],
+    ]);
+    const client = makeChatStreamClient(
+      { chatStream: async () => reader },
+      MODEL,
+    );
+
+    expect(await readAll(client.text({ messages }))).toStrictEqual([
+      'Al',
+      'ice',
+    ]);
+  });
+
+  it('returns the reader when the loop is left early', async () => {
+    const reader = makeReader([[makeChunk('Al'), makeChunk('ice')]]);
+    const client = makeChatStreamClient(
+      { chatStream: async () => reader },
+      MODEL,
+    );
+
+    const read: string[] = [];
+    for await (const text of client.text({ messages })) {
+      read.push(text);
+      break;
+    }
+
+    expect({ read, returned: reader.return.mock.calls.length }).toStrictEqual({
+      read: ['Al'],
+      returned: 1,
+    });
+  });
+
+  it('rejects without a model', async () => {
+    const lmsRef = { chatStream: vi.fn() };
+
+    await expect(
+      readAll(makeChatStreamClient(lmsRef).stream({ messages })),
+    ).rejects.toThrow('model is required');
+    expect(lmsRef.chatStream).not.toHaveBeenCalled();
   });
 });
