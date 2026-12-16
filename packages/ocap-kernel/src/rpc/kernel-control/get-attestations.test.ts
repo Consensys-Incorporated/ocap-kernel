@@ -56,4 +56,11 @@ describe('getAttestationsHandler', () => {
       getAttestationsHandler.implementation({ kernel: mockKernel }, {}),
     ).rejects.toThrow(error);
   });
+
+  it.each([
+    ['a filter', {}, true],
+    ['an array, which the daemon passes for no params', [], false],
+  ])('takes %s', (_what, params, taken) => {
+    expect(is(params, getAttestationsSpec.params)).toBe(taken);
+  });
 });
