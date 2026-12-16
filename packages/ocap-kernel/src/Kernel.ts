@@ -684,12 +684,10 @@ export class Kernel {
   ): Promise<QueueMessageResult> {
     let said: Attribution | undefined;
     if (attribution !== undefined) {
-      assert(attribution, AttributionStruct);
-      // A copy, so that what is recorded is what was checked, whatever the
-      // host does to its own object after.
-      const taken = harden(
-        JSON.parse(JSON.stringify(attribution)) as Attribution,
-      );
+      // A copy is checked and recorded, so that what is recorded is what was
+      // checked, whatever the host's own object does or becomes.
+      const taken = harden(JSON.parse(JSON.stringify(attribution)) as unknown);
+      assert(taken, AttributionStruct);
       if (
         taken.intent !== undefined &&
         !(await this.#partyVerifier.verifyAttestation(taken.intent))
