@@ -252,8 +252,9 @@ describe('KernelRouter', () => {
           message,
           recordArgs: false,
         });
-        // Once per distinct slot, for the first exports and the conveyances both.
-        expect(kernelStore.isTracked).toHaveBeenCalledTimes(2);
+        // Once per distinct slot before the delivery, and once per tracked
+        // slot after it.
+        expect(kernelStore.isTracked).toHaveBeenCalledTimes(3);
         expect(kernelStore.recordConveyance).toHaveBeenCalledTimes(1);
         expect(kernelStore.recordConveyance).toHaveBeenCalledWith({
           kref: 'ko2',
@@ -262,6 +263,34 @@ describe('KernelRouter', () => {
           via: 'message',
           carrier: target,
         });
+      });
+
+      it('records no conveyance of a reference untracked during the delivery', async () => {
+        const target = asKRef('ko123');
+        (kernelStore.getOwner as unknown as MockInstance).mockReturnValueOnce(
+          v1,
+        );
+        let tracked = true;
+        (kernelStore.isTracked as unknown as MockInstance).mockImplementation(
+          (kref: KRef) => kref === 'ko2' && tracked,
+        );
+        (
+          endpointHandle.deliverMessage as unknown as MockInstance
+        ).mockImplementationOnce(async () => {
+          tracked = false;
+          return { didDelivery: v1 };
+        });
+        await kernelRouter.deliver({
+          type: 'send',
+          target,
+          message: {
+            methargs: kser(['poke', [kslot(asKRef('ko2'))]]),
+            result: null,
+          },
+          sender: asVatId('v2'),
+          cause: 3,
+        });
+        expect(kernelStore.recordConveyance).not.toHaveBeenCalled();
       });
 
       it.each([
@@ -1149,7 +1178,8 @@ describe('KernelRouter', () => {
           via: 'notify',
           sender: 'v2',
         });
-        expect(kernelStore.isTracked).toHaveBeenCalledTimes(1);
+        // Once before the delivery, once at the record.
+        expect(kernelStore.isTracked).toHaveBeenCalledTimes(2);
         expect(kernelStore.recordConveyance).toHaveBeenCalledTimes(1);
         expect(kernelStore.recordConveyance).toHaveBeenCalledWith({
           kref: tracked,

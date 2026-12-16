@@ -660,7 +660,10 @@ export class KernelRouter {
     carrier: KRef;
     trace: TraceContext | undefined;
   }): void {
-    for (const slot of tracked) {
+    // Asked again: a syscall in the delivery can have untracked one since.
+    for (const slot of tracked.filter((kref) =>
+      this.#kernelStore.isTracked(kref),
+    )) {
       this.#kernelStore.recordConveyance({
         kref: slot,
         sender,
