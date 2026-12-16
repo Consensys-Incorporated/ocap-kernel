@@ -10,6 +10,11 @@ export type {
 export { initTransport } from './remotes/platform/transport.ts';
 export type { IOChannel, IOListener, IOListenerFactory } from './io/types.ts';
 export type {
+  KernelObjectHost,
+  KernelServiceRegistration,
+  ReleaseHosted,
+} from './kernel-object-host.ts';
+export type {
   Baggage,
   ClusterConfig,
   IOConfig,
@@ -119,7 +124,7 @@ export {
 export { AllowedGlobalNameStruct } from './vats/endowments.ts';
 export { kunser, kser, kslot, krefOf } from './liveslots/kernel-marshal.ts';
 export type { SlotValue } from './liveslots/kernel-marshal.ts';
-export type { KernelFacet } from './kernel-facet.ts';
+export type { KernelFacet, KernelFacetAsCalled } from './kernel-facet.ts';
 export { makeKernelFacet } from './kernel-facet.ts';
 export type { PingVatResult } from './rpc/index.ts';
 export { makeKernelStore } from './store/index.ts';

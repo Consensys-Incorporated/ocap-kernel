@@ -173,8 +173,7 @@ export class VatManager {
 
   /**
    * Start every persisted vat, before the run loop starts. A vat whose worker
-   * will not start within `vatRelaunchTimeoutMs` is terminated, with its death
-   * written directly, as no crank is open.
+   * will not start within `vatRelaunchTimeoutMs` is terminated.
    *
    * @returns A promise that resolves once every vat has started or been
    *   terminated, and rejects if a termination fails or the kernel panicked.
@@ -633,6 +632,21 @@ export class VatManager {
   }
 
   /**
+   * Retire a vat whole or not at all. A crank sees to that. At boot none is
+   * open, and a crash between two of the writes would leave a promise rejected
+   * with no value, which every later boot fails reading.
+   *
+   * @param vatId - The vat being retired.
+   */
+  #retireVat(vatId: VatId): void {
+    if (this.#kernelStore.isInCrank()) {
+      this.#recordVatDeath(vatId);
+    } else {
+      this.#kernelStore.writeAtomically(() => this.#recordVatDeath(vatId));
+    }
+  }
+
+  /**
    * Record a vat's death in one synchronous step, so no crank sees it half
    * done.
    *
@@ -643,7 +657,7 @@ export class VatManager {
    *
    * @param vatId - The vat being retired.
    */
-  #retireVat(vatId: VatId): void {
+  #recordVatDeath(vatId: VatId): void {
     this.#vats.delete(vatId);
     if (!this.#kernelStore.isVatTerminated(vatId)) {
       // Not the vat's reason, as in SwingSet: each promise would store a copy.
