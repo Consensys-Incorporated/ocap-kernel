@@ -73,7 +73,7 @@
     "oxlint-tsgolint": "7.0.2004",
     "playwright": "^1.64.1",
     "rimraf": "^6.0.1",
-    "semver": "^7.7.1",
+    "semver": "^7.8.6",
     "simple-git-hooks": "^2.12.1",
     "tsx": "^4.20.6",
     "turbo": "^2.9.1",
