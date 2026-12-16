@@ -78,6 +78,16 @@ export const AccountabilityRecordStruct = union([
   }),
   object({
     ...base,
+    ...traced,
+    kind: literal('conveyance'),
+    kref: KRefStruct,
+    sender: literal(null),
+    to: union([EndpointIdStruct, literal('kernel')]),
+    via: literal('ocap-url'),
+    carrier: literal(null),
+  }),
+  object({
+    ...base,
     kind: literal('resolution'),
     kpid: KRefStruct,
     endpoint: EndpointIdStruct,

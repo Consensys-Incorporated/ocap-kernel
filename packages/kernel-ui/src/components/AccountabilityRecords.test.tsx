@@ -259,6 +259,19 @@ describe('rowOf', () => {
       { object: 'ko1', from: 'v1', to: 'v2', detail: 'via notify, in kp1' },
     ],
     [
+      'a redemption',
+      {
+        ...base,
+        kind: 'conveyance',
+        kref: ko('ko1'),
+        sender: null,
+        to: vat('r0'),
+        via: 'ocap-url',
+        carrier: null,
+      },
+      { object: 'ko1', from: '', to: 'r0', detail: 'via ocap-url' },
+    ],
+    [
       'a rejection',
       {
         ...base,

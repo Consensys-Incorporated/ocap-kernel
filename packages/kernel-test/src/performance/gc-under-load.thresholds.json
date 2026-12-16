@@ -4,27 +4,27 @@
     "promises": 1,
     "clistRows": 2,
     "vatstoreRows": 0,
-    "kvRows": 5
+    "kvRows": 6
   },
   "pingHeld": {
     "objects": 0,
     "promises": 2,
     "clistRows": 6,
     "vatstoreRows": 0,
-    "kvRows": 12
+    "kvRows": 14
   },
   "churn": {
     "objects": 10,
     "promises": 3,
     "clistRows": 30,
     "vatstoreRows": 0,
-    "kvRows": 59
+    "kvRows": 72
   },
   "fetch": {
     "objects": 1,
     "promises": 2,
     "clistRows": 8,
     "vatstoreRows": 0,
-    "kvRows": 17
+    "kvRows": 20
   }
 }

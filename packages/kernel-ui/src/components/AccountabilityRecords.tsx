@@ -143,9 +143,12 @@ export const rowOf = (record: AccountabilityRecord): Row => {
     case 'conveyance':
       return {
         object: record.kref,
-        from: record.sender,
+        from: record.sender ?? '',
         to: record.to,
-        detail: `via ${record.via}, in ${record.carrier}`,
+        detail:
+          record.carrier === null
+            ? `via ${record.via}`
+            : `via ${record.via}, in ${record.carrier}`,
       };
     case 'resolution':
       return {

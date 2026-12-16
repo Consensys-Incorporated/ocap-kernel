@@ -71,16 +71,14 @@ describe('global endowments', () => {
     expect(logs).toContain('textCodec: hello');
   });
 
-  it('can use URL and URLSearchParams', async () => {
-    const { kernel, entries } = await setup({
-      globals: ['URL', 'URLSearchParams'],
-    });
+  it('can use URL and URLSearchParams without endowing them', async () => {
+    const { kernel, entries } = await setup({ globals: [] });
 
     await kernel.queueMessage(v1Root, 'testUrl', []);
     await waitUntilQuiescent();
 
     const logs = extractTestLogs(entries, vatId);
-    expect(logs).toContain('url: /path params: 10');
+    expect(logs).toContain('url: /path params: 10 blobUrls: false');
   });
 
   it('can use atob and btoa', async () => {
@@ -165,8 +163,6 @@ describe('global endowments', () => {
     // These are Web/host APIs that are NOT JS intrinsics — they should
     // be genuinely absent from a SES compartment unless explicitly endowed.
     it.each([
-      'URL',
-      'URLSearchParams',
       'atob',
       'btoa',
       'AbortController',
@@ -208,7 +204,7 @@ describe('global endowments', () => {
 
     // Rejected by `VatConfigStruct` before `VatSupervisor`'s allowlist check,
     // so this surfaces as a config error rather than "unknown global".
-    it.each(['TextEncoder', 'TextDecoder'])(
+    it.each(['TextEncoder', 'TextDecoder', 'URL', 'URLSearchParams'])(
       'rejects a vat config naming %s',
       async (name) => {
         await expect(
@@ -236,53 +232,52 @@ describe('global endowments', () => {
 
   describe('kernel-level allowedGlobalNames restriction', () => {
     it('throws when a vat requests a global excluded by the kernel', async () => {
-      // Kernel only allows URL/URLSearchParams — vat also requests atob.
       await expect(
         setup({
-          globals: ['URL', 'URLSearchParams', 'atob'],
-          allowedGlobalNames: ['URL', 'URLSearchParams'],
+          globals: ['atob', 'btoa', 'crypto'],
+          allowedGlobalNames: ['atob', 'btoa'],
         }),
       ).rejects.toMatchObject({
         message: expect.stringMatching(/^Failed to launch vat \S+ \(main\)$/u),
-        cause: { message: expect.stringContaining('unknown global "atob"') },
+        cause: { message: expect.stringContaining('unknown global "crypto"') },
       });
     });
 
     it('initializes when all vat globals are within allowedGlobalNames', async () => {
       const { kernel, entries } = await setup({
-        globals: ['URL', 'URLSearchParams'],
-        allowedGlobalNames: ['URL', 'URLSearchParams'],
+        globals: ['atob', 'btoa'],
+        allowedGlobalNames: ['atob', 'btoa'],
       });
 
-      await kernel.queueMessage(v1Root, 'testUrl', []);
+      await kernel.queueMessage(v1Root, 'testBase64', []);
       await waitUntilQuiescent();
 
       const logs = extractTestLogs(entries, vatId);
-      expect(logs).toContain('url: /path params: 10');
+      expect(logs).toContain('base64: hello world');
     });
 
     it('allows all globals when allowedGlobalNames is omitted', async () => {
       const { kernel, entries } = await setup({
-        globals: ['URL', 'URLSearchParams'],
+        globals: ['atob', 'btoa'],
       });
 
-      await kernel.queueMessage(v1Root, 'testUrl', []);
+      await kernel.queueMessage(v1Root, 'testBase64', []);
       await waitUntilQuiescent();
 
       const logs = extractTestLogs(entries, vatId);
-      expect(logs).toContain('url: /path params: 10');
+      expect(logs).toContain('base64: hello world');
     });
 
     it('rejects every vat global when allowedGlobalNames is empty', async () => {
       await expect(
         setup({
-          globals: ['URL'],
+          globals: ['atob'],
           allowedGlobalNames: [],
         }),
       ).rejects.toMatchObject({
         message: expect.stringMatching(/^Failed to launch vat \S+ \(main\)$/u),
         cause: {
-          message: expect.stringContaining('unknown global "URL"'),
+          message: expect.stringContaining('unknown global "atob"'),
         },
       });
     });
@@ -295,10 +290,10 @@ describe('global endowments', () => {
       // through.
       await expect(
         setup({
-          globals: ['URL', 'URLSearchParams'],
+          globals: ['atob', 'btoa'],
           allowedGlobalNames: [
-            'URL',
-            'URLSearchParams',
+            'atob',
+            'btoa',
             'NotARealGlobal' as AllowedGlobalName,
           ],
         }),

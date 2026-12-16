@@ -33,7 +33,9 @@ export function buildRootObject(vatPowers: TestPowers) {
       const url = new URL('https://example.com/path?a=1');
       url.searchParams.set('b', '2');
       const params = new URLSearchParams('x=10&y=20');
-      tlog(`url: ${url.pathname} params: ${params.get('x')}`);
+      tlog(
+        `url: ${url.pathname} params: ${params.get('x')} blobUrls: ${String('createObjectURL' in URL)}`,
+      );
       return url.toString();
     },
 
@@ -104,7 +106,7 @@ export function buildRootObject(vatPowers: TestPowers) {
       // In a SES compartment, globalThis points to the compartment's own
       // global object, so this correctly detects whether an endowment was
       // provided. Intrinsics (e.g. ArrayBuffer) are always present;
-      // host/Web APIs (e.g. URL) are only present if endowed.
+      // host/Web APIs (e.g. atob) are only present if endowed.
       const exists = name in globalThis;
       tlog(`checkGlobal: ${name}=${String(exists)}`);
       return exists;

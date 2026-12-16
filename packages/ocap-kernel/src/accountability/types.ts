@@ -1,11 +1,13 @@
 import type { CapData } from '@endo/marshal';
 import type { AccountabilityRecordFilter as StoreRecordFilter } from '@consensys/kernel-store';
 import {
+  assert,
   boolean,
   enums,
   exactOptional,
   integer,
   literal,
+  max,
   min,
   object,
   pattern,
@@ -14,7 +16,7 @@ import {
   string,
   union,
 } from '@metamask/superstruct';
-import type { Infer } from '@metamask/superstruct';
+import type { Infer, Struct } from '@metamask/superstruct';
 import { JsonStruct } from '@metamask/utils';
 
 import type { Cause, EndpointId, ERef, KRef, Sender, VatId } from '../types.ts';
@@ -30,23 +32,66 @@ export const witnesses = ['kernel', 'liveslots', 'vat'] as const;
 export type Witness = (typeof witnesses)[number];
 
 /**
+ * A whole number the store holds exactly: past the safe integers, one SQLite
+ * refuses and another wraps.
+ *
+ * @returns The struct.
+ */
+const whole = (): Struct<number, null> =>
+  max(min(integer(), 0), Number.MAX_SAFE_INTEGER);
+
+/**
+ * Check that a value is a plain object, as `object()` does not: an empty
+ * array has no key it would refuse.
+ *
+ * @param value - The value.
+ * @returns True if it is.
+ */
+const isPlain = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
+/**
  * A filter as a host may pass one: a field it gives is a condition, and a
  * field it leaves out is none, so a misspelled or undefined field cannot
  * select everything.
  */
-export const AccountabilityRecordFilterStruct = object({
-  kind: exactOptional(string()),
-  witness: exactOptional(enums(witnesses)),
-  kref: exactOptional(string()),
-  endpoint: exactOptional(string()),
-  sender: exactOptional(string()),
-  involving: exactOptional(string()),
-  trace: exactOptional(string()),
-  crank: exactOptional(min(integer(), 0)),
-  throughCrank: exactOptional(min(integer(), 0)),
-  afterSeq: exactOptional(min(integer(), 0)),
-  limit: exactOptional(min(integer(), 0)),
-});
+export const AccountabilityRecordFilterStruct = refine(
+  object({
+    kind: exactOptional(string()),
+    witness: exactOptional(enums(witnesses)),
+    kref: exactOptional(string()),
+    endpoint: exactOptional(string()),
+    sender: exactOptional(string()),
+    involving: exactOptional(string()),
+    trace: exactOptional(string()),
+    crank: exactOptional(whole()),
+    throughCrank: exactOptional(whole()),
+    afterSeq: exactOptional(whole()),
+    limit: exactOptional(whole()),
+  }),
+  'plain object',
+  (value) => isPlain(value) || 'Expected a plain object',
+);
+
+/**
+ * Take a filter as a host passed one: checked, as a hardened copy, so that
+ * the store reads what was checked rather than what the host still holds.
+ *
+ * @param filter - The filter; all records if omitted.
+ * @returns The copy.
+ */
+export function takeAccountabilityRecordFilter(
+  filter: unknown = {},
+): AccountabilityRecordFilter {
+  const copy = isPlain(filter) ? { ...filter } : filter;
+  assert(copy, AccountabilityRecordFilterStruct);
+  return harden(copy);
+}
 
 export type AccountabilityRecordFilter = Infer<
   typeof AccountabilityRecordFilterStruct
@@ -241,14 +286,23 @@ export type ConveyanceRecord = AccountabilityRecordBase &
   Traced & {
     kind: 'conveyance';
     kref: KRef;
-    sender: Sender;
     to: EndpointId | 'kernel';
-    via: 'message' | 'notify' | 'declared';
-    /** The message's target, the resolved promise, or the object declared handed to. */
-    carrier: KRef;
-    /** On a declared conveyance, the delivery the vat declared it in. */
-    cause?: Cause;
-  };
+  } & (
+    | {
+        sender: Sender;
+        via: 'message' | 'notify' | 'declared';
+        /** The message's target, the resolved promise, or the object declared handed to. */
+        carrier: KRef;
+        /** On a declared conveyance, the delivery the vat declared it in. */
+        cause?: Cause;
+      }
+    | {
+        /** A remote's redemption of an ocap URL, which has no sender. */
+        sender: null;
+        via: 'ocap-url';
+        carrier: null;
+      }
+  );
 
 /** An endpoint told of a settled promise, on a trace. */
 export type ResolutionRecord = AccountabilityRecordBase &
@@ -320,12 +374,16 @@ export type RecordKindsAreComplete = Satisfies<
     : false
 >;
 
+/** `Omit` over each member of a union, keeping what tells them apart. */
+export type DistributiveOmit<
+  Type,
+  Key extends PropertyKey,
+> = Type extends unknown ? Omit<Type, Key> : never;
+
 /** A record as written, before the store numbers and stamps it. */
 export type AccountabilityRecordInput<
   Kind extends AccountabilityRecord = AccountabilityRecord,
-> = Kind extends AccountabilityRecord
-  ? Omit<Kind, 'seq' | 'witness' | 'crankNumber'>
-  : never;
+> = DistributiveOmit<Kind, 'seq' | 'witness' | 'crankNumber'>;
 
 /**
  * A cause as a vat reads it. The crank number a cause names means nothing
@@ -372,6 +430,17 @@ export const TrackOptionsStruct = object({
 });
 
 export type TrackOptions = Infer<typeof TrackOptionsStruct>;
+
+/** The most records a `history` call returns, and how many it returns by default. */
+export const HISTORY_PAGE_LIMIT = 1000;
+
+/** Which page of an object's history: up to `limit` records after `afterSeq`. */
+export const HistoryOptionsStruct = object({
+  afterSeq: exactOptional(whole()),
+  limit: exactOptional(max(min(integer(), 1), HISTORY_PAGE_LIMIT)),
+});
+
+export type HistoryOptions = Infer<typeof HistoryOptionsStruct>;
 
 /** Which endpoints track an object, and what each asked for. */
 export type Trackers = Record<string, TrackOptions>;
