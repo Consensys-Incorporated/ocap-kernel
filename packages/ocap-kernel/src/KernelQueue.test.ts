@@ -971,13 +971,16 @@ describe('KernelQueue', () => {
       });
     });
 
-    it.each([true, false])(
-      'queues a send to an unresolved promise on that promise (immediate: %s)',
-      (immediate) => {
+    it.each([
+      [true, asKRef('kp2')],
+      [false, undefined],
+    ])(
+      'queues a send to an unresolved promise on that promise (immediate: %s, result: %s)',
+      (immediate, result) => {
         const target = asKRef('kp7');
         const message: KernelMessage = {
           methargs: { body: 'method args', slots: [asKRef('ko1')] },
-          result: asKRef('kp2'),
+          ...(result === undefined ? {} : { result }),
         };
         vi.mocked(kernelStore.isUnresolvedPromise).mockReturnValue(true);
 

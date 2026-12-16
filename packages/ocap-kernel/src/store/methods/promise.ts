@@ -105,7 +105,10 @@ export function getPromiseMethods(ctx: StoreContext) {
    * @returns True if `kref` is a kernel promise that has yet to be resolved.
    */
   function isUnresolvedPromise(kref: KRef): boolean {
-    return isPromiseRef(kref) && ctx.kv.get(`${kref}.state`) === 'unresolved';
+    return (
+      isPromiseRef(kref) &&
+      ctx.kv.get<PromiseState>(`${kref}.state`) === 'unresolved'
+    );
   }
 
   /**

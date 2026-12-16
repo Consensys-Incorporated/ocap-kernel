@@ -217,8 +217,8 @@ export class KernelRouter {
    * - send: message should be delivered to a specific object at a specific endpoint
    * - requeue: the target is an unresolved promise, so the message waits on
    *   its queue, indicated by absence of a target endpoint in the return value.
-   *   Only a send an older kernel left on the run queue gets here: `enqueueSend`
-   *   puts one on its promise's queue itself.
+   *   Only a send that an older version of the kernel left on the run queue
+   *   gets here: `enqueueSend` puts any other on its promise's queue itself.
    *
    * @param item - The message to route.
    * @returns the route for the message.

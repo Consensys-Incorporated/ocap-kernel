@@ -1,29 +1,30 @@
+import type { VatSyscallObject } from '@agoric/swingset-liveslots';
 import { describe, it, expect, vi } from 'vitest';
 
-import { kslot } from './liveslots/kernel-marshal.ts';
+import { kser, kslot } from './liveslots/kernel-marshal.ts';
 import { makeKernelStore } from './store/index.ts';
 import type { KRef } from './types.ts';
 import { asVRef } from '../test/branded.ts';
-import { setUpRealKernel } from '../test/real-kernel.ts';
+import { setUpRealKernel, watch } from '../test/real-kernel.ts';
 
 type Senders = {
   host: () => void;
-  waiter: (syscalls: unknown[]) => void;
-  decider: (syscalls: unknown[]) => void;
+  waiter: (syscalls: VatSyscallObject[]) => void;
+  decider: (syscalls: VatSyscallObject[]) => void;
   imported: string;
 };
 
-// A send names a promise of the sender's that is new to the kernel.
+// A send's result must be a promise the sender has not named before.
 const RESULT = { first: 'p+8', second: 'p+9' };
-const send = (target: string, method: keyof typeof RESULT): unknown => [
+const send = (
+  target: string,
+  method: keyof typeof RESULT,
+): VatSyscallObject => [
   'send',
   target,
-  {
-    methargs: { body: `#["${method}",[]]`, slots: [] },
-    result: RESULT[method],
-  },
+  { methargs: kser([method, []]), result: RESULT[method] },
 ];
-const resolve = [
+const resolve: VatSyscallObject = [
   'resolve',
   [['p+5', false, { body: '#"$0"', slots: ['o+0'] }]],
 ];
@@ -33,17 +34,17 @@ describe('two sends to one promise, on a real kernel', () => {
     [
       'the host',
       ({ host, decider }) => {
-        // Queued first: the host's `second` is written before this is
-        // delivered.
+        // Queued first, but delivered from the run queue, after the kernel
+        // has written the host's `second`.
         decider([resolve]);
         host();
       },
     ],
     [
-      'another vat',
+      'a vat that does not decide it',
       ({ waiter, decider, imported }) => {
-        // The waiter sends `second` when its delivery runs, so that has to
-        // run before the resolution's.
+        // The waiter sends `second` only when this is delivered, so it goes
+        // ahead of the resolution.
         waiter([send(imported, 'second')]);
         decider([resolve]);
       },
@@ -58,16 +59,21 @@ describe('two sends to one promise, on a real kernel', () => {
       const harness = await setUpRealKernel();
       const { kernel, doomedRoot, waiterRoot } = harness;
       const store = makeKernelStore(harness.kernelDatabase);
+      // None of these settles unless something fails: the fake vats answer
+      // neither `syscall` nor `second`.
+      const outcomes: (() => string)[] = [];
       const syscalls =
         (root: KRef) =>
-        (calls: unknown[]): void => {
-          kernel
-            .queueMessage(root, 'syscall', [JSON.stringify(calls)])
-            .catch(() => undefined);
+        (calls: VatSyscallObject[]): void => {
+          outcomes.push(
+            watch(
+              kernel.queueMessage(root, 'syscall', [JSON.stringify(calls)]),
+            ),
+          );
         };
       const decider = syscalls(doomedRoot);
       const waiter = syscalls(waiterRoot);
-      // The doomed vat exports `p+5` by naming it in a message to its own root.
+      // The decider exports `p+5` by naming it in a message to its own root.
       decider([
         [
           'send',
@@ -89,7 +95,7 @@ describe('two sends to one promise, on a real kernel', () => {
 
       sendSecond({
         host: () => {
-          kernel.queueMessage(promise, 'second', []).catch(() => undefined);
+          outcomes.push(watch(kernel.queueMessage(promise, 'second', [])));
         },
         waiter,
         decider,
@@ -97,9 +103,21 @@ describe('two sends to one promise, on a real kernel', () => {
       });
       await vi.waitFor(() => expect(harness.received).toContain('v2:second'));
 
-      expect(
-        harness.received.filter((entry) => /^v2:(first|second)$/u.test(entry)),
-      ).toStrictEqual(['v2:first', 'v2:second']);
+      expect({
+        received: harness.received.filter((entry) =>
+          /^v2:(first|second)$/u.test(entry),
+        ),
+        settled: outcomes
+          .map((outcome) => outcome())
+          .filter((outcome) => outcome !== 'pending'),
+        violations: store.auditRefCounts(),
+        runLoop: (await kernel.getStatus()).runLoop.state,
+      }).toStrictEqual({
+        received: ['v2:first', 'v2:second'],
+        settled: [],
+        violations: [],
+        runLoop: 'running',
+      });
     },
   );
 });
