@@ -1085,6 +1085,39 @@ describe('KernelRouter', () => {
         );
       });
 
+      it('writes the records of a notify to a vat before the vat is delivered to', async () => {
+        const kpid = asKRef('kp123');
+        const tracked = asKRef('ko7');
+        (
+          kernelStore.getKernelPromise as unknown as MockInstance
+        ).mockReturnValue({
+          state: 'fulfilled',
+          value: { body: '#"$0"', slots: [tracked] },
+          resolver: asVatId('v2'),
+          trace: { id: 't', hop: 3, hopLimit: 8 },
+        });
+        (kernelStore.krefToEref as unknown as MockInstance).mockReturnValueOnce(
+          'p+123',
+        );
+        (
+          kernelStore.getKpidsToRetire as unknown as MockInstance
+        ).mockReturnValueOnce([kpid]);
+        (kernelStore.isTracked as unknown as MockInstance).mockImplementation(
+          (kref: KRef) => kref === tracked,
+        );
+
+        await kernelRouter.deliver({ type: 'notify', endpointId: v1, kpid });
+
+        const order = (mock: unknown): number =>
+          (mock as MockInstance).mock.invocationCallOrder[0] ?? Infinity;
+        expect(order(kernelStore.recordResolution)).toBeLessThan(
+          order(endpointHandle.deliverNotify),
+        );
+        expect(order(kernelStore.recordConveyance)).toBeLessThan(
+          order(endpointHandle.deliverNotify),
+        );
+      });
+
       it('records nothing of a notify a remote fails to take', async () => {
         const kpid = asKRef('kp123');
         const tracked = asKRef('ko7');
