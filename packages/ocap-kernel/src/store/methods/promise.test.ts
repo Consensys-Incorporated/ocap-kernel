@@ -213,6 +213,22 @@ describe('promise store methods', () => {
     });
   });
 
+  describe('isUnresolvedPromise', () => {
+    it.each([
+      [true, 'an unresolved promise', 'kp1', { 'kp1.state': 'unresolved' }],
+      [false, 'a fulfilled promise', 'kp1', { 'kp1.state': 'fulfilled' }],
+      [false, 'a rejected promise', 'kp1', { 'kp1.state': 'rejected' }],
+      [false, 'a promise it does not hold', 'kp1', {}],
+      [false, 'an object', 'ko1', { 'ko1.owner': 'v1' }],
+    ])('answers %s for %s', (expected, _what, kref, rows) => {
+      for (const [key, value] of Object.entries(rows)) {
+        mockKV.set(key, value);
+      }
+
+      expect(promiseMethods.isUnresolvedPromise(asKRef(kref))).toBe(expected);
+    });
+  });
+
   describe('deleteKernelPromise', () => {
     it('removes all data associated with a kernel promise', () => {
       const kpid = asKRef('kp123');

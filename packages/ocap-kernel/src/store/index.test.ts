@@ -158,6 +158,7 @@ describe('kernel store', () => {
         'isResultHeld',
         'isRevoked',
         'isRootObject',
+        'isUnresolvedPromise',
         'isVatActive',
         'isVatTerminated',
         'kernelRefExists',
