@@ -78,13 +78,13 @@ passes, and where observation and intervention are cheapest, so the design below
 associates each mode of employment with a kernel event wherever one exists,
 rather than with the in-vat action that produces it. Not every mode has one.
 
-| Mode of employment  | Kernel event                                                                                                   | Where it is observable today                                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| exercise            | a message delivered to an object                                                                               | `KernelRouter.#deliverSend`                                                                 |
-| conveyance          | an object reference carried in a delivered message's arguments, or in the value a promise is resolved to       | the slots of `methargs` in `#deliverSend`; the slots of each resolution in `#deliverNotify` |
-| incorporation       | an ocap used in the construction of an object                                                                  | not observable by the kernel; see below                                                     |
-| implementation      | a vat launched from a bundle                                                                                   | `SubclusterManager` and `bundle-loader.ts`                                                  |
-| external initiation | a host call to `queueMessage`: an exercise of the target from outside, and a conveyance of whatever it carries | `KernelQueue.enqueueMessage`                                                                |
+| Mode of employment  | Kernel event                                                                                                                                                                  | Where it is observable today                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| exercise            | a message delivered to an object                                                                                                                                              | `KernelRouter.#deliverSend`                                                                 |
+| conveyance          | an object reference carried in a delivered message's arguments, or in the value a promise is resolved to                                                                      | the slots of `methargs` in `#deliverSend`; the slots of each resolution in `#deliverNotify` |
+| incorporation       | an ocap used in the construction of an object                                                                                                                                 | not observable by the kernel; see below                                                     |
+| implementation      | a vat launched from a bundle                                                                                                                                                  | `SubclusterManager` and `bundle-loader.ts`                                                  |
+| external initiation | a host call to `queueMessage`: an exercise of the target from outside, and a conveyance of whatever it carries; a system vat's call through the kernel facet is the vat's own | `KernelQueue.enqueueMessage`                                                                |
 
 Two of these need qualification.
 
@@ -282,15 +282,18 @@ delivery {
 
 A conveyance is any delivery or notify whose slots contain the tracked
 object, whatever the target, a kernel service included: handing an object to
-the kernel's ocap URL issuer, say, is a conveyance worth recording.
+the kernel's ocap URL issuer, say, is a conveyance worth recording. So is a
+`queueMessage` result that carries it to the host, a notify to `'kernel'`
+from whoever settled the result, and a remote's redemption of an ocap URL
+for it, which has no sender and no carrier.
 
 ```
 conveyance {
   crankNumber, traceId?, hop?,
   kref,                       // the tracked object
-  sender, to: endpoint,       // who conveyed it, to whom
-  via: 'message' | 'notify',
-  carrier: kref | kpid        // the message target or the resolved promise
+  sender, to: endpoint,       // who conveyed it, to whom; no sender via 'ocap-url'
+  via: 'message' | 'notify' | 'ocap-url',
+  carrier: kref | kpid        // the message target or the resolved promise; none via 'ocap-url'
 }
 ```
 
@@ -679,21 +682,24 @@ they do not make it legible to anyone else.
 
 Requested like any other service, `services: ['accountability']`:
 
-| Method                                | Does                                                                                                                                                                                     |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `track(obj, { recordArgs?, trace? })` | start recording deliveries to and conveyances of `obj` in this kernel; with `trace`, also start a trace from each delivery to `obj`, bounded by `trace.hopLimit` (see [Traces](#traces)) |
-| `untrack(obj)`                        | stop                                                                                                                                                                                     |
-| `history(obj)`                        | this endpoint's records about `obj`, as a vat reads them: the owner sees every record; another holder sees only its own chain of custody and the deliveries it sent                      |
-| `chain(obj)`                          | the caller's chain of custody for `obj`, including any cross-kernel segments, with each hop resolved to parties                                                                          |
-| `trace(traceId)`                      | the records of a trace this endpoint took part in, as a vat reads them                                                                                                                   |
-| `receipt()`                           | a signed receipt for the delivery the caller is handling, which the kernel knows from the call's `cause`                                                                                 |
-| `exercise(obj, method)`               | record, on the caller's word, that a method of an object of its was invoked, from the delivery the caller is handling; what the `accountable` wrapper reports                            |
-| `convey(obj, to)`                     | record, on the caller's word, that it handed an object to another, from the delivery the caller is handling; what the `convey` helper reports                                            |
+| Method                                | Does                                                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `track(obj, { recordArgs?, trace? })` | start recording deliveries to and conveyances of `obj` in this kernel; with `trace`, also start a trace from each delivery to `obj`, bounded by `trace.hopLimit` (see [Traces](#traces))                                                                                                         |
+| `untrack(obj)`                        | stop                                                                                                                                                                                                                                                                                             |
+| `history(obj, { afterSeq?, limit? })` | this endpoint's records about `obj`, as a vat reads them, a page at a time: up to `limit` records after record `afterSeq`, 1000 at most and by default. The owner sees every record; another holder sees only its own chain of custody and the deliveries it sent, not the introductions it made |
+| `chain(obj)`                          | the caller's chain of custody for `obj`, including any cross-kernel segments, with each hop resolved to parties                                                                                                                                                                                  |
+| `trace(traceId)`                      | the records of a trace this endpoint took part in, as a vat reads them                                                                                                                                                                                                                           |
+| `receipt()`                           | a signed receipt for the delivery the caller is handling, which the kernel knows from the call's `cause`                                                                                                                                                                                         |
+| `exercise(obj, method)`               | record, on the caller's word, that a method of an object of its was invoked, from the delivery the caller is handling; what the `accountable` wrapper reports                                                                                                                                    |
+| `convey(obj, to)`                     | record, on the caller's word, that it handed an object to another, from the delivery the caller is handling; what the `convey` helper reports                                                                                                                                                    |
 
 The visibility rule on `history` is the one place this design has to make an
 access decision, and it follows the reference graph: holding a reference
 entitles you to know how you got it and what you did with it, not to a list
-of everyone else who holds it. The owner exported it and sees all of it.
+of everyone else who holds it. An introduction is written on an endpoint's
+first acquisition only, so a holder is shown its own and not those it made:
+whether a receiver already held the object is the receiver's business. The
+owner exported it and sees all of it.
 
 The service learns who is calling from the kernel, not from the caller: a
 kernel service registered with `withCaller` has each method called with
@@ -738,7 +744,8 @@ with no crank number, and with each cause named by the record of the
 delivery it answers, where the kernel wrote one, and `'unrecorded'`
 otherwise; a cause on the supervisor's word keeps its `witness`, with the
 delivery where the kernel recorded one. The sequence number stays, since it
-names a record, which is what a reader of records needs. A chain names each
+names a record, which is what a reader of records needs, and the next page
+of a history is asked for from the last one read. A chain names each
 acquisition by its record the same way. A receipt carries its crank number
 under the kernel's signature, where a crank number is exactly what it claims
 to be: that kernel's name for one of its own cranks.

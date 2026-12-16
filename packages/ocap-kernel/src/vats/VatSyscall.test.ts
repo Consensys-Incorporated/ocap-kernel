@@ -78,14 +78,22 @@ describe('VatSyscall', () => {
   });
 
   it.each([
-    ['the delivery in flight, on its trace', true, { cause: 7 }],
+    ['the delivery in flight, on its trace', true, true, { cause: 7 }],
     [
       "nothing, on no trace, while another vat's crank is open",
       false,
+      true,
       { cause: 'async', trace: null },
     ],
-  ])('charges a send to %s', (_what, delivering, expected) => {
+    [
+      'nothing, at boot before the run loop starts',
+      true,
+      false,
+      { cause: 'async', trace: null },
+    ],
+  ])('charges a send to %s', (_what, delivering, inCrank, expected) => {
     vatSys.delivering = delivering;
+    (kernelStore.isInCrank as unknown as MockInstance).mockReturnValue(inCrank);
     const target = 'ko1';
     const message = {
       methargs: { body: '', slots: [] },
@@ -95,14 +103,14 @@ describe('VatSyscall', () => {
     vatSys.handleSyscall(['resolve', [resolution]] as VatSyscallObject);
     expect(kernelQueue.enqueueSend).toHaveBeenCalledWith(target, message, {
       sender: 'v1',
-      immediate: false,
+      immediate: !inCrank,
       ...expected,
     });
     const { cause: _cause, ...resolveExpected } = expected;
     expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
       'v1',
       [resolution],
-      { immediate: false, ...resolveExpected },
+      { immediate: !inCrank, ...resolveExpected },
     );
   });
 

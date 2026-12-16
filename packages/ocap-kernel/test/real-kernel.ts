@@ -1,3 +1,4 @@
+import type { VatSyscallObject } from '@agoric/swingset-liveslots';
 import type { KernelDatabase } from '@consensys/kernel-store';
 import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import type { JsonRpcMessage } from '@consensys/kernel-utils';
@@ -79,12 +80,33 @@ export function failCommit(
 }
 
 /**
+ * Fail the kernel's writes that `matches` picks, as a full disk does.
+ *
+ * @param kernelDatabase - The kernel's database.
+ * @param matches - Which writes fail.
+ */
+export function failWrites(
+  kernelDatabase: KernelDatabase,
+  matches: (key: string, value: string) => boolean,
+): void {
+  const { kernelKVStore } = kernelDatabase;
+  const set = kernelKVStore.set.bind(kernelKVStore);
+  vi.spyOn(kernelKVStore, 'set').mockImplementation((key, value) => {
+    if (matches(key, value)) {
+      throw new Error('database or disk is full');
+    }
+    set(key, value);
+  });
+}
+
+/**
  * A kernel over a real store, running two vats whose handles are faked:
  * `waiter` (v1), the bootstrap vat, and `doomed` (v2). A vat answers
- * `bootstrap` and `answer`, sends `answer` to its argument for `relay`, is
- * terminated for an illegal syscall, writes its state for `remember`, returns
- * {@link explosion} for `explode`, and holds its crank open on `stall` until
- * the test calls `release`.
+ * `bootstrap` and `answer`, sends `answer` to its argument for `relay`, makes
+ * the syscalls in its JSON argument for `syscall`, is terminated for an
+ * illegal syscall, writes its state for `remember`, returns {@link explosion}
+ * for `explode`, and holds its crank open on `stall` until the test calls
+ * `release`.
  *
  * @param options - Options bag.
  * @param options.dbFilename - Where the store lives.
@@ -129,7 +151,7 @@ export async function setUpRealKernel({
           _target: string,
           message: EndpointMessage,
         ): Promise<CrankResult> => {
-          const [method] = JSON.parse(message.methargs.body.slice(1));
+          const [method, args] = JSON.parse(message.methargs.body.slice(1));
           received.push(`${vatId}:${method}`);
           if (
             (method === 'bootstrap' || method === 'answer') &&
@@ -146,6 +168,11 @@ export async function setUpRealKernel({
               message.methargs.slots[0] as string,
               { methargs: kser(['answer', []]), result: 'p+1' },
             ]);
+          }
+          if (method === 'syscall') {
+            for (const vso of JSON.parse(args[0]) as VatSyscallObject[]) {
+              vatSyscall.handleSyscall(vso);
+            }
           }
           if (vatSyscall.illegalSyscall) {
             return {
@@ -216,6 +243,7 @@ export async function setUpRealKernel({
   return {
     kernel,
     kernelDatabase,
+    logger,
     close,
     onRunLoopFailure,
     platformServices,

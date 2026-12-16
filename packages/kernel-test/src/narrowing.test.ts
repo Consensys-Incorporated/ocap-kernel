@@ -415,7 +415,6 @@ describe('narrowing', () => {
   ])('%s', async (_, prefix, expected) => {
     const { port } = await serveLocally();
     const kernel = await launchNarrowingVat(localHttp, [
-      'URL',
       'Request',
       'Headers',
       'Response',

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { describeCause, recordRow, recordTrace } from './layout.ts';
 import type { AccountabilityRecord } from './types.ts';
 import type { Cause } from '../types.ts';
-import { asKRef, asVatId } from '../../test/branded.ts';
+import { asKRef, asRemoteId, asVatId } from '../../test/branded.ts';
 
 const base = { seq: 1, witness: 'kernel', crankNumber: 1 } as const;
 
@@ -69,6 +69,19 @@ describe('recordRow', () => {
         carrier: asKRef('kp1'),
       },
       { object: 'ko1', from: 'v1', to: 'v2', detail: 'via notify, in kp1' },
+    ],
+    [
+      'a redemption',
+      {
+        ...base,
+        kind: 'conveyance',
+        kref: asKRef('ko1'),
+        sender: null,
+        to: asRemoteId('r0'),
+        via: 'ocap-url',
+        carrier: null,
+      },
+      { object: 'ko1', from: '', to: 'r0', detail: 'via ocap-url' },
     ],
     [
       'a rejection',

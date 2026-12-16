@@ -799,19 +799,19 @@ describe('KernelRouter', () => {
         ).toStrictEqual([[target, 'deliver|send|target']]);
       });
 
-      it('splats message when promise resolves to a non-object', async () => {
-        // Setup a fulfilled promise that doesn't resolve to an object
+      it.each([
+        [
+          'a non-object',
+          { body: JSON.stringify({ value: 'not an object' }), slots: [] },
+        ],
+        ['another promise', kser(kslot(asKRef('kp7')))],
+        ['a value that cannot be read', { body: '#"$0"', slots: ['kp7'] }],
+      ])('splats message when promise resolves to %s', async (_name, value) => {
         const promiseId = asKRef('kp123');
 
         (
           kernelStore.getKernelPromise as unknown as MockInstance
-        ).mockReturnValueOnce({
-          state: 'fulfilled',
-          value: {
-            body: JSON.stringify({ value: 'not an object' }),
-            slots: [],
-          },
-        });
+        ).mockReturnValueOnce({ state: 'fulfilled', value });
 
         // Create a send message to the promise
         const message: KernelMessage = {
@@ -864,6 +864,7 @@ describe('KernelRouter', () => {
         ).mockReturnValueOnce({
           state: 'rejected',
           value: rejection,
+          resolver: asVatId('v2'),
         });
 
         // Create a send message to the promise
@@ -886,13 +887,13 @@ describe('KernelRouter', () => {
         expect(endpointHandle.deliverMessage).not.toHaveBeenCalled();
         expect(result).toBeUndefined();
 
-        // Verify the result promise was rejected with the same reason
+        // Rejected with the same reason, in the name of whoever rejected it.
         expect(kernelQueue.resolvePromises).toHaveBeenCalledWith(
           undefined,
           expect.arrayContaining([
             expect.arrayContaining(['kp2', true, rejection]),
           ]),
-          { trace: null },
+          { trace: null, resolver: 'v2' },
         );
       });
 

@@ -104,7 +104,7 @@ describe('cluster-config', () => {
 
       expect(config.vats.provider).toStrictEqual({
         bundleSpec: `${BUNDLE_BASE_URL}/provider-vat.bundle`,
-        globals: ['URL', 'Request', 'Headers', 'Response'],
+        globals: ['Request', 'Headers', 'Response'],
         platformConfig: {
           http: {
             allow: [{ host: 'mainnet.infura.io' }, { host: 'bundler' }],

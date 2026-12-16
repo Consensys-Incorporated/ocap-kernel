@@ -582,7 +582,8 @@ export class SubclusterManager {
    * other vats, so that `launchNewSystemSubclusters` launches it again from its
    * config.
    *
-   * Only before the run loop starts, since it writes each vat's death directly.
+   * Only before the run loop starts, since it writes each vat's death outside a
+   * crank.
    */
   async removeSystemSubclustersWithoutBootstrapVat(): Promise<void> {
     const mappings = this.#kernelStore.getAllSystemSubclusterMappings();

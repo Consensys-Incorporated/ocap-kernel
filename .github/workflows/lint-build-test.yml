@@ -12,7 +12,7 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           cache-node-modules: true
           is-high-risk-environment: false
@@ -27,7 +27,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -49,7 +49,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -71,7 +71,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -93,7 +93,7 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -124,7 +124,7 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -146,7 +146,7 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
@@ -188,7 +188,7 @@ jobs:
             directory: evm-wallet-experiment
     steps:
       - name: Checkout and setup environment
-        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@9f524b06cf3e6b299381fff1e40b7f73bdfe27e2 # 2.3.0
+        uses: Consensys-Incorporated/github-actions/node-checkout-and-setup@85c8f624930f8f75e2333a4e4664d0a07116fa09 # 2.4.0
         with:
           is-high-risk-environment: false
           node-version: ${{ matrix.node-version }}
