@@ -513,11 +513,13 @@ export class Kernel {
       .catch((error) => this.#handleRunLoopFailure(error));
 
     try {
-      // Launch new system subclusters (requires queue to be running)
-      await this.#subclusterManager.launchNewSystemSubclusters(configs);
+      // The operator first: an attestation that does not check must refuse
+      // the start before a launch has written anything to keep.
       if (this.#operator !== undefined) {
         await this.attest(this.#operator);
       }
+      // Launch new system subclusters (requires queue to be running)
+      await this.#subclusterManager.launchNewSystemSubclusters(configs);
     } catch (error) {
       // `make` does not return this kernel, so nothing else could end its loop.
       await this.#kernelQueue.endRunLoop();
