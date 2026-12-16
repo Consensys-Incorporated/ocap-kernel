@@ -182,7 +182,8 @@ export class KernelRouter {
    * If the item being delivered is message whose target is a promise, it is
    * delivered based on the kernel's model of the promise's state:
    * - unresolved: it is put onto the queue that the kernel maintains for that promise
-   * - fulfilled: it is forwarded to the promise resolution target
+   * - fulfilled: it is forwarded to the object the promise was fulfilled to;
+   *   if that is anything else, the result promise of the message is rejected
    * - rejected: the result promise of the message is in turn rejected according
    *   to the kernel's model of the promise's rejection value
    *
@@ -240,7 +241,10 @@ export class KernelRouter {
   #routeMessage(item: RunQueueItemSend): MessageRoute {
     const { target, message } = item;
 
-    const routeAsSplat = (error?: CapData<KRef>): MessageRoute => {
+    const routeAsSplat = (
+      error?: CapData<KRef>,
+      resolver?: Sender,
+    ): MessageRoute => {
       if (message.result && error) {
         // Undefined: a queued send's result has no decider, and rolling back
         // a delivery un-names the (now-terminated) target vat.
@@ -250,7 +254,10 @@ export class KernelRouter {
           [[message.result, true, error]],
           // Named here, as the delivery has not begun and the crank may still
           // carry the trace of the one before.
-          { trace: nextHop(item.trace) ?? null },
+          {
+            trace: nextHop(item.trace) ?? null,
+            ...(resolver === undefined ? {} : { resolver }),
+          },
         );
       }
       return null;
@@ -281,11 +288,19 @@ export class KernelRouter {
       switch (promise.state) {
         case 'fulfilled': {
           if (promise.value) {
-            const targetObject = extractSingleRef(promise.value);
-            if (targetObject) {
-              if (isPromiseRef(targetObject)) {
-                return routeAsRequeue(targetObject);
-              }
+            let targetObject: KRef | null;
+            try {
+              targetObject = extractSingleRef(promise.value);
+            } catch (error) {
+              // Whoever fulfilled the promise wrote its value; thrown from
+              // here, this would stop the kernel.
+              this.#logger?.warn(`Cannot read the value of ${target}:`, error);
+              targetObject = null;
+            }
+            // Not followed to another promise, as in SwingSet: queued there,
+            // the send could wait on its own result, or sit on a settled
+            // promise's queue, which nothing drains.
+            if (targetObject && !isPromiseRef(targetObject)) {
               return routeAsSend(targetObject);
             }
           }
@@ -297,7 +312,8 @@ export class KernelRouter {
           );
         }
         case 'rejected':
-          return routeAsSplat(promise.value);
+          // The rejection is the resolver's, carried on to the send's result.
+          return routeAsSplat(promise.value, promise.resolver);
         case 'unresolved':
           return routeAsRequeue(target);
         default:

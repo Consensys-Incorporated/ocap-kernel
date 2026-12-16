@@ -1,14 +1,20 @@
+import type { AccountabilityRecordFilter } from '@consensys/kernel-store';
 import { makeDefaultExo } from '@consensys/kernel-utils/exo';
 import { assert } from '@metamask/superstruct';
 
 import { buildChain } from './chain.ts';
 import type { Chain } from './chain.ts';
 import type { KernelSigner, Signed } from './signing.ts';
-import { TrackOptionsStruct } from './types.ts';
+import {
+  HISTORY_PAGE_LIMIT,
+  HistoryOptionsStruct,
+  TrackOptionsStruct,
+} from './types.ts';
 import type {
   AccountabilityRecord,
   AccountabilityRecordView,
   DeliveryRecord,
+  HistoryOptions,
   TrackOptions,
 } from './types.ts';
 import { viewRecords } from './view.ts';
@@ -60,13 +66,15 @@ export type AccountabilityService = {
   /** Withdraw this caller's tracking of an object. */
   untrack(context: CallContext, obj: SlotValue): Promise<void>;
   /**
-   * Read the records about an object, as a vat reads them. The owner sees
-   * every record; another holder sees only its own chain of custody and the
-   * deliveries it sent.
+   * Read the records about an object, as a vat reads them, a page at a time:
+   * up to `limit` records after record `afterSeq`, `HISTORY_PAGE_LIMIT` at
+   * most and by default. The owner sees every record; another holder sees
+   * only its own chain of custody and the deliveries it sent.
    */
   history(
     context: CallContext,
     obj: SlotValue,
+    options?: HistoryOptions,
   ): Promise<AccountabilityRecordView[]>;
   /**
    * The caller's chain of custody for an object, back to its owner, each
@@ -168,9 +176,6 @@ export function makeAccountabilityService({
     ): Promise<void> {
       const kref = objectKrefOf(obj);
       assert(options, TrackOptionsStruct);
-      if (options.recordArgs && kernelStore.getOwner(kref) !== caller) {
-        throw Error(`only the owner of ${kref} may record its arguments`);
-      }
       await kernelQueue.enqueueInbox('track an object', async () =>
         attempt(() => {
           // A deleted endpoint's tracking went with it; a send it left queued
@@ -180,8 +185,12 @@ export function makeAccountabilityService({
           }
           // An orphaned object's tracking went with its owner, and a pin put
           // on it now, nothing would withdraw.
-          if (kernelStore.getOwner(kref) === undefined) {
+          const owner = kernelStore.getOwner(kref);
+          if (owner === undefined) {
             throw Error(`${kref} no longer has an owner`);
+          }
+          if (options.recordArgs && owner !== caller) {
+            throw Error(`only the owner of ${kref} may record its arguments`);
           }
           kernelStore.trackObject(kref, caller, options);
         }),
@@ -200,21 +209,57 @@ export function makeAccountabilityService({
     async history(
       { caller }: CallContext,
       obj: SlotValue,
+      options: HistoryOptions = {},
     ): Promise<AccountabilityRecordView[]> {
       const kref = objectKrefOf(obj);
+      assert(options, HistoryOptionsStruct);
+      const { limit = HISTORY_PAGE_LIMIT } = options;
+      const pageAfter = (
+        afterSeq: number | undefined,
+        want: number,
+      ): AccountabilityRecordFilter => ({
+        kref,
+        limit: want,
+        ...(afterSeq === undefined ? {} : { afterSeq }),
+      });
       return kernelQueue.enqueueInbox("read an object's history", async () =>
-        attempt(() =>
-          harden(
-            viewRecords(
-              kernelStore,
-              kernelStore.getAccountabilityRecords(
-                kernelStore.getOwner(kref) === caller
-                  ? { kref }
-                  : { kref, involving: caller },
+        attempt(() => {
+          if (kernelStore.getOwner(kref) === caller) {
+            return harden(
+              viewRecords(
+                kernelStore,
+                kernelStore.getAccountabilityRecords(
+                  pageAfter(options.afterSeq, limit),
+                ),
               ),
-            ),
-          ),
-        ),
+            );
+          }
+          // An introduction is written on a first acquisition only, so one
+          // the caller conveyed would tell it whether the receiver already
+          // held the object. Those are dropped after the read, so a page is
+          // filled from as many reads as that takes.
+          const page: AccountabilityRecord[] = [];
+          let { afterSeq } = options;
+          let want = limit;
+          do {
+            const read = kernelStore.getAccountabilityRecords({
+              ...pageAfter(afterSeq, want),
+              involving: caller,
+            });
+            page.push(
+              ...read.filter(
+                (record) =>
+                  record.kind !== 'introduction' || record.endpoint === caller,
+              ),
+            );
+            if (read.length < want) {
+              break;
+            }
+            afterSeq = read.at(-1)?.seq;
+            want = limit - page.length;
+          } while (want > 0);
+          return harden(viewRecords(kernelStore, page));
+        }),
       );
     },
 
