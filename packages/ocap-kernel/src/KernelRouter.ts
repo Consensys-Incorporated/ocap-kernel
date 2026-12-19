@@ -215,9 +215,10 @@ export class KernelRouter {
    * - splat: message should be dropped (with optional error resolution),
    *   indicated by a null return value
    * - send: message should be delivered to a specific object at a specific endpoint
-   * - requeue: message should be put back on the run queue for later delivery
-   *   (for unresolved promises), indicated by absence of a target endpoint in the
-   *   return value
+   * - requeue: the target is an unresolved promise, so the message waits on
+   *   its queue, indicated by absence of a target endpoint in the return value.
+   *   Only a send that an older version of the kernel left on the run queue
+   *   gets here: `enqueueSend` puts any other on its promise's queue itself.
    *
    * @param item - The message to route.
    * @returns the route for the message.

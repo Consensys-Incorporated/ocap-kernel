@@ -1016,8 +1016,8 @@ export class VatManager {
     );
     this.#logger.error(failure.message, error);
     // Through the crank result, so the run loop rolls back before retiring
-    // the vat: what the new worker's `initVat` buffered would otherwise be
-    // flushed on behalf of a vat that no longer exists. The rollback restores
+    // the vat: what the new worker's `initVat` sent would otherwise be
+    // delivered on behalf of a vat that no longer exists. The rollback restores
     // this request, which then finds no waiters and is dropped.
     return harden({
       abort: true,

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A send to a promise that was fulfilled to another promise, or to a value the kernel cannot read, rejects with `BAD_PROMISE_RESOLUTION`. The first used to be queued on the second promise, and was never delivered if that promise was the send's own result or was already settled. The second stopped the kernel, and again at every start ([#1373](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1373))
 - A notify for a promise whose value leads through a long chain of settled promises is delivered. About 20,000 of them overflowed the stack, which stopped the kernel ([#1373](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1373))
 - A crash or a full disk while the kernel terminates a vat whose worker will not start at boot no longer leaves a promise rejected with no value, which made every later `Kernel.make` reject ([#1395](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1395))
+- Two sends to one promise are delivered in the order they were sent. If the promise resolved before the later send reached it, that send could be delivered first ([#1397](https://github.com/Consensys-Incorporated/ocap-kernel/pull/1397))
 
 ## [0.8.0]
 

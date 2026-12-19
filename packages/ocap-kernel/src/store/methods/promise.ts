@@ -98,6 +98,20 @@ export function getPromiseMethods(ctx: StoreContext) {
   }
 
   /**
+   * Whether a kref names an unresolved kernel promise. Reads the state alone:
+   * `getKernelPromise` also parses a settled promise's value.
+   *
+   * @param kref - The KRef of interest.
+   * @returns True if `kref` is a kernel promise that has yet to be resolved.
+   */
+  function isUnresolvedPromise(kref: KRef): boolean {
+    return (
+      isPromiseRef(kref) &&
+      ctx.kv.get<PromiseState>(`${kref}.state`) === 'unresolved'
+    );
+  }
+
+  /**
    * Expunge a kernel promise from the kernel's persistent state.
    *
    * @param kpid - The KRef of the kernel promise to delete.
@@ -326,6 +340,7 @@ export function getPromiseMethods(ctx: StoreContext) {
   return {
     initKernelPromise,
     getKernelPromise,
+    isUnresolvedPromise,
     deleteKernelPromise,
     getNextPromiseId,
     addPromiseSubscriber,

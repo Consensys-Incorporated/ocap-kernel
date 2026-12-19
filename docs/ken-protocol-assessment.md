@@ -64,7 +64,8 @@ The crank buffering feature achieves Ken's core send-side properties:
 crank_start(deliver one item from run queue)
   → create database savepoint
   → vat processes message
-  → vat syscalls buffer outputs (sends, notifications) in CrankBuffer
+  → vat syscalls buffer outputs (sends, notifications) in CrankBuffer,
+    except a send to an unresolved promise, written to that promise's queue
 crank_end:
   → if success: atomically flush buffer to run queue + commit state
   → if failure: rollback to savepoint, discard buffer
@@ -72,7 +73,7 @@ crank_end:
 
 This achieves Ken's property that **outputs are only externalized after successful turn completion**:
 
-- `enqueueSend(target, message, immediate=false)` buffers sends
+- `enqueueSend(target, message, immediate=false)` buffers sends, except a send to an unresolved promise: that goes on the promise's queue inside the crank's savepoint, and reaches the run queue only once the promise is resolved
 - `enqueueNotify(endpoint, kpid, immediate=false)` buffers notifications
 - `resolvePromises(endpoint, resolutions, immediate=false)` buffers all resolution effects
 - On successful crank: `#flushCrankBuffer()` moves items to persistent run queue

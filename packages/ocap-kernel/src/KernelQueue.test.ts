@@ -67,6 +67,8 @@ describe('KernelQueue', () => {
       kernelRefExists: vi.fn().mockReturnValue(true),
       incrementRefCount: vi.fn(),
       getKernelPromise: vi.fn(),
+      isUnresolvedPromise: vi.fn().mockReturnValue(false),
+      enqueuePromiseMessage: vi.fn(),
       resolveKernelPromise: vi.fn().mockReturnValue([]),
       nextReapAction: vi.fn().mockReturnValue(null),
       getGCActions: vi.fn().mockReturnValue([]),
@@ -968,6 +970,35 @@ describe('KernelQueue', () => {
         message,
       });
     });
+
+    it.each([
+      [true, asKRef('kp2')],
+      [false, undefined],
+    ])(
+      'queues a send to an unresolved promise on that promise (immediate: %s, result: %s)',
+      (immediate, result) => {
+        const target = asKRef('kp7');
+        const message: KernelMessage = {
+          methargs: { body: 'method args', slots: [asKRef('ko1')] },
+          ...(result === undefined ? {} : { result }),
+        };
+        vi.mocked(kernelStore.isUnresolvedPromise).mockReturnValue(true);
+
+        kernelQueue.enqueueSend(target, message, immediate);
+
+        expect({
+          onPromise: vi.mocked(kernelStore.enqueuePromiseMessage).mock.calls,
+          references: vi.mocked(kernelStore.incrementRefCount).mock.calls,
+          onRunQueue: vi.mocked(kernelStore.enqueueRun).mock.calls,
+          buffered: vi.mocked(kernelStore.bufferCrankOutput).mock.calls,
+        }).toStrictEqual({
+          onPromise: [[target, message]],
+          references: [],
+          onRunQueue: [],
+          buffered: [],
+        });
+      },
+    );
   });
 
   describe('enqueueNotify', () => {

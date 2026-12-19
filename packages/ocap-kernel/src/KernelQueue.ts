@@ -925,13 +925,20 @@ export class KernelQueue {
   }
 
   /**
-   * Enqueue a message send to be delivered to an endpoint.
+   * Enqueue a message send to be delivered to an endpoint. A send to an
+   * unresolved promise goes on that promise's queue at once: left on the run
+   * queue or in the crank buffer until the promise resolved, it would be
+   * delivered ahead of the sends already waiting there.
    *
-   * @param target - The object to which the message is directed.
+   * @param target - The object or promise the message is sent to.
    * @param message - The message to be delivered.
-   * @param immediate - If true (the default), enqueue immediately; if false, buffer for crank completion.
+   * @param immediate - If true (the default), enqueue immediately; if false, buffer for crank completion, unless the target is an unresolved promise.
    */
   enqueueSend(target: KRef, message: KernelMessage, immediate = true): void {
+    if (this.#kernelStore.isUnresolvedPromise(target)) {
+      this.#kernelStore.enqueuePromiseMessage(target, message);
+      return;
+    }
     this.#kernelStore.incrementRefCount(target, 'queue|target');
     if (message.result) {
       this.#kernelStore.incrementRefCount(message.result, 'queue|result');
