@@ -3,6 +3,7 @@ import { makeSQLKernelDatabase } from '@consensys/kernel-store/sqlite/nodejs';
 import { Logger } from '@consensys/logger';
 import { Kernel } from '@consensys/ocap-kernel';
 import type {
+  KernelServiceRegistration,
   IOListenerFactory,
   OnRunLoopFailure,
   SystemSubclusterConfig,
@@ -57,7 +58,7 @@ export async function makeKernel({
   ioListenerFactory?: IOListenerFactory;
   systemSubclusters?: SystemSubclusterConfig[];
   onRunLoopFailure?: OnRunLoopFailure;
-  kernelServices?: { name: string; service: object }[];
+  kernelServices?: KernelServiceRegistration[];
 }): Promise<MakeKernelResult> {
   assertSupportedPlatform();
 
