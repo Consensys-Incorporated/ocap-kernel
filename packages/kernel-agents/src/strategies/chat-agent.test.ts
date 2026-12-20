@@ -4,6 +4,7 @@ import { S } from '@consensys/kernel-utils';
 import type { ChatMessage } from '@consensys/kernel-language-model-service';
 import { makeMockChat } from '@consensys/kernel-language-model-service/test-utils';
 import type { MockChatTurn } from '@consensys/kernel-language-model-service/test-utils';
+import type { Logger } from '@consensys/logger';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeChatAgent } from './chat-agent.ts';
@@ -175,7 +176,23 @@ describe('makeChatAgent', () => {
 
     const isNumber = (result: unknown): result is number =>
       typeof result === 'number';
-    await expect(agent.task('go', isNumber)).rejects.toThrow('Invalid result');
+    await expect(agent.task('go', isNumber)).rejects.toThrow(
+      'Failed to complete task in 1 attempt\n1: Invalid result: "hello"',
+    );
+  });
+
+  it('fails the task when the model returns no message', async () => {
+    const chat: BoundChat = async () => ({
+      id: 'r1',
+      model: 'test',
+      choices: [],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+    });
+    const agent = makeChatAgent({ chat, capabilities: noCapabilities });
+
+    await expect(agent.task('go')).rejects.toThrow(
+      'Failed to complete task in 1 attempt\n1: No response from model',
+    );
   });
 
   it('passes tools to the chat function', async () => {
@@ -213,6 +230,40 @@ describe('makeChatAgent', () => {
     await agent.task('go');
 
     expect(recordedTools).toBeUndefined();
+  });
+
+  it("logs its diagnostics to the agent's logger", async () => {
+    const logger = {
+      info: vi.fn(),
+      subLogger: vi.fn(() => logger),
+    } as unknown as Logger;
+    const chat = makeMockChat([[{ name: 'ping', args: {} }], 'done']);
+    const agent = makeChatAgent({ chat, capabilities: { ping }, logger });
+
+    await agent.task('test');
+
+    expect(logger.info).toHaveBeenCalledWith('intent:', 'test');
+    expect(logger.subLogger).toHaveBeenCalledWith({ tags: ['t001'] });
+    expect(logger.subLogger).toHaveBeenCalledWith({ tags: ['eval'] });
+    expect(logger.info).toHaveBeenCalledWith('Invoking capability: ping');
+  });
+
+  it("prints the transcript to the task's logger", async () => {
+    const logger = { info: vi.fn() } as unknown as Logger;
+    const chat = makeMockChat([[{ id: 'c1', name: 'ping', args: {} }], 'done']);
+    const agent = makeChatAgent({ chat, capabilities: { ping } });
+
+    await agent.task('ping', undefined, { logger });
+
+    const printed = vi
+      .mocked(logger.info)
+      .mock.calls.map(([line]) => JSON.parse(line as string) as ChatMessage);
+    // The final answer ends the task before the printer runs.
+    expect(printed).toStrictEqual([
+      { role: 'user', content: 'ping' },
+      expect.objectContaining({ role: 'assistant' }),
+      { role: 'tool', tool_call_id: 'c1', content: '"pong"' },
+    ]);
   });
 
   it('accumulates experiences across tasks', async () => {
